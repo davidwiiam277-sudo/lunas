@@ -1,0 +1,452 @@
+
+.page {
+  min-height: 100vh;
+  background: var(--background, #f7faf8);
+  color: var(--text-primary, #14231f);
+  font-family: Inter, sans-serif;
+  padding: 0 32px;
+}
+
+.container {
+  width: 100%;
+  max-width: 1120px;
+  min-height: 100vh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border, #dce7e1);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  color: var(--primary, #0f766e);
+}
+
+.logoMark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--primary, #0f766e);
+  color: white;
+  font-size: 19px;
+}
+
+.headerLabel {
+  font-size: 13px;
+  color: var(--text-secondary, #64756f);
+  font-weight: 500;
+}
+
+.content {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 56px 0 40px;
+  flex: 1;
+}
+
+.intro {
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--primary, #0f766e);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.intro h1 {
+  margin: 0 0 10px;
+  font-size: 32px;
+  line-height: 1.2;
+  letter-spacing: -1px;
+  font-weight: 750;
+}
+
+.intro p {
+  margin: 0;
+  color: var(--text-secondary, #64756f);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.billCard {
+  padding: 24px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #dce7e1);
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(20, 35, 31, 0.035);
+}
+
+.billCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.sectionLabel {
+  color: var(--text-muted, #899891);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.statusBadge {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: var(--warning-bg, #fef3c7);
+  color: var(--warning, #92400e);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.billCard h2 {
+  margin: 0 0 20px;
+  font-size: 21px;
+  letter-spacing: -0.5px;
+}
+
+.billDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.detailRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.detailRow > span {
+  color: var(--text-secondary, #64756f);
+}
+
+.detailRow strong {
+  text-align: right;
+  font-weight: 600;
+}
+
+.notes {
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--secondary, #eff5f1);
+}
+
+.notes > span {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text-secondary, #64756f);
+}
+
+.notes p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.organizer {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border, #dce7e1);
+}
+
+.organizerAvatar,
+.participantAvatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft, #d1fae5);
+  color: var(--primary-dark, #134e4a);
+  font-weight: 700;
+}
+
+.organizerAvatar {
+  width: 38px;
+  height: 38px;
+  font-size: 14px;
+}
+
+.organizer > div:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.organizer > div:nth-child(2) span {
+  color: var(--text-secondary, #64756f);
+  font-size: 10px;
+}
+
+.organizer > div:nth-child(2) strong {
+  font-size: 13px;
+}
+
+.organizerRole {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--primary, #0f766e);
+  font-weight: 650;
+}
+
+.participantSection {
+  margin-top: 32px;
+}
+
+.participantHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.participantHeading h2 {
+  margin: 0 0 5px;
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+
+.participantHeading p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary, #64756f);
+}
+
+.participantCount {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-secondary, #64756f);
+}
+
+.participantList {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.participantOption {
+  width: 100%;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 16px;
+  border: 1px solid var(--border, #dce7e1);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.participantOption:hover {
+  border-color: var(--primary, #0f766e);
+}
+
+.selected {
+  border: 1.5px solid var(--primary, #0f766e);
+  background: var(--accent-soft, #d1fae5);
+}
+
+.participantAvatar {
+  width: 38px;
+  height: 38px;
+  font-size: 13px;
+}
+
+.participantName {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.organizerTag {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-secondary, #64756f);
+}
+
+.radio {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--border-strong, #bdcec4);
+  border-radius: 50%;
+}
+
+.radioSelected {
+  border-color: var(--primary, #0f766e);
+}
+
+.radioDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--primary, #0f766e);
+}
+
+.continueButton {
+  width: 100%;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+  border: none;
+  border-radius: 11px;
+  background: var(--primary, #0f766e);
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, opacity 150ms ease;
+}
+
+.continueButton:not(:disabled):hover {
+  background: var(--primary-dark, #134e4a);
+}
+
+.continueButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.footerNote {
+  margin: 13px 0 0;
+  color: var(--text-muted, #899891);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.footer {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid var(--border, #dce7e1);
+  color: var(--text-muted, #899891);
+  font-size: 11px;
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .page {
+    padding: 0 24px;
+  }
+
+  .header {
+    height: 72px;
+  }
+
+  .content {
+    padding-top: 38px;
+  }
+
+  .intro h1 {
+    font-size: 28px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .page {
+    padding: 0 20px;
+  }
+
+  .header {
+    height: 64px;
+  }
+
+  .logo {
+    font-size: 17px;
+  }
+
+  .logoMark {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+
+  .headerLabel {
+    font-size: 11px;
+  }
+
+  .content {
+    padding-top: 30px;
+    padding-bottom: 32px;
+  }
+
+  .intro {
+    margin-bottom: 22px;
+  }
+
+  .intro h1 {
+    font-size: 25px;
+  }
+
+  .intro p {
+    font-size: 13px;
+  }
+
+  .billCard {
+    padding: 19px;
+    border-radius: 14px;
+  }
+
+  .billCard h2 {
+    font-size: 19px;
+  }
+
+  .participantSection {
+    margin-top: 27px;
+  }
+
+  .participantOption {
+    min-height: 62px;
+    padding: 10px 13px;
+  }
+
+  .footer {
+    min-height: 52px;
+  }
+}
+
+.pageHeading p {
+  margin-top: 7px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}

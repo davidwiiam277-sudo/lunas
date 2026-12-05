@@ -1,0 +1,640 @@
+
+.activityLayout {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--color-background);
+}
+
+.activityMain {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  padding: 0 64px 48px;
+}
+
+.header {
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-primary);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.logoMark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: white;
+  background: var(--color-primary);
+}
+
+.headerLabel {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.judul {
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eyebrow {
+  color: var(--color-primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.header h1 {
+  margin-top: 8px;
+  color: var(--color-text-primary);
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+  font-weight: 750;
+}
+
+.header p {
+  margin-top: 7px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.activityMain {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  padding: 0 64px 48px;
+}
+
+.pageHeading p {
+  margin-top: 7px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.pageHeading h1 {
+  margin-top: 8px;
+  color: var(--color-text-primary);
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+  font-weight: 750;
+  padding-top: 20px;
+}
+
+.refreshButton {
+  min-height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.refreshButton:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface-secondary);
+}
+
+.refreshButton span {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.billList {
+  width: 100%;
+  max-width: 1000px;
+  padding-top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.billCard {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 15px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.billHeader {
+  min-height: 104px;
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--color-surface-secondary);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.billHeading {
+  min-width: 0;
+}
+
+.billEyebrow {
+  color: var(--color-text-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.billHeading h2 {
+  margin-top: 7px;
+  color: var(--color-text-primary);
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.3px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.billHeading p {
+  margin-top: 5px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.createdDate {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  text-align: right;
+}
+
+.participantList {
+  display: flex;
+  flex-direction: column;
+}
+
+.participantRow {
+  min-height: 94px;
+  padding: 17px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.participantRow:last-child {
+  border-bottom: 0;
+}
+
+.participantInfo {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.avatar {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-primary);
+  background: var(--color-accent-soft);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.participantText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.participantText strong {
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.waitingStatus,
+.unpaidStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.waitingStatus {
+  color: var(--color-warning);
+}
+
+.unpaidStatus {
+  color: var(--color-text-secondary);
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.participantActions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.proofLink {
+  min-height: 36px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.proofLink:hover {
+  border-color: var(--color-primary);
+  background: var(--color-accent-soft);
+}
+
+.acceptButton,
+.rejectButton,
+.setPaidButton {
+  min-height: 36px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.acceptButton {
+  color: white;
+  background: var(--color-primary);
+}
+
+.acceptButton:hover {
+  background: var(--color-primary-dark);
+}
+
+.rejectButton {
+  border-color: var(--color-border);
+  color: var(--color-danger);
+  background: var(--color-surface);
+}
+
+.rejectButton:hover {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.setPaidButton {
+  border-color: var(--color-border-strong);
+  color: var(--color-primary);
+  background: var(--color-surface);
+}
+
+.setPaidButton:hover {
+  border-color: var(--color-primary);
+  background: var(--color-accent-soft);
+}
+
+.acceptButton:disabled,
+.rejectButton:disabled,
+.setPaidButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.stateCard,
+.emptyState {
+  width: 100%;
+  max-width: 1000px;
+  min-height: 300px;
+  margin-top: 30px;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 15px;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.stateCard p,
+.emptyState p {
+  max-width: 420px;
+  margin-top: 9px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.stateCard h2,
+.emptyState h2 {
+  margin-top: 18px;
+  color: var(--color-text-primary);
+  font-size: 19px;
+  letter-spacing: -0.4px;
+}
+
+.emptyIcon,
+.stateIcon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  color: var(--color-primary);
+  background: var(--color-accent-soft);
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.stateIcon {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.primaryButton {
+  min-height: 42px;
+  margin-top: 22px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 9px;
+  color: white;
+  background: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primaryButton:hover {
+  background: var(--color-primary-dark);
+}
+
+.loadingSpinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: activitySpin 700ms linear infinite;
+}
+
+@keyframes activitySpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .activityMain {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+
+  .participantRow {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 768px) {
+  .activityLayout {
+    display: block;
+  }
+
+  .activityMain {
+    width: 100%;
+    min-height: 100vh;
+    padding: 0 20px 110px;
+  }
+
+  .header {
+    min-height: 100px;
+  }
+
+  .billList {
+    padding-top: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    min-height: 100px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .pageHeading h1 {
+    font-size: 25px;
+  }
+
+  .pageHeading p {
+    max-width: 350px;
+    font-size: 11px;
+  }
+
+  .refreshButton {
+    width: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+
+  .refreshButton span {
+    font-size: 19px;
+  }
+
+  .billCard {
+    border-radius: 13px;
+  }
+
+  .billHeader {
+    min-height: auto;
+    padding: 18px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .billHeading h2 {
+    font-size: 16px;
+  }
+
+  .createdDate {
+    text-align: left;
+  }
+
+.participantRow {
+  min-height: 76px;
+  padding: 14px 12px;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.participantInfo {
+  flex: 1;
+  min-width: 0;
+  gap: 9px;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+
+.participantText {
+  min-width: 0;
+  gap: 5px;
+}
+
+.participantText strong {
+  font-size: 12px;
+}
+
+.waitingStatus,
+.unpaidStatus {
+  font-size: 9px;
+}
+
+.participantActions {
+  width: auto;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+
+.proofLink,
+.acceptButton,
+.rejectButton,
+.setPaidButton {
+  min-height: 34px;
+  padding: 0 9px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+  .stateCard,
+  .emptyState {
+    min-height: 260px;
+    margin-top: 20px;
+    padding: 30px 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .activityMain {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+
+.participantInfo {
+  gap: 7px;
+}
+
+.avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.participantText strong {
+  font-size: 11px;
+}
+
+.participantActions {
+  gap: 4px;
+}
+
+.proofLink,
+.acceptButton,
+.rejectButton,
+.setPaidButton {
+  min-height: 32px;
+  padding: 0 7px;
+  font-size: 9px;
+}}
+
+.detailButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 1px solid var(--color-primary, #2563eb);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-primary, #2563eb);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.detailButton:hover {
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.detailButton:focus-visible {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: 3px;
+}

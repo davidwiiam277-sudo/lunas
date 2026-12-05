@@ -1,0 +1,267 @@
+
+.page {
+  width: 100%;
+  max-width: 1440px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 0 64px;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  height: 88px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.backButton {
+  justify-self: start;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.backButton:hover {
+  color: var(--color-primary);
+}
+
+.logo {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.logoMark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: white;
+  background: var(--color-primary);
+}
+
+.headerSpacer {
+  justify-self: end;
+}
+
+.content {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 80px;
+  max-width: 1000px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 80px 0;
+}
+
+.illustration {
+  position: relative;
+  min-height: 300px;
+  display: grid;
+  place-items: center;
+  border-radius: 28px;
+  background: var(--color-surface-secondary);
+  overflow: hidden;
+}
+
+.illustrationCard {
+  position: relative;
+  z-index: 1;
+  width: min(310px, 85%);
+  padding: 22px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--shadow-md);
+}
+
+.illustrationIcon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--color-success);
+  background: var(--color-success-soft);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.illustrationCard strong,
+.illustrationCard div span {
+  display: block;
+}
+
+.illustrationCard strong {
+  font-size: 14px;
+}
+
+.illustrationCard div span {
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.illustrationAccent {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  right: -70px;
+  bottom: -100px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0.45;
+}
+
+.authPanel {
+  width: 100%;
+  max-width: 420px;
+}
+
+.eyebrow {
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.authPanel h1 {
+  margin-top: 16px;
+  font-size: 34px;
+  line-height: 1.2;
+  letter-spacing: -1.2px;
+}
+
+.description {
+  margin-top: 14px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.googleButton {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: white;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 150ms ease;
+}
+
+.googleButton:hover {
+  background: var(--color-surface-secondary);
+}
+
+.googleIcon {
+  font-size: 19px;
+  font-weight: 800;
+  color: #4285F4;
+}
+
+.privacyNote {
+  margin-top: 18px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.footer {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding: 0 24px;
+  }
+
+  .content {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    max-width: 440px;
+    padding: 52px 0;
+  }
+
+  .illustration {
+    min-height: 190px;
+  }
+
+  .illustrationAccent {
+    width: 150px;
+    height: 150px;
+  }
+
+  .authPanel {
+    margin: 0 auto;
+  }
+
+  .authPanel h1 {
+    font-size: 29px;
+  }
+}
+
+@media (max-width: 390px) {
+  .page {
+    padding: 0 20px;
+  }
+
+  .header {
+    height: 72px;
+  }
+
+  .logo {
+    font-size: 17px;
+  }
+
+  .logoMark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .backButton {
+    font-size: 12px;
+  }
+
+  .content {
+    padding: 40px 0;
+  }
+
+  .illustration {
+    min-height: 160px;
+  }
+
+  .footer {
+    font-size: 9px;
+  }
+}

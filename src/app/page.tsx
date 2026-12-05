@@ -1,69 +1,1913 @@
-import Image from "next/image";
-import styles from "./page.module.css";
 
-export default function Home() {
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+import { useOrganizerAuth } from "@/features/auth/hooks/useOrganizerAuth";
+
+import HomeScreen from "@/features/home/components/HomeScreen";
+import AuthScreen from "@/features/auth/components/AuthScreen";
+import ActivityScreen from "@/features/activity/components/ActivityScreen";
+import HistoryScreen from "@/features/history/components/HistoryScreen";
+import AccountScreen from "@/features/account/components/AccountScreen";
+import PaymentSettingsScreen from "@/features/account/components/PaymentSettingsScreen";
+import HelpSupportScreen from "@/features/account/components/HelpSupportScreen";
+
+import ImagePreviewScreen from "@/features/scan/components/ImagePreviewScreen";
+import ScanReviewScreen from "@/features/scan/components/ScanReviewScreen";
+import OcrItemsAllocationScreen from "@/features/scan/components/OcrItemsAllocationScreen";
+
+import BillInfoScreen, {
+  type BillInfoData,
+} from "@/app/bill/components/BillInfoScreen";
+
+import ParticipantsScreen, {
+  type Participant,
+} from "@/app/bill/components/ParticipantsScreen";
+
+import ItemsAllocationScreen, {
+  type BillItem,
+  type BillCharges,
+  type DraftBillItem,
+  type DraftCharges,
+} from "@/app/bill/components/ItemsAllocationScreen";
+
+import {
+  createDraftBill,
+  updateDraftBill,
+  getDraftBill,
+  deleteDraftBill,
+  setActiveDraftId,
+  getActiveDraftId,
+  clearActiveDraftId,
+  getDraftReceiptFile,
+  saveDraftReceiptFile,
+  deleteDraftReceiptFile,
+  setDraftOwnerId,
+  claimLegacyDraftsForOwner,
+  prepareGuestDraftMigration,
+  cancelGuestDraftMigration,
+  completeGuestDraftMigration,
+  type DraftBillPayload,
+  type DraftBillStep,
+  type SharedBillPaymentSettings,
+  type DraftParsedReceipt,
+} from "@/features/bill/lib/sharedBillStorage";
+
+import { createClient } from "@/lib/supabase/client";
+
+import BillReviewScreen from "@/app/bill/components/BillReviewScreen";
+import BillShareScreen from "@/app/bill/components/BillShareScreen";
+import OrganizerBillDetailScreen from "@/app/bill/components/OrganizerBillDetailScreen";
+
+import homeStyles from "@/features/home/components/HomeScreen.module.css";
+
+type Screen =
+  | "home"
+  | "auth"
+  | "activity"
+  | "history"
+  | "account"
+  | "payment-settings"
+  | "image-preview"
+  | "scan-review"
+  | "bill-info"
+  | "bill-participants"
+  | "bill-items"
+  | "ocr-items"
+  | "bill-review"
+  | "bill-share"
+  | "bill-detail"
+  | "help-support";
+
+type BillFlowMode = "manual" | "ocr";
+
+async function startGoogleOAuth(): Promise<void> {
+  const supabase = createClient();
+
+  const redirectTo = new URL(
+    "/auth/callback",
+    window.location.origin
+  ).toString();
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+    },
+  });
+
+  if (error) {
+    throw error;
+  }
+}
+
+export default function App() {
+  const {
+    status: organizerAuthStatus,
+    user: organizerUser,
+    error: organizerAuthError,
+    retry: retryOrganizerAuth,
+    isAnonymous: isGuestOrganizer,
+    isGoogleAuthenticated,
+    hasOrganizerSession,
+    displayName: googleUserName,
+    email: googleUserEmail,
+  } = useOrganizerAuth();
+
+  const organizerUserId = organizerUser?.id ?? null;
+
+  useEffect(() => {
+    if (
+      organizerAuthStatus === "ready" &&
+      organizerUserId
+    ) {
+      setDraftOwnerId(organizerUserId);
+    } else {
+      setDraftOwnerId(null);
+    }
+  }, [organizerAuthStatus, organizerUserId]);
+
+  const handleRetryGuestMigration = async () => {
+      if (!organizerUserId || isGuestOrganizer) {
+          window.alert("Silakan login menggunakan Google terlebih dahulu.");
+          return;
+      }
+
+      try {
+          const response = await fetch(
+              "/api/auth/migration-ticket/retry",
+              {
+                  method: "POST",
+                  credentials: "same-origin",
+              },
+          );
+
+          const result = await response.json();
+
+          if (!response.ok || result?.success !== true) {
+              window.alert(
+                  result?.message ??
+                      "Migrasi belum berhasil. Silakan coba kembali.",
+              );
+              return;
+          }
+
+          const localMigrationSuccess =
+              completeGuestDraftMigration(organizerUserId);
+
+          if (!localMigrationSuccess) {
+              window.alert(
+                  "Migrasi tagihan server berhasil, tetapi draft lokal belum berhasil dipindahkan. Jangan hapus data browser. Silakan muat ulang dan coba kembali.",
+              );
+              return;
+          }
+
+          window.alert(
+              `Migrasi berhasil. ${result.data?.migratedBills ?? 0} tagihan berhasil dipindahkan.`,
+          );
+
+          window.location.reload();
+      } catch (error) {
+          console.error(
+              "[LUNAS] Retry migration request failed:",
+              error,
+          );
+
+          window.alert(
+              "Tidak dapat menghubungi server. Periksa koneksi internet dan coba kembali.",
+          );
+      }
+  };
+
+  const [screen, setScreen] = useState<Screen>("home");
+
+  const [billDraft, setBillDraft] =
+    useState<DraftBillPayload | null>(null);
+
+  const [billFlowMode, setBillFlowMode] =
+    useState<BillFlowMode>("manual");
+
+  const [isScanSourceOpen, setIsScanSourceOpen] =
+    useState(false);
+
+  // =====================================================
+  // OCR MONTHLY QUOTA
+  // =====================================================
+
+  type OcrQuota = {
+    remaining: number;
+    limit: number;
+  };
+
+  const [ocrQuota, setOcrQuota] =
+    useState<OcrQuota | null>(null);
+
+  const [isOcrQuotaLoading, setIsOcrQuotaLoading] =
+    useState(false);
+
+  const [isOcrQuotaError, setIsOcrQuotaError] = useState(false);
+
+  const [selectedReceiptFile, setSelectedReceiptFile] =
+    useState<File | null>(null);
+
+  const [billCharges, setBillCharges] =
+    useState<BillCharges | null>(null);
+
+  const [billInfo, setBillInfo] =
+    useState<BillInfoData | null>(null);
+
+  const [billParticipants, setBillParticipants] =
+    useState<Participant[]>([]);
+
+  const [billItems, setBillItems] =
+    useState<BillItem[]>([]);
+
+  const [ocrSplitEvenly, setOcrSplitEvenly] = useState(false);
+
+  const [billShareLink, setBillShareLink] =
+    useState("");
+
+  const [selectedShareId, setSelectedShareId] = useState<string | null>(null);
+
+  const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
+
+  const [billDetailOrigin, setBillDetailOrigin] =
+    useState<"activity" | "history">("history");
+
+  // =====================================================
+  // OPEN BILL FROM PUSH NOTIFICATION
+  // =====================================================
+
+  useEffect(() => {
+      if (
+          organizerAuthStatus !== "ready" ||
+          !organizerUserId
+      ) {
+          return;
+      }
+
+      const url = new URL(window.location.href);
+      const billId = url.searchParams.get("billId");
+
+      if (!billId) {
+          return;
+      }
+
+      const UUID_PATTERN =
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+      if (!UUID_PATTERN.test(billId)) {
+          url.searchParams.delete("billId");
+
+          window.history.replaceState(
+              {},
+              "",
+              `${url.pathname}${url.search}${url.hash}`,
+          );
+
+          return;
+      }
+
+      setSelectedBillId(billId);
+      setBillDetailOrigin("history");
+      setScreen("bill-detail");
+
+      // Bersihkan parameter setelah diproses.
+      url.searchParams.delete("billId");
+
+      window.history.replaceState(
+          {},
+          "",
+          `${url.pathname}${url.search}${url.hash}`,
+      );
+  }, [organizerAuthStatus, organizerUserId]);
+
+  const [isReturnHomeModalOpen, setIsReturnHomeModalOpen] =
+    useState(false);
+
+  // =====================================================
+  // RESTORE ACTIVE DRAFT + LOCAL MIGRATION
+  // =====================================================
+
+  useEffect(() => {
+    if (
+      organizerAuthStatus !== "ready" ||
+      !organizerUserId
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const initializeDraftStorage = async () => {
+      // Tetapkan UID aktif sebelum mengakses draft.
+      setDraftOwnerId(organizerUserId);
+
+      // Draft legacy tanpa owner hanya boleh diklaim
+      // ketika sesi aktif masih berupa Guest.
+      if (isGuestOrganizer) {
+        const claimed = claimLegacyDraftsForOwner(
+          organizerUserId
+        );
+
+        if (!claimed) {
+          console.error(
+            "[LUNAS] Failed to claim legacy Guest drafts."
+          );
+        }
+      }
+
+      const params = new URLSearchParams(
+        window.location.search
+      );
+
+      const authError = params.get("googleAuthError");
+
+      const migrationSuccess =
+        params.get("googleMigration") === "success";
+
+      const migrationError = params.get(
+        "googleMigrationError"
+      );
+
+      // Login Google berhasil dan migrasi server berhasil.
+      if (migrationSuccess) {
+        const migrated = completeGuestDraftMigration(
+          organizerUserId
+        );
+
+        if (!migrated) {
+          window.alert(
+            "Tagihan di server berhasil dipindahkan, tetapi draft lokal gagal dipindahkan. Draft Guest tetap tersimpan di browser. Jangan hapus data browser."
+          );
+        }
+      }
+
+      // Kegagalan OAuth selain konflik identitas.
+      // Jangan hapus marker lokal atau migration ticket.
+
+      if (authError) {
+        params.delete("googleAuthError");
+
+        const query = params.toString();
+
+        window.history.replaceState(
+          {},
+          "",
+          `${window.location.pathname}${query ? `?${query}` : ""}`
+        );
+
+        setScreen("auth");
+
+        window.alert(
+          "Login Google belum berhasil. Draft Guest tetap tersimpan. Silakan coba kembali."
+        );
+
+        return;
+      }
+
+      if (migrationError) {
+        // Jangan hapus marker lokal atau migration ticket.
+        // Pengguna masih bisa mencoba migrasi kembali.
+
+        window.alert(
+          "Login Google berhasil, tetapi migrasi tagihan di server belum berhasil. Draft lokal tetap tersimpan. Silakan coba migrasi kembali."
+        );
+      }
+
+      // Bersihkan parameter callback yang sudah diproses.
+      if (migrationSuccess || migrationError) {
+        params.delete("googleMigration");
+        params.delete("googleMigrationError");
+
+        const query = params.toString();
+
+        window.history.replaceState(
+          {},
+          "",
+          `${window.location.pathname}${query ? `?${query}` : ""}`
+        );
+      }
+
+      const activeDraftId = getActiveDraftId();
+
+      if (!activeDraftId) return;
+
+      const draft = getDraftBill(activeDraftId);
+
+      if (!draft) {
+        clearActiveDraftId(activeDraftId);
+        return;
+      }
+
+      const receiptFile = await getDraftReceiptFile(
+        draft.draftId
+      );
+
+      if (cancelled) return;
+
+      setBillDraft(draft);
+      setBillInfo(draft.billInfo as BillInfoData);
+
+      setBillParticipants(
+        draft.participants as Participant[]
+      );
+
+      setBillItems(draft.items as BillItem[]);
+      setOcrSplitEvenly(draft.ocrSplitEvenly);
+
+      setBillCharges(
+        draft.charges as BillCharges | null
+      );
+
+      setSelectedReceiptFile(receiptFile);
+
+      setBillFlowMode(
+        receiptFile ? "ocr" : "manual"
+      );
+
+      setScreen(draft.lastStep ?? "bill-info");
+    };
+
+    void initializeDraftStorage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    organizerAuthStatus,
+    organizerUserId,
+    isGuestOrganizer,
+  ]);
+
+  // =====================================================
+  // DRAFT STEP MANAGEMENT
+  // =====================================================
+
+  const saveDraftStep = useCallback(
+    (step: DraftBillStep) => {
+      const draftId = billDraft?.draftId;
+
+      if (!draftId) return;
+
+      const saved = updateDraftBill(draftId, {
+        lastStep: step,
+      });
+
+      if (saved) {
+        setBillDraft(saved);
+      }
+    },
+    [billDraft?.draftId]
+  );
+
+  const navigateToDraftStep = (step: DraftBillStep) => {
+    const draftId = billDraft?.draftId;
+
+    if (draftId) {
+      const saved = updateDraftBill(draftId, {
+        lastStep: step,
+      });
+
+      if (!saved) {
+        window.alert(
+          "Posisi terakhir tagihan gagal disimpan. Coba kembali."
+        );
+        return;
+      }
+
+      setBillDraft(saved);
+    }
+
+    setScreen(step);
+  };
+
+  // =====================================================
+  // OCR QUOTA MANAGEMENT
+  // =====================================================
+
+  const fetchOcrQuota = useCallback(async () => {
+    if (!isGoogleAuthenticated) {
+      setOcrQuota(null);
+      setIsOcrQuotaLoading(false);
+      return;
+    }
+
+    setIsOcrQuotaLoading(true);
+    setIsOcrQuotaError(false);
+
+    try {
+      const response = await fetch("/api/ocr/quota", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      if (
+        !response.ok ||
+        result?.success !== true ||
+        typeof result.data?.remaining !== "number" ||
+        typeof result.data?.limit !== "number"
+      ) {
+        throw new Error(
+          result?.error?.message ??
+            "Gagal mengambil informasi kuota OCR."
+        );
+      }
+
+      setOcrQuota({
+        remaining: result.data.remaining,
+        limit: result.data.limit,
+      });
+      setIsOcrQuotaError(false);
+    } catch (error) {
+      console.error("[LUNAS] Failed to fetch OCR quota:", error);
+      setOcrQuota(null);
+      setIsOcrQuotaError(true);
+    } finally {
+      setIsOcrQuotaLoading(false);
+    }
+  }, [isGoogleAuthenticated]);
+
+  useEffect(() => {
+    if (!isScanSourceOpen) return;
+
+    void fetchOcrQuota();
+  }, [isScanSourceOpen, fetchOcrQuota]);
+
+  // =====================================================
+  // SCAN RECEIPT FLOW
+  // =====================================================
+
+  const handleScanReceipt = () => {
+    setBillFlowMode("ocr");
+
+    setBillDraft(null);
+    setBillInfo(null);
+    setBillParticipants([]);
+    setBillItems([]);
+    setOcrSplitEvenly(false);
+    setBillCharges(null);
+    setBillShareLink("");
+    setSelectedShareId(null);
+    setSelectedBillId(null);
+    setSelectedReceiptFile(null);
+
+    if (isGoogleAuthenticated) {
+      setIsScanSourceOpen(true);
+      return;
+    }
+
+    setScreen("auth");
+  };
+
+  const handleGoogleLogin = async () => {
+    if (!organizerUserId || !isGuestOrganizer) {
+      window.alert(
+        "Sesi Guest tidak valid. Silakan muat ulang aplikasi dan coba kembali."
+      );
+      return;
+    }
+
+    try {
+      // 1. Pastikan owner lokal adalah UID Guest aktif.
+      setDraftOwnerId(organizerUserId);
+
+      // 2. Siapkan draft lokal Guest untuk migrasi.
+      const localDraftPrepared =
+        prepareGuestDraftMigration(organizerUserId);
+
+      if (!localDraftPrepared) {
+        window.alert(
+          "Draft lokal gagal disiapkan untuk migrasi. Silakan coba kembali."
+        );
+        return;
+      }
+
+      // 3. Buat migration ticket sebelum OAuth.
+      const ticketResponse = await fetch(
+        "/api/auth/migration-ticket",
+        {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      const ticketResult = await ticketResponse.json();
+
+      if (!ticketResponse.ok || !ticketResult?.success) {
+        cancelGuestDraftMigration();
+
+        window.alert(
+          ticketResult?.message ??
+            "Gagal menyiapkan migrasi akun. Silakan coba kembali."
+        );
+        return;
+      }
+
+      // 4. Login Google langsung.
+      await startGoogleOAuth();
+    } catch (error) {
+      cancelGuestDraftMigration();
+
+      console.error(
+        "[LUNAS] Google authentication error:",
+        error
+      );
+
+      window.alert(
+        "Login Google gagal dimulai. Draft Guest tetap tersimpan. Silakan coba kembali."
+      );
+    }
+  };
+
+  const handleProfileLogin = () => {
+    setScreen("auth");
+  };
+
+  const handleLogout = async () => {
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase.auth.signOut({
+        scope: "local",
+      });
+
+      if (error) throw error;
+      setDraftOwnerId(null);
+
+      // Kembali ke Home.
+      // Hook useOrganizerAuth akan membuat sesi Guest baru.
+      setScreen("home");
+    } catch (error) {
+      console.error("[LUNAS] Logout failed:", error);
+
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Gagal keluar dari akun. Silakan coba kembali."
+      );
+    }
+  };
+
+  const handleCloseScanSource = () => {
+    setIsScanSourceOpen(false);
+    setScreen("home");
+  };
+
+  const handleReceiptSelected = async (file: File) => {
+    let draft = billDraft;
+
+    // Gunakan draft OCR yang sedang aktif jika pengguna mengganti foto.
+    if (!draft || billFlowMode !== "ocr") {
+      draft = createDraftBill("ocr");
+    }
+
+    if (!draft) {
+      window.alert(
+        "Draft gagal dibuat. Periksa penyimpanan browser dan coba kembali."
+      );
+      return;
+    }
+
+    setBillDraft(draft);
+    setBillFlowMode("ocr");
+    setActiveDraftId(draft.draftId);
+
+    const imageSaved = await saveDraftReceiptFile(
+      draft.draftId,
+      file
+    );
+
+    if (!imageSaved) {
+      window.alert(
+        "Foto struk gagal disimpan. Periksa penyimpanan browser dan coba kembali."
+      );
+      return;
+    }
+
+    const savedDraft = updateDraftBill(draft.draftId, {
+      lastStep: "image-preview",
+    });
+
+    if (!savedDraft) {
+      window.alert(
+        "Status draft gagal disimpan. Coba kembali."
+      );
+      return;
+    }
+    const resetDraft = updateDraftBill(draft.draftId, {
+      parsedReceipt: null,
+      billInfo: {
+        date: "",
+        billTitle: "",
+        merchant: "",
+        notes: "",
+      },
+      participants: [],
+      items: [],
+      charges: null,
+      ocrSplitEvenly: false,
+      lastStep: "image-preview",
+    });
+
+    if (!resetDraft) {
+      window.alert(
+        "Draft gagal diperbarui. Silakan coba kembali.",
+      );
+      return;
+    }
+
+    draft = resetDraft;
+
+    setBillInfo(null);
+    setBillParticipants([]);
+    setBillItems([]);
+    setBillCharges(null);
+    setOcrSplitEvenly(false);
+
+    setBillDraft(resetDraft);
+
+    setSelectedReceiptFile(file);
+    setIsScanSourceOpen(false);
+    setScreen("image-preview");
+  };
+
+  const handleParsedReceiptSaved = useCallback(
+    (receipt: DraftParsedReceipt) => {
+      const draftId = billDraft?.draftId;
+
+      if (!draftId) return;
+
+      const currentInfo = billDraft.billInfo as BillInfoData;
+
+      const updatedInfo: BillInfoData = {
+        ...currentInfo,
+        merchant: receipt.merchant,
+        billTitle: receipt.merchant.trim(),
+        date: receipt.date,
+        notes: currentInfo.notes ?? "",
+      };
+
+      const saved = updateDraftBill(draftId, {
+        parsedReceipt: receipt,
+        billInfo: updatedInfo,
+        lastStep: "scan-review",
+      });
+
+      if (saved) {
+        setBillDraft(saved);
+        setBillInfo(updatedInfo);
+      }
+    },
+    [billDraft?.draftId, billDraft?.billInfo],
+  );
+
+  const handleBillNoteChange = useCallback(
+    (note: string) => {
+      const draftId = billDraft?.draftId;
+      if (!draftId) return;
+
+      const currentInfo = billDraft.billInfo as BillInfoData;
+
+      const updatedInfo: BillInfoData = {
+        ...currentInfo,
+        notes: note,
+      };
+
+      const saved = updateDraftBill(draftId, {
+        billInfo: updatedInfo,
+        lastStep: "scan-review",
+      });
+
+      if (saved) {
+        setBillDraft(saved);
+        setBillInfo(updatedInfo);
+      }
+    },
+    [billDraft?.draftId, billDraft?.billInfo],
+  );
+
+  const handleOcrManualFallback = () => {
+    const draftId = billDraft?.draftId;
+
+    if (!draftId) {
+      window.alert(
+        "Draft tidak ditemukan. Silakan mulai kembali."
+      );
+      return;
+    }
+
+    const saved = updateDraftBill(draftId, {
+      flowMode: "manual",
+      billInfo: {
+        date: "",
+        billTitle: "",
+        merchant: "",
+        notes: "",
+      },
+      participants: [],
+      items: [],
+      charges: null,
+      parsedReceipt: null,
+      lastStep: "bill-info",
+    });
+
+    if (!saved) {
+      window.alert(
+        "Draft gagal diperbarui. Silakan coba kembali."
+      );
+      return;
+    }
+
+    setBillDraft(saved);
+    setBillFlowMode("manual");
+
+    setBillInfo(null);
+    setBillParticipants([]);
+    setBillItems([]);
+    setBillCharges(null);
+    setOcrSplitEvenly(false);
+
+    setScreen("bill-info");
+  };
+
+  const handleParsedReceiptContinue = (
+    receipt: DraftParsedReceipt,
+  ) => {
+    if (!billDraft) {
+      window.alert(
+        "Draft tidak ditemukan. Silakan mulai Scan Receipt kembali.",
+      );
+      return;
+    }
+
+    const subtotal = receipt.items.reduce(
+      (sum, item) =>
+        sum + item.unitPrice * item.quantity,
+      0,
+    );
+
+    const toBillCharge = (
+      charge: DraftParsedReceipt["tax"],
+    ) => {
+      const amount =
+        charge.mode === "percentage"
+          ? Math.round(subtotal * charge.value / 100)
+          : Math.round(charge.value);
+
+      return {
+        mode: charge.mode,
+        value: charge.value,
+        amount,
+      } as const;
+    };
+
+    const items: BillItem[] = receipt.items.map(
+      (item) => ({
+        id: crypto.randomUUID(),
+        name: item.name.trim(),
+        unitPrice: Math.round(item.unitPrice),
+        quantity: Math.max(1, Math.round(item.quantity)),
+        participantIds: [],
+        allocations: [],
+      }),
+    );
+
+    const charges: BillCharges = {
+      tax: toBillCharge(receipt.tax),
+      serviceCharge: toBillCharge(receipt.serviceCharge),
+      discount: toBillCharge(receipt.discount),
+      taxTreatment:
+        receipt.taxTreatment === "included"
+          ? "included"
+          : "excluded",
+    };
+
+    const info: BillInfoData = {
+      date: receipt.date,
+      billTitle: receipt.merchant.trim(),
+      merchant: receipt.merchant.trim(),
+      notes: (billDraft.billInfo.notes ?? "").trim(),
+    };
+
+    const saved = updateDraftBill(billDraft.draftId, {
+      parsedReceipt: receipt,
+      billInfo: info,
+      items,
+      charges,
+      participants: [],
+      ocrSplitEvenly: false,
+      lastStep: "bill-participants",
+    });
+
+    if (!saved) {
+      window.alert(
+        "Hasil AI gagal disimpan. Periksa penyimpanan browser dan coba kembali.",
+      );
+      return;
+    }
+
+    setBillDraft(saved);
+    setBillInfo(info);
+    setBillItems(items);
+    setBillCharges(charges);
+    setBillParticipants([]);
+    setOcrSplitEvenly(false);
+    setBillFlowMode("ocr");
+
+    setScreen("bill-participants");
+  };
+
+  const handleReplaceReceiptImage = () => {
+    setScreen("home");
+    setIsScanSourceOpen(true);
+  };
+
+  // =====================================================
+  // MANUAL BILL FLOW
+  // =====================================================
+
+  const handleManualBill = () => {
+    const newDraft = createDraftBill("manual");
+
+    if (!newDraft) {
+      window.alert(
+        "Draft gagal dibuat. Periksa penyimpanan browser dan coba kembali."
+      );
+      return;
+    }
+
+    setBillDraft(newDraft);
+    setBillFlowMode("manual");
+
+    setBillInfo(null);
+    setBillParticipants([]);
+    setBillItems([]);
+    setOcrSplitEvenly(false);
+    setBillCharges(null);
+    setBillShareLink("");
+    setSelectedShareId(null);
+    setSelectedBillId(null);
+
+    setSelectedReceiptFile(null);
+    setIsScanSourceOpen(false);
+
+    setScreen("bill-info");
+  };
+
+  // =====================================================
+  // OPEN EXISTING DRAFT FROM HISTORY
+  // =====================================================
+
+  const handleOpenDraft = async (historyDraft: DraftBillPayload) => {
+    const draft = getDraftBill(historyDraft.draftId);
+
+    if (!draft) {
+      window.alert(
+        "Draft tidak ditemukan atau sudah dihapus."
+      );
+      return;
+    }
+
+    const receiptFile = await getDraftReceiptFile(draft.draftId);
+
+    setBillDraft(draft);
+    setBillFlowMode(draft.flowMode);
+    setActiveDraftId(draft.draftId);
+
+    setBillInfo(draft.billInfo as BillInfoData);
+    setBillParticipants(draft.participants as Participant[]);
+    setBillItems(draft.items as BillItem[]);
+    setOcrSplitEvenly(draft.ocrSplitEvenly);
+    setBillCharges(draft.charges as BillCharges | null);
+
+    setBillShareLink("");
+    setSelectedShareId(null);
+    setSelectedBillId(null);
+    setSelectedReceiptFile(receiptFile);
+    setIsScanSourceOpen(false);
+
+    const destination = draft.lastStep ?? (
+      draft.flowMode === "ocr"
+        ? draft.parsedReceipt
+          ? "scan-review"
+          : "image-preview"
+        : "bill-info"
+    );
+
+    setScreen(destination);
+  };
+
+  // =====================================================
+  // BILL INFO
+  // =====================================================
+
+  const handleBillInfoChange = (data: BillInfoData) => {
+    setBillInfo(data);
+
+    if (!billDraft) return;
+
+    const saved = updateDraftBill(billDraft.draftId, {
+      billInfo: data,
+      lastStep: "bill-info",
+    });
+
+    if (saved) {
+      setBillDraft(saved);
+    }
+  };
+
+  const handleBillInfoContinue = (data: BillInfoData) => {
+    setBillInfo(data);
+
+    if (billDraft) {
+      const saved = updateDraftBill(billDraft.draftId, {
+        billInfo: data,
+        lastStep: "bill-participants",
+      });
+
+      if (!saved) {
+        window.alert(
+          "Data tagihan gagal disimpan. Coba kembali."
+        );
+        return;
+      }
+
+      setBillDraft(saved);
+    }
+
+    setScreen("bill-participants");
+  };
+
+  // =====================================================
+  // PARTICIPANTS
+  // =====================================================
+
+  const handleParticipantsChange = useCallback(
+    (participants: Participant[]) => {
+      setBillParticipants(participants);
+
+      const draftId = billDraft?.draftId;
+
+      if (!draftId) return;
+
+      const saved = updateDraftBill(draftId, {
+        participants,
+        lastStep: "bill-participants",
+      });
+
+      if (!saved) {
+        console.error(
+          "[LUNAS] Gagal menyimpan peserta:",
+          draftId
+        );
+        return;
+      }
+
+      setBillDraft(saved);
+    },
+    [billDraft?.draftId]
+  );
+
+  const handleParticipantsContinue = (
+    participants: Participant[]
+  ) => {
+    setBillParticipants(participants);
+
+    if (billFlowMode === "manual" && billDraft) {
+      const saved = updateDraftBill(billDraft.draftId, {
+        participants,
+        lastStep: "bill-items",
+      });
+
+      if (!saved) {
+        window.alert(
+          "Data peserta gagal disimpan. Coba kembali."
+        );
+        return;
+      }
+
+      setBillDraft(saved);
+    }
+
+    if (billFlowMode === "ocr") {
+      if (billDraft) {
+        const saved = updateDraftBill(billDraft.draftId, {
+          participants,
+          lastStep: "ocr-items",
+        });
+
+        if (!saved) {
+          window.alert(
+            "Data peserta gagal disimpan. Coba kembali."
+          );
+          return;
+        }
+
+        setBillDraft(saved);
+      }
+
+      setScreen("ocr-items");
+      return;
+    }
+
+    setScreen("bill-items");
+  };
+
+  // =====================================================
+  // ITEMS DRAFT
+  // =====================================================
+
+  const handleItemsDraftChange = useCallback(
+    (data: {
+      items: DraftBillItem[];
+      charges: DraftCharges;
+      splitEvenly: boolean;
+    }) => {
+      const draftId = billDraft?.draftId;
+
+      if (!draftId || billFlowMode !== "manual") return;
+
+      const saved = updateDraftBill(draftId, {
+        formItemsDraft: data.items,
+        formChargesDraft: data.charges,
+        formSplitEvenly: data.splitEvenly,
+        lastStep: "bill-items",
+      });
+
+      if (saved) {
+        setBillDraft(saved);
+      }
+    },
+    [billDraft?.draftId, billFlowMode]
+  );
+
+  const handleItemsContinue = (
+    items: BillItem[],
+    charges: BillCharges
+  ) => {
+    setBillItems(items);
+    setBillCharges(charges);
+
+    if (billDraft) {
+      const saved = updateDraftBill(billDraft.draftId, {
+        items,
+        charges,
+        lastStep: "bill-review",
+      });
+
+      if (!saved) {
+        window.alert(
+          "Data item dan biaya gagal disimpan. Coba kembali."
+        );
+        return;
+      }
+
+      setBillDraft(saved);
+    }
+
+    setScreen("bill-review");
+  };
+
+  // =====================================================
+  // PAYMENT SETTINGS
+  // =====================================================
+
+  const handlePaymentSettingsChange = useCallback(
+    (settings: SharedBillPaymentSettings) => {
+      const draftId = billDraft?.draftId;
+
+      if (!draftId) return;
+
+      const saved = updateDraftBill(draftId, {
+        paymentSettings: settings,
+        lastStep: "bill-review",
+      });
+
+      if (saved) {
+        setBillDraft(saved);
+      }
+    },
+    [billDraft?.draftId],
+  );
+  // =====================================================
+  // OCR ITEMS
+  // =====================================================
+
+  const handleOcrItemsDraftChange = useCallback(
+    (
+      items: BillItem[],
+      isSplitEvenly: boolean
+    ) => {
+      setBillItems(items);
+      setOcrSplitEvenly(isSplitEvenly);
+
+      const draftId = billDraft?.draftId;
+
+      if (!draftId || billFlowMode !== "ocr") return;
+
+      const saved = updateDraftBill(draftId, {
+        items,
+        ocrSplitEvenly: isSplitEvenly,
+        lastStep: "ocr-items",
+      });
+
+      if (!saved) {
+        console.error(
+          "[LUNAS] Gagal menyimpan alokasi OCR:",
+          draftId
+        );
+      }
+    },
+    [billDraft?.draftId, billFlowMode]
+  );
+
+  const handleOcrItemsContinue = (
+    items: BillItem[],
+    charges: BillCharges
+  ) => {
+    setBillItems(items);
+    setBillCharges(charges);
+
+    if (billDraft) {
+      const saved = updateDraftBill(billDraft.draftId, {
+        items,
+        charges,
+        lastStep: "bill-review",
+      });
+
+      if (!saved) {
+        window.alert(
+          "Data pembagian item gagal disimpan. Coba kembali."
+        );
+        return;
+      }
+
+      setBillDraft(saved);
+    }
+
+    setScreen("bill-review");
+  };
+
+  // =====================================================
+  // PUBLISH BILL
+  // =====================================================
+
+  const handleBillReviewContinue = async (
+    paymentSettings: SharedBillPaymentSettings,
+    resolvedCharges: BillCharges
+  ) => {
+    if (
+      !billInfo ||
+      billParticipants.length === 0
+    ) {
+      return;
+    }
+
+    setBillCharges(resolvedCharges);
+
+    if (billDraft) {
+      const saved = updateDraftBill(billDraft.draftId, {
+        charges: resolvedCharges,
+        paymentSettings,
+      });
+
+      if (!saved) {
+        window.alert(
+          "Perubahan biaya gagal disimpan. Coba kembali."
+        );
+        return;
+      }
+
+      setBillDraft(saved);
+    }
+
+    try {
+      const response = await fetch("/api/organizer/bills", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          billTitle: billInfo.billTitle,
+          billDate: billInfo.date || null,
+          merchant: billInfo.merchant || null,
+          notes: billInfo.notes || null,
+          participants: billParticipants,
+          items: billItems,
+          splitEvenlyEnabled:
+            billFlowMode === "ocr"
+              ? ocrSplitEvenly
+              : billDraft?.formSplitEvenly === true,
+          proofRequired: paymentSettings.requirePaymentProof,
+          charges: {
+            taxAmount: resolvedCharges.tax.amount,
+            taxTreatment:
+              resolvedCharges.taxTreatment === "included"
+                ? "included"
+                : "excluded",
+            serviceChargeAmount: resolvedCharges.serviceCharge.amount,
+            discountAmount: resolvedCharges.discount.amount,
+          },
+          paymentDestination: paymentSettings.destination,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (
+        !response.ok ||
+        !result.success ||
+        typeof result.data?.shareToken !== "string" ||
+        typeof result.data?.billId !== "string"
+      ) {
+        window.alert(
+          result.error?.message ??
+            "Tagihan gagal dipublikasikan. Silakan coba kembali."
+        );
+        return;
+      }
+
+      const shareToken = result.data.shareToken;
+      const billId = result.data.billId;
+
+      const generatedLink =
+        `${window.location.origin}/bill/${shareToken}`;
+
+      // Hapus draft hanya setelah publish database berhasil.
+      if (billDraft) {
+        const deleted = deleteDraftBill(billDraft.draftId);
+
+        if (!deleted) {
+          console.error(
+            "[LUNAS] Tagihan berhasil dipublikasikan, tetapi Draft lama gagal dihapus."
+          );
+        }
+
+        setBillDraft(null);
+      }
+
+      setSelectedReceiptFile(null);
+      setBillShareLink(generatedLink);
+      setSelectedShareId(shareToken);
+      setSelectedBillId(billId);
+      setScreen("bill-share");
+    } catch (error) {
+      console.error("[LUNAS] Publish bill failed:", error);
+
+      window.alert(
+        "Terjadi kesalahan saat menghubungkan ke server. Silakan coba kembali."
+      );
+    }
+  };
+
+  const handleResumeActiveDraft = async () => {
+    const activeDraftId =
+      billDraft?.draftId ?? getActiveDraftId();
+
+    if (!activeDraftId) {
+      setIsReturnHomeModalOpen(false);
+      setScreen("home");
+      return;
+    }
+
+  const draft = getDraftBill(activeDraftId);
+
+  if (!draft) {
+    clearActiveDraftId(activeDraftId);
+    setBillDraft(null);
+    setIsReturnHomeModalOpen(false);
+    setScreen("home");
+    return;
+  }
+
+  setIsReturnHomeModalOpen(false);
+
+  const receiptFile = await getDraftReceiptFile(
+    draft.draftId
+  );
+
+  setActiveDraftId(draft.draftId);
+
+  setBillDraft(draft);
+  setBillInfo(draft.billInfo as BillInfoData);
+  setBillParticipants(
+    draft.participants as Participant[]
+  );
+  setBillItems(draft.items as BillItem[]);
+  setOcrSplitEvenly(draft.ocrSplitEvenly);
+  setBillCharges(draft.charges as BillCharges | null);
+
+  setSelectedReceiptFile(receiptFile);
+
+  setBillFlowMode(draft.flowMode);
+
+  // Langsung kembali ke halaman terakhir yang tersimpan.
+  setScreen(
+    draft.lastStep ??
+      (
+        draft.flowMode === "ocr"
+          ? draft.parsedReceipt
+            ? "scan-review"
+            : "image-preview"
+          : "bill-info"
+      )
+  );
+};
+
+  // =====================================================
+  // NAVIGATION
+  // =====================================================
+
+  const handleHomeClick = () => {
+    const draftId =
+      billDraft?.draftId ?? getActiveDraftId();
+
+    const draft = draftId
+      ? getDraftBill(draftId)
+      : null;
+
+    if (draft) {
+      setBillDraft(draft);
+      setIsReturnHomeModalOpen(true);
+      return;
+    }
+
+    if (draftId) {
+      clearActiveDraftId(draftId);
+    }
+
+    setIsReturnHomeModalOpen(false);
+    setScreen("home");
+  };
+
+  const handleActivityClick = () => {
+    setScreen("activity");
+  };
+
+  const handleHistoryClick = () => {
+    setScreen("history");
+  };
+
+  const handleProfileClick = () => {
+    setScreen("account");
+  };
+
+  const handlePaymentSettingsClick = () => {
+    setScreen("payment-settings");
+  };
+
+  const handleHelpSupportClick = () => {
+    setScreen("help-support");
+  };
+
+  const handleOpenBill = (
+    billId: string,
+    origin: "activity" | "history" = "history"
+  ) => {
+    setSelectedBillId(billId);
+    setBillDetailOrigin(origin);
+    setScreen("bill-detail");
+  };
+
+  // =====================================================
+  // RENDER
+  // =====================================================
+
+// =====================================================
+// ORGANIZER AUTH GATE
+// =====================================================
+
+if (organizerAuthStatus === "loading") {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "24px",
+        textAlign: "center",
+      }}
+    >
+      <div>
+        <h1>Menyiapkan LUNAS...</h1>
+        <p>Mohon tunggu, kami sedang menyiapkan sesi Organizer.</p>
+      </div>
+    </main>
+  );
+}
+
+if (organizerAuthStatus === "error") {
+  return (
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "24px",
+        textAlign: "center",
+      }}
+    >
+      <div>
+        <h1>Gagal menyiapkan sesi</h1>
+
+        <p role="alert">
+          {organizerAuthError ??
+            "Terjadi kesalahan saat menyiapkan sesi Organizer."}
+        </p>
+
+        <button
+          type="button"
+          onClick={retryOrganizerAuth}
+        >
+          Coba Lagi
+        </button>
+      </div>
+    </main>
+  );
+}
+
+  return (
+    <>
+      {/* HOME */}
+      {screen === "home" && (
+        <HomeScreen
+          onScanReceipt={handleScanReceipt}
+          onManualBill={handleManualBill}
+          isScanSourceOpen={isScanSourceOpen}
+          onCloseScanSource={handleCloseScanSource}
+          onSelectReceipt={handleReceiptSelected}
+          onActivityClick={handleActivityClick}
+          onHistoryClick={handleHistoryClick}
+          onProfileClick={handleProfileClick}
+          ocrQuota={ocrQuota}
+          isOcrQuotaLoading={isOcrQuotaLoading}
+          isOcrQuotaError={isOcrQuotaError}
         />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      )}
+
+      {/* ACTIVITY */}
+      {screen === "activity" && (
+        <ActivityScreen
+          onHomeClick={handleHomeClick}
+          onHistoryClick={handleHistoryClick}
+          onProfileClick={handleProfileClick}
+          onOpenBill={(billId) => handleOpenBill(billId, "activity")}
+        />
+      )}
+
+      {/* HISTORY */}
+      {screen === "history" && (
+        <HistoryScreen
+          onHomeClick={handleHomeClick}
+          onActivityClick={handleActivityClick}
+          onOpenDraft={handleOpenDraft}
+          onOpenBill={handleOpenBill}
+          onProfileClick={handleProfileClick}
+        />
+      )}
+
+      {/* ACCOUNT / PROFILE */}
+      {screen === "account" && (
+        <AccountScreen
+          onHomeClick={handleHomeClick}
+          onHistoryClick={handleHistoryClick}
+          onActivityClick={handleActivityClick}
+          onPaymentSettingsClick={handlePaymentSettingsClick}
+          onHelpSupportClick={handleHelpSupportClick}
+          onLoginClick={handleProfileLogin}
+          onLogout={handleLogout}
+          userName={
+            isGoogleAuthenticated
+              ? googleUserName
+              : "Pengguna LUNAS"
+          }
+          userEmail={
+            isGoogleAuthenticated
+              ? googleUserEmail
+              : ""
+          }
+          isGoogleAuthenticated={isGoogleAuthenticated}
+        />
+      )}
+
+      {/* PAYMENT SETTINGS */}
+      {screen === "payment-settings" && (
+        <PaymentSettingsScreen
+          onHomeClick={handleHomeClick}
+          onHistoryClick={handleHistoryClick}
+          onActivityClick={handleActivityClick}
+          onProfileClick={handleProfileClick}
+        />
+      )}
+
+      {/* HELP & SUPPORT / FAQ */}
+      {screen === "help-support" && (
+        <HelpSupportScreen
+          onHomeClick={handleHomeClick}
+          onHistoryClick={handleHistoryClick}
+          onActivityClick={handleActivityClick}
+          onProfileClick={handleProfileClick}
+        />
+      )}
+
+      {/* AUTH */}
+      {screen === "auth" && (
+        <AuthScreen
+          onBack={handleHomeClick}
+          onGoogleLogin={handleGoogleLogin}
+        />
+      )}
+
+      {/* SCR-01 IMAGE PREVIEW */}
+      {selectedReceiptFile &&
+        screen === "image-preview" && (
+          <ImagePreviewScreen
+            receiptFile={selectedReceiptFile}
+            onHomeClick={handleHomeClick}
+            onHistoryClick={handleHistoryClick}
+            onActivityClick={handleActivityClick}
+            onProfileClick={handleProfileClick}
+            onBack={() => {
+              setSelectedReceiptFile(null);
+              setScreen("home");
+            }}
+            onContinue={(file) => {
+              setSelectedReceiptFile(file);
+              navigateToDraftStep("scan-review");
+            }}
+            onReplaceImage={handleReplaceReceiptImage}
+          />
+        )}
+
+      {/* SCAN & REVIEW STRUK */}
+      {selectedReceiptFile &&
+        billFlowMode === "ocr" &&
+        screen === "scan-review" && (
+          <ScanReviewScreen
+            receiptFile={selectedReceiptFile}
+            initialParsedReceipt={billDraft?.parsedReceipt ?? null}
+            initialBillNote={
+              (billDraft?.billInfo as BillInfoData | undefined)?.notes ?? ""
+            }
+            onBillNoteChange={handleBillNoteChange}
+            onHomeClick={handleHomeClick}
+            onHistoryClick={handleHistoryClick}
+            onActivityClick={handleActivityClick}
+            onProfileClick={handleProfileClick}
+            onBack={() => {
+              setSelectedReceiptFile(null);
+              setScreen("home");
+            }}
+            onReplaceImage={handleReplaceReceiptImage}
+            onManualFallback={handleOcrManualFallback}
+            onContinue={handleParsedReceiptContinue}
+            onParsedReceipt={handleParsedReceiptSaved}
+          />
+        )}
+
+      {/* BIL-01 MANUAL */}
+      {screen === "bill-info" && (
+        <BillInfoScreen
+          initialData={billDraft?.billInfo}
+          onChange={handleBillInfoChange}
+          onHomeClick={handleHomeClick}
+          onHistoryClick={handleHistoryClick}
+          onActivityClick={handleActivityClick}
+          onProfileClick={handleProfileClick}
+          onBack={handleHomeClick}
+          onContinue={handleBillInfoContinue}
+        />
+      )}
+
+      {/* BIL-02 PARTICIPANTS */}
+      {screen === "bill-participants" && (
+        <ParticipantsScreen
+          initialOrganizerName={
+            isGoogleAuthenticated ? googleUserName : ""
+          }
+          initialParticipants={billParticipants}
+          isGuest={isGuestOrganizer}
+          onHomeClick={handleHomeClick}
+          onHistoryClick={handleHistoryClick}
+          onActivityClick={handleActivityClick}
+          onProfileClick={handleProfileClick}
+          onBack={() =>
+            navigateToDraftStep(
+              billFlowMode === "ocr"
+                ? "scan-review"
+                : "bill-info"
+            )
+          }
+          onParticipantsChange={handleParticipantsChange}
+          onContinue={handleParticipantsContinue}
+        />
+      )}
+
+      {/* BIL-03 MANUAL */}
+      {screen === "bill-items" && (
+        <ItemsAllocationScreen
+          participants={billParticipants}
+          initialItems={billItems}
+          initialCharges={billCharges}
+          initialDraftItems={
+            billDraft?.formItemsDraft as
+              | DraftBillItem[]
+              | undefined
+          }
+          initialSplitEvenly={billDraft?.formSplitEvenly ?? false}
+          initialDraftCharges={
+            billDraft?.formChargesDraft as
+              | DraftCharges
+              | null
+          }
+          onDraftChange={handleItemsDraftChange}
+          onHomeClick={handleHomeClick}
+          onHistoryClick={handleHistoryClick}
+          onActivityClick={handleActivityClick}
+          onProfileClick={handleProfileClick}
+          onBack={() => {
+            navigateToDraftStep("bill-participants");
+          }}
+          onContinue={handleItemsContinue}
+        />
+      )}
+
+      {/* BIL-03 OCR */}
+      {billFlowMode === "ocr" &&
+        billInfo &&
+        billCharges &&
+        screen === "ocr-items" && (
+          <div
+            style={{
+              display:
+                screen === "ocr-items" ? "block" : "none",
+            }}
           >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+            <OcrItemsAllocationScreen
+              participants={billParticipants}
+              initialItems={billItems}
+              initialSplitEvenly={ocrSplitEvenly}
+              charges={billCharges}
+              onHomeClick={handleHomeClick}
+              onHistoryClick={handleHistoryClick}
+              onActivityClick={handleActivityClick}
+              onProfileClick={handleProfileClick}
+              onBack={() =>
+                navigateToDraftStep("bill-participants")
+              }
+              onDraftChange={handleOcrItemsDraftChange}
+              onContinue={handleOcrItemsContinue}
             />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </div>
+        )}
+
+      {/* BIL-05 REVIEW */}
+      {screen === "bill-review" &&
+        billInfo &&
+        billCharges && (
+          <BillReviewScreen
+            billInfo={billInfo}
+            participants={billParticipants}
+            items={billItems}
+            charges={billCharges}
+            initialPaymentSettings={
+              billDraft?.paymentSettings
+            }
+            onPaymentSettingsChange={
+              handlePaymentSettingsChange
+            }
+            onHomeClick={handleHomeClick}
+            onHistoryClick={handleHistoryClick}
+            onActivityClick={handleActivityClick}
+            onProfileClick={handleProfileClick}
+            onBack={() => {
+              navigateToDraftStep(
+                billFlowMode === "manual"
+                  ? "bill-items"
+                  : "ocr-items"
+              );
+            }}
+            onEditInfo={() =>
+              navigateToDraftStep(
+                billFlowMode === "ocr"
+                  ? "scan-review"
+                  : "bill-info"
+              )
+            }
+            onEditParticipants={() =>
+              navigateToDraftStep("bill-participants")
+            }
+            onEditItems={() =>
+              navigateToDraftStep(
+                billFlowMode === "ocr"
+                  ? "ocr-items"
+                  : "bill-items"
+              )
+            }
+            isOrganizerAuthenticated={hasOrganizerSession}
+            onContinue={handleBillReviewContinue}
+          />
+        )}
+
+      {/* BIL-06 SHARE */}
+      {screen === "bill-share" &&
+        billShareLink && (
+          <BillShareScreen
+            billLink={billShareLink}
+            onHomeClick={handleHomeClick}
+            onHistoryClick={handleHistoryClick}
+            onActivityClick={handleActivityClick}
+            onProfileClick={handleProfileClick}
+            onViewBill={() => {
+              if (selectedBillId) {
+                handleOpenBill(selectedBillId, "history");
+              }
+            }}
+          />
+        )}
+
+      {/* BIL-07 ORGANIZER BILL DETAIL */}
+      {screen === "bill-detail" && selectedBillId && (
+        <OrganizerBillDetailScreen
+          billId={selectedBillId}
+          origin={billDetailOrigin}
+          onBack={() => setScreen(billDetailOrigin)}
+          onHomeClick={handleHomeClick}
+          onActivityClick={handleActivityClick}
+          onHistoryClick={handleHistoryClick}
+          onProfileClick={handleProfileClick}
+          onDeleted={() => setScreen(billDetailOrigin)}
+        />
+      )}
+      {/* RETURN TO HOME CONFIRMATION */}
+      {isReturnHomeModalOpen && (
+        <div
+          className={homeStyles.modalOverlay}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setIsReturnHomeModalOpen(false);
+            }
+          }}
+        >
+          <section
+            className={homeStyles.returnHomeModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="return-home-title"
           >
-            Documentation
-          </a>
+            <div className={homeStyles.returnHomeModalIcon}>
+              ↻
+            </div>
+
+            <span className={homeStyles.modalEyebrow}>
+              LUNAS
+            </span>
+
+            <h2 id="return-home-title">
+              Kamu masih punya tagihan yang belum selesai
+            </h2>
+
+            <p>
+              Progres pembuatan tagihan kamu sudah tersimpan.
+              Mau melanjutkan dari tahap terakhir?
+            </p>
+
+            <div className={homeStyles.returnHomeModalActions}>
+              <button
+                type="button"
+                className={homeStyles.returnHomePrimaryButton}
+                onClick={() => {
+                  setIsReturnHomeModalOpen(false);
+                  void handleResumeActiveDraft();
+                }}
+              >
+                Lanjutkan Pembuatan Tagihan
+              </button>
+
+              <button
+                type="button"
+                className={homeStyles.returnHomeSecondaryButton}
+                onClick={() => {
+                  setIsReturnHomeModalOpen(false);
+                  setScreen("home");
+                }}
+              >
+                Tidak, Kembali ke Beranda
+              </button>
+            </div>
+          </section>
         </div>
-      </main>
-    </div>
+      )}
+    </>
   );
 }

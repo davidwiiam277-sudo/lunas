@@ -1,0 +1,12 @@
+
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "storage-cleanup": {
+      "schedule": "*/15 * * * *",
+      "timezone": "Asia/Jakarta",
+      "path": "/api/internal/storage-cleanup",
+      "requestMethod": "POST"
+    }
+  }
+}

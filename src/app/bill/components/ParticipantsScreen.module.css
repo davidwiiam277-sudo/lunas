@@ -1,0 +1,805 @@
+
+/* =========================================
+   PAGE LAYOUT
+========================================= */
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.workspace {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  padding: 32px 64px 40px;
+}
+
+.content {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* =========================================
+   TOPBAR
+========================================= */
+
+.topbar {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.backButton {
+  padding: 5px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.backButton span:first-child {
+  font-size: 19px;
+  line-height: 1;
+  transition: transform 150ms ease;
+}
+
+.backButton:hover span:first-child {
+  transform: translateX(-3px);
+}
+
+.topbarLabel {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+/* =========================================
+   PROGRESS
+========================================= */
+
+.progressSection {
+  margin-top: 46px;
+}
+
+.progressHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.progressCount {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressTrack {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.progressTrack span {
+  height: 5px;
+  border-radius: 99px;
+}
+
+.progressCompleted {
+  background: var(--color-accent);
+}
+
+.progressActive {
+  background: var(--color-primary);
+}
+
+.progressUpcoming {
+  background: var(--color-border);
+}
+
+/* =========================================
+   INTRO
+========================================= */
+
+.intro {
+  margin-top: 38px;
+}
+
+.intro h1 {
+  margin-top: 15px;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -1.1px;
+}
+
+.intro p {
+  max-width: 570px;
+  margin-top: 9px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+/* =========================================
+   FORM CARD
+========================================= */
+
+.formCard {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 28px;
+  padding: 30px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.formHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.formHeading h2 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.formHeading p {
+  margin-top: 5px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.participantCount {
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+/* =========================================
+   INPUT FIELD
+========================================= */
+
+.addParticipantForm {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding-top: 23px;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.field label {
+  min-height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.requiredMark {
+  color: var(--color-danger);
+}
+
+.field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  margin-top: 9px;
+  padding: 0 13px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9px;
+  outline: none;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background 150ms ease;
+}
+
+.field input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.field input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+  background: #FFFFFF;
+}
+
+/* =========================================
+   ADD BUTTON
+========================================= */
+
+.addButton {
+  box-sizing: border-box;
+  min-width: 112px;
+  height: 46px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--color-primary);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(15, 118, 110, 0.12);
+  transition:
+    background 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.addButton span:first-child {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.addButton:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(15, 118, 110, 0.17);
+}
+
+.addButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* =========================================
+   DIVIDER & PARTICIPANT LIST
+========================================= */
+
+.listDivider {
+  height: 1px;
+  margin: 25px 0 18px;
+  background: var(--color-border);
+}
+
+.participantList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.participantRow {
+  box-sizing: border-box;
+  min-height: 76px;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-surface);
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.participantRow:hover {
+  border-color: var(--color-border-strong);
+  background: #FCFEFD;
+}
+
+.participantIdentity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar {
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #CDE8DE;
+  border-radius: 50%;
+  background: var(--color-accent-soft, #D1FAE5);
+  color: var(--color-primary);
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.participantInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.participantInfo h3 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.participantMeta {
+  margin-top: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.organizerBadge {
+  padding: 3px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  background: var(--color-surface-secondary);
+  color: var(--color-primary);
+  font-size: 9px;
+  font-weight: 650;
+}
+
+/* =========================================
+   EDIT & DELETE BUTTONS
+========================================= */
+
+.participantActions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editButton,
+.deleteButton {
+  min-width: 66px;
+  height: 32px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.editButton {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.editButton:hover {
+  border-color: var(--color-primary);
+  background: var(--color-accent-soft, #D1FAE5);
+}
+
+.deleteButton {
+  border: 1px solid #F0D2D0;
+  background: #FFFFFF;
+  color: var(--color-danger);
+}
+
+.deleteButton:hover {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft, #FEE2E2);
+}
+
+.editButton:active,
+.deleteButton:active {
+  transform: scale(0.97);
+}
+
+.editButton:focus-visible,
+.deleteButton:focus-visible,
+.addButton:focus-visible,
+.continueButton:focus-visible,
+.saveButton:focus-visible,
+.cancelButton:focus-visible,
+.backButton:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* =========================================
+   INLINE EDIT FORM
+========================================= */
+
+.editForm {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+}
+
+.editForm .field input {
+  margin-top: 5px;
+}
+
+.editFormActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.saveButton,
+.cancelButton {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.saveButton {
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: #FFFFFF;
+}
+
+.saveButton:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.saveButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cancelButton {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+.cancelButton:hover {
+  background: var(--color-surface-secondary);
+}
+
+/* =========================================
+   ERROR & EMPTY STATE
+========================================= */
+
+.errorText {
+  margin-top: 7px;
+  color: var(--color-danger);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.emptyState {
+  padding: 28px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 11px;
+  background: var(--color-background);
+}
+
+.emptyIcon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-surface-secondary);
+  color: var(--color-primary);
+  font-size: 21px;
+}
+
+.emptyState h3 {
+  margin-top: 11px;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.emptyState p {
+  max-width: 300px;
+  margin-top: 5px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   SAVE STATUS
+========================================= */
+
+.saveStatus {
+  margin-top: 20px;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   ACTION BAR
+========================================= */
+
+.actionBar {
+  width: 100%;
+  margin-top: 24px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.continueButton {
+  min-width: 142px;
+  min-height: 46px;
+  padding: 0 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(15, 118, 110, 0.14);
+  transition:
+    background 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.continueButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--color-primary-dark);
+  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.2);
+}
+
+.continueButton span:last-child {
+  font-size: 17px;
+}
+
+.continueButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* =========================================
+   FOCUS
+========================================= */
+
+.continueButton:focus-visible,
+.backButton:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 1100px) and (min-width: 769px) {
+  .workspace {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+
+  .formCard {
+    padding: 24px;
+  }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 768px) {
+  .workspace {
+    width: 100%;
+    min-height: 100vh;
+    padding: 22px 24px 160px;
+  }
+
+  .topbarLabel {
+    display: none;
+  }
+
+  .progressSection {
+    margin-top: 30px;
+  }
+
+  .progressTrack {
+    gap: 6px;
+    margin-top: 11px;
+  }
+
+  .intro {
+    margin-top: 30px;
+  }
+
+  .intro h1 {
+    font-size: 25px;
+    letter-spacing: -0.8px;
+  }
+
+  .intro p {
+    font-size: 12px;
+  }
+
+  .formCard {
+    margin-top: 23px;
+    padding: 20px;
+    border-radius: 15px;
+  }
+
+  .formHeading {
+    align-items: flex-start;
+    padding-bottom: 17px;
+  }
+
+  .formHeading h2 {
+    font-size: 15px;
+  }
+
+  .formHeading p {
+    max-width: 220px;
+    line-height: 1.5;
+  }
+
+  .addParticipantForm {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 19px;
+  }
+
+  .addButton {
+    width: 100%;
+  }
+
+  .participantRow {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .participantActions {
+    gap: 6px;
+  }
+
+  .editButton,
+  .deleteButton {
+    min-width: 56px;
+    height: 30px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .saveStatus {
+    margin-top: 18px;
+  }
+
+  /* Tombol selalu terlihat di atas bottom navigation */
+  .actionBar {
+    box-sizing: border-box;
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: 76px;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.97);
+    border-top: 1px solid var(--color-border);
+    box-shadow: 0 -5px 18px rgba(20, 35, 31, 0.05);
+    backdrop-filter: blur(12px);
+  }
+
+  .continueButton {
+    width: 100%;
+    max-width: 680px;
+    min-height: 46px;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 390px) {
+  .workspace {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .formCard {
+    padding: 17px;
+  }
+
+  .participantRow {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .participantIdentity {
+    width: 100%;
+  }
+
+  .participantActions {
+    margin-left: auto;
+  }
+
+  .participantCount {
+    font-size: 9px;
+  }
+}

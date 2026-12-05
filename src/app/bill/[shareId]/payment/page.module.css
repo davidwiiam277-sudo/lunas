@@ -1,0 +1,666 @@
+
+.page {
+  min-height: 100vh;
+  padding: 40px 24px 64px;
+  background: #f7faf8;
+  color: #14231f;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.container {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.loading,
+.errorPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #f7faf8;
+  color: #14231f;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.errorCard {
+  width: 100%;
+  max-width: 440px;
+  padding: 32px;
+  border: 1px solid #dce7e1;
+  border-radius: 16px;
+  background: #fff;
+  text-align: center;
+}
+
+.errorCard h1 {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+
+.errorCard p {
+  margin: 0 0 20px;
+  color: #64756f;
+  line-height: 1.6;
+}
+
+.errorCard a {
+  color: #0f766e;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.backLink {
+  display: inline-block;
+  margin-bottom: 28px;
+  color: #64756f;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.billHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eyebrow {
+  color: #64756f;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.billHeader h1 {
+  margin: 8px 0;
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 750;
+}
+
+.billHeader p {
+  margin: 0;
+  color: #64756f;
+  font-size: 14px;
+}
+
+.activeBadge,
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.activeBadge {
+  background: #d1fae5;
+  color: #166534;
+}
+
+.identityCard,
+.card {
+  margin-bottom: 16px;
+  padding: 24px;
+  border: 1px solid #dce7e1;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.identityCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #d1fae5;
+  color: #0f766e;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.identityCard > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.identityCard strong {
+  font-size: 15px;
+}
+
+.mutedLabel {
+  color: #899891;
+  font-size: 12px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.totalAmount {
+  margin-bottom: 22px;
+  color: #0f766e;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid #e8efeb;
+}
+
+.breakdown > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.breakdown span {
+  color: #64756f;
+}
+
+.breakdown strong {
+  color: #14231f;
+  font-weight: 600;
+  text-align: right;
+}
+
+.breakdown .discount {
+  color: #166534;
+}
+
+
+.destination {
+  overflow: hidden;
+  border: 1px solid #dce7e1;
+  border-radius: 12px;
+  background: #f7faf8;
+}
+
+.destinationHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #e5ede8;
+}
+
+.destinationProvider {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.destinationType {
+  color: #899891;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.destinationProvider strong {
+  color: #14231f;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.destinationBadge {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #d1fae5;
+  color: #166534;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.destinationAccount {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+
+.destinationAccount span,
+.destinationOwner span,
+.destinationLegacy span {
+  color: #899891;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.destinationAccount strong {
+  color: #0f766e;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  overflow-wrap: anywhere;
+}
+
+.destinationOwner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 20px;
+  padding: 15px 0 18px;
+  border-top: 1px solid #e5ede8;
+}
+
+.destinationOwner strong,
+.destinationLegacy strong {
+  color: #14231f;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.destinationLegacy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+
+@media (max-width: 600px) {
+  .destinationHeader {
+    padding: 16px;
+  }
+
+  .destinationAccount {
+    padding: 18px 16px;
+  }
+
+  .destinationAccount strong {
+    font-size: 22px;
+  }
+
+  .destinationOwner {
+    margin: 0 16px;
+  }
+
+  .destinationLegacy {
+    padding: 16px;
+  }
+}
+
+.warning {
+  padding: 16px;
+  border: 1px solid #f4d9a6;
+  border-radius: 10px;
+  background: #fffbeb;
+}
+
+.warning strong {
+  color: #92400e;
+  font-size: 14px;
+}
+
+.warning p {
+  margin: 8px 0 0;
+  color: #78551d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.statusBadge.unpaid {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.statusBadge.waiting {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.statusBadge.paid {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.statusMessage {
+  margin: 0;
+  color: #64756f;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.statusMessage strong {
+  color: #14231f;
+}
+
+.actionArea {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.primaryButton {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: #0f766e;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.primaryButton:hover {
+  background: #134e4a;
+}
+
+.waitingNotice,
+.paidNotice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.waitingNotice {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.paidNotice {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.noticeIcon {
+  font-size: 18px;
+}
+
+.footerNote {
+  margin: 0;
+  color: #899891;
+  font-size: 13px;
+  text-align: center;
+}
+
+.footerNote a {
+  color: #0f766e;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 22px 24px 40px;
+  }
+
+  .backLink {
+    margin-bottom: 24px;
+  }
+
+  .billHeader {
+    align-items: flex-start;
+  }
+
+  .billHeader h1 {
+    font-size: 23px;
+  }
+
+  .identityCard,
+  .card {
+    padding: 20px;
+    border-radius: 12px;
+  }
+
+  .totalAmount {
+    font-size: 28px;
+  }
+
+  .sectionHeader h2 {
+    font-size: 16px;
+  }
+}
+
+
+/* PAYMENT DETAIL TOGGLES */
+
+.detailActions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 28px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid #e5ede8;
+}
+
+.detailToggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 16px;
+  border: 1px solid #dce7e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #14231f;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.detailToggle:hover {
+  border-color: #0f766e;
+  background: #f7faf8;
+}
+
+.detailToggle > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.detailToggle strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.detailToggle small {
+  color: #64756f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.toggleIcon {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #eff5f1;
+  color: #0f766e;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.detailPanel {
+  padding: 16px;
+  border: 1px solid #e5ede8;
+  border-radius: 10px;
+  background: #f7faf8;
+}
+
+.emptyDetail {
+  margin: 0;
+  color: #64756f;
+  font-size: 13px;
+}
+
+.itemDetail,
+.allItemHeader,
+.allocationRow,
+.detailSubtotal,
+.allBillCharges > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.itemDetail {
+  padding: 11px 0;
+  border-bottom: 1px solid #e5ede8;
+}
+
+.itemDetail > div,
+.allItemHeader > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.itemDetail strong,
+.allItemHeader strong,
+.allocationRow strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.itemDetail small,
+.allItemHeader small {
+  color: #64756f;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.detailSubtotal {
+  padding-top: 14px;
+  color: #14231f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.allItemDetail {
+  padding: 14px 0;
+  border-bottom: 1px solid #e5ede8;
+}
+
+.allItemHeader {
+  margin-bottom: 12px;
+}
+
+.allocationList {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.allocationRow {
+  color: #64756f;
+  font-size: 12px;
+}
+
+.allocationRow strong {
+  color: #14231f;
+}
+
+.allBillCharges {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+}
+
+.allBillCharges > div {
+  font-size: 13px;
+}
+
+.allBillCharges > div > span {
+  color: #64756f;
+}
+
+.allBillCharges > div > strong {
+  color: #14231f;
+}
+
+.allBillCharges .allBillTotal {
+  padding-top: 14px;
+  border-top: 1px solid #dce7e1;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .detailToggle {
+    padding: 14px 12px;
+  }
+
+  .detailPanel {
+    padding: 13px;
+  }
+
+  .itemDetail,
+  .allItemHeader,
+  .allocationRow {
+    gap: 10px;
+  }
+}
+
+
+.previewLoading {
+  display: flex;
+  min-height: 180px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #f7faf8;
+  color: #64756f;
+  font-size: 13px;
+}

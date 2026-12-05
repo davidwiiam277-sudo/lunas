@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+    <meta name="theme-color" content="#F7FAF8" />
+    <title>Kamu Sedang Offline — LUNAS</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px;
+        display: grid;
+        place-items: center;
+        background: #f7faf8;
+        color: #24352f;
+        font-family: Arial, sans-serif;
+        text-align: center;
+      }
+
+      main {
+        width: 100%;
+        max-width: 420px;
+      }
+
+      .logo {
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 24px;
+        display: grid;
+        place-items: center;
+        border-radius: 16px;
+        background: #187a58;
+        color: white;
+        font-size: 27px;
+        font-weight: 800;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 25px;
+      }
+
+      p {
+        margin: 14px 0 26px;
+        color: #687a72;
+        font-size: 14px;
+        line-height: 1.7;
+      }
+
+      button {
+        min-height: 46px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 10px;
+        background: #187a58;
+        color: white;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+
+  <body>
+    <main>
+      <div class="logo">L</div>
+
+      <h1>Kamu sedang offline</h1>
+
+      <p>
+        LUNAS membutuhkan koneksi internet untuk memuat halaman,
+        membuka tagihan, dan memperbarui data.
+        Periksa koneksi internet kamu lalu coba lagi.
+      </p>
+
+      <button type="button" onclick="window.location.reload()">
+        Coba Lagi
+      </button>
+    </main>
+  </body>
+</html>

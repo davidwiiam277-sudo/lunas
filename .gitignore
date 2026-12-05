@@ -39,3 +39,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Allow environment example template to be committed
+!.env.example
+
+
+# LUNAS local and sensitive working files
+/Lunas.zip
+/batch3-context.txt
+/batch3-integration-context.txt
+/batch3-missing-context.txt
+
+# Supabase local development files
+/supabase/.temp/
+/supabase/.branches/
+/supabase/snippets/
+
+# Local audit artifacts
