@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -28,14 +27,40 @@ export default function CameraCaptureModal({
           throw new Error("BROWSER_NOT_SUPPORTED");
         }
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            facingMode: "user",
-          },
-          audio: false,
-        });
+        const baseVideoConstraints = {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        };
+
+        let stream: MediaStream;
+
+        try {
+          // Prioritaskan kamera belakang pada perangkat mobile.
+          // Pada laptop, browser akan memilih webcam yang tersedia.
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              ...baseVideoConstraints,
+              facingMode: { ideal: "environment" },
+            },
+            audio: false,
+          });
+        } catch (error) {
+          // Browser/perangkat yang tidak mendukung facingMode dapat
+          // mencoba ulang tanpa preferensi arah kamera.
+          const constraintError = error as Error;
+
+          if (
+            constraintError.name !== "OverconstrainedError" &&
+            constraintError.name !== "ConstraintNotSatisfiedError"
+          ) {
+            throw error;
+          }
+
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: baseVideoConstraints,
+            audio: false,
+          });
+        }
 
         if (!isMounted) {
           stream.getTracks().forEach((track) => track.stop());
@@ -69,7 +94,7 @@ export default function CameraCaptureModal({
           cameraError.name === "DevicesNotFoundError"
         ) {
           setCameraError(
-            "Kamera tidak ditemukan. Pastikan laptop memiliki webcam yang tersedia."
+            "Kamera tidak ditemukan. Pastikan perangkat memiliki kamera yang tersedia."
           );
         } else if (cameraError.name === "NotReadableError") {
           setCameraError(
@@ -89,7 +114,7 @@ export default function CameraCaptureModal({
       }
     };
 
-    startCamera();
+    void startCamera();
 
     return () => {
       isMounted = false;
