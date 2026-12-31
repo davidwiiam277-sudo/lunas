@@ -242,10 +242,10 @@ export async function POST(request: Request) {
     return auth.response;
   }
 
-  if (auth.context.identityType !== "google") {
+  if (auth.context.identityType === "anonymous") {
     return errorResponse(
       "GOOGLE_ACCOUNT_REQUIRED",
-      "Masuk menggunakan akun Google untuk menggunakan Scan Receipt.",
+      "Masuk ke akunmu untuk menggunakan Scan Receipt.",
       403,
     );
   }
@@ -331,26 +331,6 @@ export async function POST(request: Request) {
       mimeType: file.type as "image/jpeg" | "image/png",
       fileName: getSafeFileName(file.name),
     });
-
-    console.log(
-      "[OCR DEBUG] Spatial lines:",
-      JSON.stringify(
-        ocrResult.lines.map((line) => ({
-          text: line.text,
-          minTop: line.minTop,
-          maxHeight: line.maxHeight,
-          words: line.words.map((word) => ({
-            text: word.text,
-            left: word.left,
-            top: word.top,
-            width: word.width,
-            height: word.height,
-          })),
-        })),
-        null,
-        2,
-      ),
-    );
 
     if (!ocrResult.rawText.trim()) {
       return errorResponse(
@@ -542,3 +522,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

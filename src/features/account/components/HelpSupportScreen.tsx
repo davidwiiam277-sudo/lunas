@@ -47,7 +47,7 @@ const topics = [
     [
       [
         "Bagaimana cara bergabung?",
-        "Buka tautan undangan, login dengan Google, lalu kirim permintaan. Pemilik grup perlu menyetujuinya.",
+        "Buka tautan undangan, login dan pilih nama, lalu kirim permintaan. Pemilik grup perlu menyetujuinya.",
       ],
       [
         "Bagaimana cara melunasi saldo?",
@@ -60,7 +60,7 @@ const topics = [
     [
       [
         "Kapan perlu login?",
-        "Gunakan akun Google untuk Scan Struk dan Shared Expenses. Input Manual bisa dipakai sebagai tamu.",
+        "Gunakan Google atau email untuk Scan Struk dan Shared Expenses. Input Manual bisa dipakai sebagai tamu.",
       ],
       [
         "Bagaimana cara memasang LUNAS?",
@@ -86,9 +86,31 @@ export default function HelpSupportScreen(nav: Props) {
       <main className="lunas-surface">
         <ProfileHeading back={nav.onProfileClick} title="Pusat bantuan" />
         <div className={s.topics}>
-          {topics.map(([title, questions]) => (
+          {topics.map(([title, questions], i) => (
             <details key={title} name="topic">
-              <summary>{title}</summary>
+              <summary>
+                <svg
+                  aria-hidden="true"
+                  className="topic-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinejoin="round"
+                >
+                  <path
+                    d={
+                      [
+                        "M5 22V3h14v19l-4-3-3 3-3-3z M9 8h6M9 12h6",
+                        "M2 5h20v14H2zM2 10h20M6 15h4",
+                        "M3 21v-2a6 6 0 0 1 12 0v2M9 11a4 4 0 1 1 .01 0M16 4q7 4 0 7M17 14q5 0 5 7",
+                        "M6 2h12v20H6zM10 18h4",
+                      ][i]
+                    }
+                  />
+                </svg>
+                {title}
+              </summary>
               {questions.map(([question, answer]) => (
                 <details key={question} name={title}>
                   <summary>{question}</summary>

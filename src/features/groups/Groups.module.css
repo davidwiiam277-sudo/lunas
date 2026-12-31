@@ -127,7 +127,7 @@
   grid-template-columns: 1fr 88px;
   align-items: center;
 }
-.panel input,
+.panel textarea,.panel input,
 .panel select {
   box-sizing: border-box;
   min-width: 0;
@@ -163,3 +163,4 @@
   }
 }
 .panel a {color:var(--color-primary);font-weight:600;text-underline-offset:3px;padding:8px 0}
+

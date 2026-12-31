@@ -188,7 +188,23 @@ export default function AccountScreen({
                 </div>
               )}
               {notificationMessage && (
-                <p role="status">{notificationMessage}</p>
+                <dialog
+                  ref={(el) => {
+                    if (el && !el.open) el.showModal();
+                  }}
+                  onClose={() => setNotificationMessage("")}
+                  className="push-message"
+                  aria-label="Izin notifikasi"
+                >
+                  <h3>Notifikasi perangkat</h3>
+                  <p>{notificationMessage}</p>
+                  <button
+                    className="profile-back"
+                    onClick={() => setNotificationMessage("")}
+                  >
+                    Mengerti
+                  </button>
+                </dialog>
               )}
               <PwaInstallSetting />
               <button
@@ -262,7 +278,7 @@ export default function AccountScreen({
                   <small>
                     {isGoogleAuthenticated
                       ? "Keluar dari akun yang terhubung"
-                      : "Login untuk akses fitur OCR"}
+                      : "Masuk untuk Scan Struk dan Shared Expenses"}
                   </small>
                 </span>
 

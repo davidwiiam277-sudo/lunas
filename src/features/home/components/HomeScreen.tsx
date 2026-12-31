@@ -18,6 +18,7 @@ interface HomeScreenProps {
   isScanSourceOpen: boolean;
   onCloseScanSource: () => void;
   onSelectReceipt: (file: File) => void;
+  onBell?: () => void;
   onActivityClick?: () => void;
   onHistoryClick?: () => void;
   onProfileClick?: () => void;
@@ -40,6 +41,7 @@ export default function HomeScreen({
   isScanSourceOpen,
   onCloseScanSource,
   onSelectReceipt,
+  onBell,
   onActivityClick,
   onHistoryClick,
   onProfileClick,
@@ -88,7 +90,7 @@ export default function HomeScreen({
             </span>
           </button>
           <button
-            onClick={onActivityClick}
+            onClick={onBell || onActivityClick}
             aria-label={unread ? "Notifikasi baru" : "Buka aktivitas"}
           >
             <svg
@@ -257,90 +259,87 @@ export default function HomeScreen({
 
               <span className={styles.modalEyebrow}>SCAN STRUK</span>
 
-              <h2 id="scan-source-title">Pilih sumber struk</h2>
-
-              <p>
-                Ambil foto struk atau pilih gambar yang sudah tersimpan di
-                perangkat kamu.
-              </p>
-
-              <div className={styles.scanQuota}>
-                <span>Sisa kuota OCR</span>
-
-                <strong>
-                  {isOcrQuotaLoading
-                    ? "Memuat..."
-                    : isOcrQuotaError || !ocrQuota
-                      ? "Tidak tersedia"
-                      : `${ocrQuota.remaining}/${ocrQuota.limit}`}
-                </strong>
-              </div>
-
-              {isOcrQuotaError && (
-                <p className={styles.scanQuotaWarning}>
-                  Gagal memuat kuota OCR. Tutup modal ini dan coba buka kembali.
-                </p>
-              )}
-
               {!isOcrQuotaLoading &&
-                !isOcrQuotaError &&
-                ocrQuota?.remaining === 0 && (
-                  <p className={styles.scanQuotaWarning}>
-                    Kuota OCR bulan ini sudah habis. Kamu masih bisa membuat
+              !isOcrQuotaError &&
+              ocrQuota?.remaining === 0 ? (
+                <>
+                  <h2 id="scan-source-title">Scan bulan ini sudah habis</h2>
+                  <p>
+                    Kuota diperbarui awal bulan depan. Kamu tetap bisa membagi
                     tagihan secara manual.
                   </p>
-                )}
+                  <button
+                    type="button"
+                    className={styles.scanSourceOption}
+                    onClick={() => {
+                      onCloseScanSource();
+                      onManualBill();
+                    }}
+                  >
+                    Input Manual
+                  </button>
+                </>
+              ) : (
+                <>
+                  <h2 id="scan-source-title">Pilih sumber struk</h2>
+                  {isOcrQuotaError && (
+                    <p className={styles.scanQuotaWarning}>
+                      Gagal memuat kuota OCR. Tutup modal ini dan coba buka
+                      kembali.
+                    </p>
+                  )}
 
-              <div className={styles.scanSourceOptions}>
-                <button
-                  type="button"
-                  className={styles.scanSourceOption}
-                  onClick={() => setIsCameraOpen(true)}
-                  disabled={
-                    isOcrQuotaLoading ||
-                    isOcrQuotaError ||
-                    !ocrQuota ||
-                    ocrQuota.remaining <= 0
-                  }
-                >
-                  <span className={styles.scanSourceOptionIcon}>◎</span>
+                  <div className={styles.scanSourceOptions}>
+                    <button
+                      type="button"
+                      className={styles.scanSourceOption}
+                      onClick={() => setIsCameraOpen(true)}
+                      disabled={
+                        isOcrQuotaLoading ||
+                        isOcrQuotaError ||
+                        !ocrQuota ||
+                        ocrQuota.remaining <= 0
+                      }
+                    >
+                      <span className={styles.scanSourceOptionIcon}>◎</span>
 
-                  <span>
-                    <strong>Ambil Foto</strong>
-                    <small>Gunakan kamera perangkat</small>
-                  </span>
+                      <span>
+                        <strong>Ambil Foto</strong>
+                        <small>Gunakan kamera perangkat</small>
+                      </span>
 
-                  <span className={styles.scanSourceArrow}>→</span>
-                </button>
+                      <span className={styles.scanSourceArrow}>→</span>
+                    </button>
 
-                <button
-                  type="button"
-                  className={styles.scanSourceOption}
-                  onClick={() => galleryInputRef.current?.click()}
-                  disabled={
-                    isOcrQuotaLoading ||
-                    isOcrQuotaError ||
-                    !ocrQuota ||
-                    ocrQuota.remaining <= 0
-                  }
-                >
-                  <span className={styles.scanSourceOptionIcon}>▤</span>
+                    <button
+                      type="button"
+                      className={styles.scanSourceOption}
+                      onClick={() => galleryInputRef.current?.click()}
+                      disabled={
+                        isOcrQuotaLoading ||
+                        isOcrQuotaError ||
+                        !ocrQuota ||
+                        ocrQuota.remaining <= 0
+                      }
+                    >
+                      <span className={styles.scanSourceOptionIcon}>▤</span>
 
-                  <span>
-                    <strong>Pilih dari Galeri</strong>
-                    <small>Gunakan gambar yang tersimpan</small>
-                  </span>
+                      <span>
+                        <strong>Pilih dari Galeri</strong>
+                        <small>Gunakan gambar yang tersimpan</small>
+                      </span>
 
-                  <span className={styles.scanSourceArrow}>→</span>
-                </button>
-              </div>
-
+                      <span className={styles.scanSourceArrow}>→</span>
+                    </button>
+                  </div>
+                </>
+              )}
               <button
                 type="button"
                 className={styles.scanSourceCancel}
                 onClick={onCloseScanSource}
               >
-                Kembali ke Home
+                Kembali ke Beranda
               </button>
             </section>
           </div>

@@ -9,7 +9,7 @@ export async function GET() {
       .from("lunas_events")
       .select("id")
       .contains("recipients", [user.id]);
-    if (identityType !== "google") q = q.is("group_id", null);
+    if (identityType === "anonymous") q = q.is("group_id", null);
     const { data, error } = await q
       .order("id", { ascending: false })
       .limit(100);
@@ -22,3 +22,4 @@ export async function GET() {
     return Response.json({}, { status: 503 });
   }
 }
+

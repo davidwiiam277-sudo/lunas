@@ -9,10 +9,11 @@ import {
 } from "react";
 import { seen, mark } from "@/features/activity/read";
 import InstallPopup from "@/components/pwa/PwaInstallBanner";
+import Expense from "./Expense";
 import Invite from "./Invite";
 import AppNavigation from "@/components/layout/AppNavigation";
 import layout from "@/features/history/components/HistoryScreen.module.css";
-import { balance, currency, type Snapshot, type RecordRow } from "./model";
+import { balance, currency, type Snapshot } from "./model";
 import s from "./Groups.module.css";
 
 const api = "/api/organizer/groups";
@@ -24,7 +25,7 @@ const when = (date: string) =>
 const today = () => new Date().toLocaleDateString("sv-SE");
 const stages = { active: "Aktif", settlement: "Pelunasan", done: "Lunas" };
 type Open = (id: string) => void;
-function useGroups() {
+export function useGroups() {
   const [data, set] = useState<Snapshot>();
   const [error, fail] = useState("");
   const generation = useRef(0);
@@ -65,7 +66,7 @@ function useGroups() {
   ) : !data ? (
     <Skeleton rows={2} />
   ) : null;
-  return { data, load, status };
+  return { data, load, status, error };
 }
 function List({ data, open }: { data: Snapshot; open: Open }) {
   if (!data.groups.length)
@@ -136,8 +137,16 @@ async function send(body: Command) {
   if (!res.ok) throw Error(result.message || "Gagal menyimpan. Coba lagi.");
   return result;
 }
-export function Timeline({ open, bill }: { open: Open; bill: Open }) {
-  const { data, status } = useGroups();
+export function Timeline({
+  open,
+  bill,
+  source,
+}: {
+  open: Open;
+  bill: Open;
+  source: ReturnType<typeof useGroups>;
+}) {
+  const { data, status } = source;
   const [limit, more] = useState(6);
   useEffect(() => {
     if (!data) return;
@@ -209,6 +218,7 @@ export default function Groups({
   ...nav
 }: Nav & { initial: string; invite: string }) {
   const { data, status, load } = useGroups();
+  const [period, periodSet] = useState("once");
   const [created, createdNow] = useState(false);
   const [id, open] = useState(initial);
   const [mode, show] = useState(invite ? "join" : "");
@@ -242,16 +252,50 @@ export default function Groups({
       lock(false);
     }
   }
+  if (mode === "expense" && g && row)
+    return (
+      <div className={layout.historyLayout}>
+        <AppNavigation activeItem="home" {...nav} />
+        <main className={layout.historyMain + " lunas-surface"}>
+          <button
+            className="profile-back"
+            disabled={busy}
+            onClick={() => select(id)}
+          >
+            ‹ {g.name}
+          </button>
+          <h1>Tambah pengeluaran</h1>
+          {msg && (
+            <p role="alert" className={s.warning}>
+              {msg}
+            </p>
+          )}
+          <fieldset disabled={busy} className={s.wrap}>
+            <Expense key={g.people.length} g={g} me={me} act={act} />
+          </fieldset>
+        </main>
+      </div>
+    );
   return (
     <div className={layout.historyLayout}>
       {created && <InstallPopup afterShare />}
       <AppNavigation activeItem="home" {...nav} />
-      <main className={layout.historyMain}>
+      <main className={layout.historyMain + " lunas-surface"}>
         <section className={layout.pageHeading}>
           <div>
             {id && (
-              <button className={s.back} onClick={() => select("")}>
-                ‹ Semua grup
+              <button className="profile-back" onClick={() => select("")}>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="m14 6-6 6 6 6" />
+                </svg>{" "}
+                Semua grup
               </button>
             )}
             <h1 style={{ overflowWrap: "anywhere" }}>
@@ -294,6 +338,11 @@ export default function Groups({
                         void act({
                           ...Object.fromEntries(new FormData(e.currentTarget)),
                           action: mode,
+                          ...(mode === "create" && period === "once"
+                            ? {
+                                end: new FormData(e.currentTarget).get("start"),
+                              }
+                            : {}),
                         });
                       }}
                     >
@@ -308,33 +357,55 @@ export default function Groups({
                               placeholder="Liburan Bali"
                             />
                           </label>
-                          <details>
-                            <summary>Periode grup (opsional)</summary>
-                            <label>
-                              Mulai
-                              <input type="date" name="start" />
-                            </label>
-                            <label>
-                              Selesai
-                              <input type="date" name="end" />
-                            </label>
-                          </details>
+                          <label>
+                            Nama anggota lain
+                            <textarea
+                              required
+                              name="names"
+                              placeholder="Nara, Raka"
+                              maxLength={1700}
+                            />
+                          </label>
+                          <label>
+                            Periode grup
+                            <select
+                              value={period}
+                              onChange={(e) => periodSet(e.target.value)}
+                            >
+                              <option value="once">Sekali acara</option>
+                              <option value="trip">Rentang tanggal</option>
+                              <option value="open">Tanpa batas</option>
+                            </select>
+                          </label>
+                          {period !== "open" && (
+                            <>
+                              <label>
+                                {period === "once" ? "Tanggal" : "Mulai"}
+                                <input
+                                  required
+                                  type="date"
+                                  name="start"
+                                  defaultValue={today()}
+                                />
+                              </label>
+                              {period === "trip" && (
+                                <label>
+                                  Selesai
+                                  <input type="date" name="end" required />
+                                </label>
+                              )}
+                            </>
+                          )}
                         </>
                       ) : (
+                        <Claim invite={invite} />
+                      )}
+                      {mode === "create" && (
                         <label>
-                          Kode undangan
-                          <input
-                            name="code"
-                            defaultValue={invite}
-                            required
-                            maxLength={36}
-                          />
+                          Nama kamu di grup
+                          <input name="alias" required maxLength={32} />
                         </label>
                       )}
-                      <label>
-                        Nama kamu di grup
-                        <input name="alias" required maxLength={32} />
-                      </label>
                       <div className={s.actions}>
                         <button className={s.primary}>
                           {mode === "create"
@@ -361,7 +432,9 @@ export default function Groups({
                     <Invite code={g.invite} name={g.name} />
                     {g.requests.map((r) => (
                       <div key={r.id} className={s.actions}>
-                        <strong>{r.name} minta bergabung</strong>
+                        <strong>
+                          {r.account || r.name} minta bergabung sebagai {r.name}
+                        </strong>
                         <button
                           onClick={() =>
                             act({ action: "approve", target: r.id })
@@ -383,11 +456,15 @@ export default function Groups({
                     <div className={s.row} key={i}>
                       <span>
                         {name}
-                        {i === me ? " (kamu)" : ""}
+                        {i === me
+                          ? " (kamu)"
+                          : g.members[i].vacant
+                            ? " · Belum terhubung"
+                            : ""}
                       </span>
                       <strong>
                         {net === 0
-                          ? "Impas"
+                          ? "Rp -"
                           : (net > 0 ? "Terima " : "Bayar ") +
                             currency(Math.abs(net))}
                       </strong>
@@ -449,23 +526,18 @@ export default function Groups({
                   </Section>
                 )}
                 <Section title="Pengeluaran">
-                  {(g.stage === "active" || g.couple) &&
-                    (mode === "expense" ? (
-                      <Expense
-                        key={row.id}
-                        row={row}
-                        me={me}
-                        act={act}
-                        cancel={() => show("")}
-                      />
-                    ) : (
-                      <button
-                        className={s.primary}
-                        onClick={() => show("expense")}
-                      >
-                        + Tambah pengeluaran
-                      </button>
-                    ))}
+                  {(g.stage === "active" || g.couple) && (
+                    <button
+                      className={s.primary}
+                      onClick={() => {
+                        info("");
+                        show("expense");
+                        window.scrollTo(0, 0);
+                      }}
+                    >
+                      + Tambah pengeluaran
+                    </button>
+                  )}
                   {!g.expenses.length && <p>Belum ada pengeluaran.</p>}
                   {g.expenses.map((e) => (
                     <details key={e.id}>
@@ -475,6 +547,12 @@ export default function Groups({
                           {e.date} · Dibayar {g.people[e.by]}
                         </small>
                       </summary>
+                      {e.items?.map((item, j) => (
+                        <p key={j}>
+                          {item.name} · {currency(item.amount)} ·{" "}
+                          {g.people.filter((_, k) => item.who[k]).join(", ")}
+                        </p>
+                      ))}
                       {e.parts.map(
                         (part, k) =>
                           part > 0 && (
@@ -522,102 +600,14 @@ export default function Groups({
     </div>
   );
 }
-function Expense({
-  row,
-  me,
-  act,
-  cancel,
+export function GroupPayments({
+  open,
+  source,
 }: {
-  row: RecordRow;
-  me: number;
-  act: (c: Command) => void;
-  cancel: () => void;
+  open: Open;
+  source: ReturnType<typeof useGroups>;
 }) {
-  const g = row.document;
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const f = new FormData(e.currentTarget);
-        act({
-          action: "expense",
-          name: f.get("name"),
-          amount: Number(f.get("amount")),
-          date: f.get("date"),
-          by: Number(f.get("by")),
-          weights: f.getAll("weight").map(Number),
-        });
-      }}
-    >
-      <label>
-        Pengeluaran
-        <input name="name" required maxLength={60} placeholder="Makan siang" />
-      </label>
-      <label>
-        Nominal (Rp)
-        <input
-          name="amount"
-          type="number"
-          min="1"
-          max="1000000000000"
-          required
-          inputMode="numeric"
-        />
-      </label>
-      <label>
-        Tanggal
-        <input
-          name="date"
-          type="date"
-          required
-          min={g.start}
-          max={g.end}
-          defaultValue={
-            g.end && (today() < g.start || today() > g.end) ? g.start : today()
-          }
-        />
-      </label>
-      <label>
-        Dibayar oleh
-        <select name="by" defaultValue={me}>
-          {g.people.map(
-            (n, k) =>
-              (me === 0 || me === k) && (
-                <option key={k} value={k}>
-                  {n}
-                </option>
-              ),
-          )}
-        </select>
-      </label>
-      <strong>Porsi per anggota</strong>
-      <p>
-        Isi 1 untuk bagi rata, 0 untuk yang tidak ikut, atau sesuaikan jumlah
-        porsinya.
-      </p>
-      {g.people.map((n, k) => (
-        <label className={s.row} key={k}>
-          {n}
-          <input
-            name="weight"
-            type="number"
-            min="0"
-            required
-            defaultValue="1"
-          />
-        </label>
-      ))}
-      <div className={s.actions}>
-        <button className={s.primary}>Simpan pengeluaran</button>
-        <button type="button" onClick={cancel}>
-          Batal
-        </button>
-      </div>
-    </form>
-  );
-}
-export function GroupPayments({ open }: { open: Open }) {
-  const { data, status } = useGroups();
+  const { data, status } = source;
   const rows = data?.groups.flatMap(({ id, document: g }) => {
     const i = g.members.findIndex((m) => m.id === data.me);
     return g.due
@@ -636,11 +626,80 @@ export function GroupPayments({ open }: { open: Open }) {
       ));
   });
   return (
-    <section className={s.panel}>
-      <h2>Grup</h2>
-      {status}
-      {rows}
-      {rows?.length === 0 && <p>Tidak ada transfer grup tertunda.</p>}
-    </section>
+    <div>
+      <h2 className="payment-label">Shared Expenses</h2>
+      <section className={s.panel}>
+        {status}
+        {rows}
+        {rows?.length === 0 && <p>Tidak ada transfer grup tertunda.</p>}
+      </section>
+    </div>
+  );
+}
+
+function Claim({ invite }: { invite: string }) {
+  const [code, set] = useState(invite),
+    [data, found] = useState<{ name: string; choices: string[] } | null>(null),
+    [error, fail] = useState(""),
+    [other, choose] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (code.length === 36)
+      send({ action: "lookup", code })
+        .then((d) => {
+          if (active) found(d);
+        })
+        .catch((e) => {
+          if (active) fail(e.message);
+        });
+    return () => {
+      active = false;
+    };
+  }, [code]);
+  return (
+    <>
+      <label>
+        Kode undangan
+        <input
+          name="code"
+          value={code}
+          required
+          maxLength={36}
+          onChange={(e) => {
+            found(null);
+            choose(false);
+            fail("");
+            set(e.target.value.trim());
+          }}
+        />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <label>
+        {data?.name} · Pilih namamu
+        <select
+          required
+          name={other ? undefined : "alias"}
+          defaultValue=""
+          onChange={(e) =>
+            choose(e.target.selectedIndex === e.target.options.length - 1)
+          }
+        >
+          <option value="" disabled>
+            {data ? "Pilih nama" : "Masukkan kode dulu"}
+          </option>
+          {data?.choices.map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+          {data && <option value="new">Nama belum ada</option>}
+        </select>
+      </label>
+      {other && (
+        <label>
+          Ajukan nama baru
+          <input required name="alias" maxLength={32} />
+        </label>
+      )}
+      <p>Nama akun boleh berbeda. Organizer akan memeriksa permintaanmu.</p>
+    </>
   );
 }

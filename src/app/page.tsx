@@ -133,7 +133,7 @@ export default function App() {
 
   const handleRetryGuestMigration = useCallback(async () => {
       if (!organizerUserId || isGuestOrganizer) {
-          window.alert("Silakan login menggunakan Google terlebih dahulu.");
+          window.alert("Silakan login terlebih dahulu.");
           return;
       }
 
@@ -185,7 +185,7 @@ export default function App() {
 
   const [loginOpen,showLogin]=useState(false);
   const [groupId, setGroupId] = useState("");
-  const [intent,setIntent] = useState(()=>{
+  const [fromBell,bell]=useState(false);const [intent,setIntent] = useState(()=>{
     if(typeof window==="undefined")return null;
     const code=window.location.hash.match(/^#join=([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i)?.[1];
     if(code)return code;
@@ -294,7 +294,7 @@ export default function App() {
       if (url.searchParams.get("activity")==="1") {
         url.searchParams.delete("activity");
         window.history.replaceState({}, "",url.href);
-        queueMicrotask(()=>setScreen("activity"));
+        queueMicrotask(()=>{bell(true);setScreen("activity")});
         return;
       }
       const billId = url.searchParams.get("billId");
@@ -412,7 +412,7 @@ export default function App() {
         showLogin(true);
 
         window.alert(
-          "Login Google belum berhasil. Draft Guest tetap tersimpan. Silakan coba kembali."
+          "Login belum berhasil. Draft Guest tetap tersimpan. Silakan coba kembali."
         );
 
         return;
@@ -598,7 +598,7 @@ export default function App() {
     showLogin(true);
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = async (email?:string) => {
     if (!organizerUserId || !isGuestOrganizer) {
       window.alert(
         "Sesi Guest tidak valid. Silakan muat ulang aplikasi dan coba kembali."
@@ -645,7 +645,11 @@ export default function App() {
         return;
       }
 
-      // 4. Login Google langsung.
+      if(email){
+const {error}=await createClient().auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:new URL("/auth/callback",window.location.origin).href}})
+if(error)throw error
+return true;
+}
       await startGoogleOAuth();
     } catch (error) {
       cancelGuestDraftMigration();
@@ -656,7 +660,7 @@ export default function App() {
       );
 
       window.alert(
-        "Login Google gagal dimulai. Draft Guest tetap tersimpan. Silakan coba kembali."
+        "Login gagal dimulai. Draft Guest tetap tersimpan. Silakan coba kembali."
       );
     }
   };
@@ -1479,7 +1483,7 @@ export default function App() {
     setScreen("home");
   };
 
-  const handleActivityClick = () => {
+  const handleActivityClick = () => {bell(false);
     setScreen("activity");
   };
 
@@ -1553,7 +1557,7 @@ if (organizerAuthStatus === "error") {
     <>
       {/* HOME */}
       {screen === "home" && (
-        <HomeScreen
+        <HomeScreen onBell={()=>{bell(true);setScreen("activity")}}
           displayName={isGoogleAuthenticated?googleUserName:"Tamu"}
           loginOpen={loginOpen}
           onGroups={()=>openGroup("")}
@@ -1574,7 +1578,7 @@ if (organizerAuthStatus === "error") {
       {screen==="groups"&&isGoogleAuthenticated&&<Groups key={organizerUserId+":"+invite} initial={groupId} invite={invite} onHomeClick={handleHomeClick} onHistoryClick={handleHistoryClick} onActivityClick={handleActivityClick} onProfileClick={handleProfileClick}/>}
       {/* ACTIVITY */}
       {screen === "activity" && (
-        <ActivityScreen key={organizerUserId} openGroup={openGroup}
+        <ActivityScreen notifications={fromBell} key={organizerUserId} openGroup={openGroup}
           onHomeClick={handleHomeClick}
           onHistoryClick={handleHistoryClick}
           onProfileClick={handleProfileClick}
@@ -1930,3 +1934,4 @@ if (organizerAuthStatus === "error") {
     </>
   );
 }
+

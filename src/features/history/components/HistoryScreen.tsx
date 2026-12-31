@@ -421,7 +421,7 @@ export default function HistoryScreen({
               className={styles.filterActive}
               onClick={() => openGroup("")}
             >
-              Masuk dengan Google untuk melihat grup
+              Masuk untuk melihat grup
             </button>
           )
         ) : isLoading ? (
@@ -532,3 +532,4 @@ export default function HistoryScreen({
     </div>
   );
 }
+

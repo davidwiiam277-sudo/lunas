@@ -78,7 +78,7 @@
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .cameraMessage {
@@ -216,4 +216,14 @@
   .captureButton {
     padding: 0 10px;
   }
+}
+
+
+@media(max-width:760px),(pointer:coarse) and (max-height:600px){
+.overlay{padding:0;background:#111}.modal{height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0;padding:0;position:relative;overflow:hidden}
+.cameraPreview{position:absolute;inset:0;aspect-ratio:auto;height:100%;border-radius:0}
+.header,.footer{position:absolute;z-index:2;left:0;right:0;color:white;margin:0;padding:18px max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left))}
+.header{top:0;padding-top:max(16px,env(safe-area-inset-top));background:linear-gradient(#000a,transparent)}
+.footer{bottom:0;padding-bottom:max(20px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c)}
+.header h2,.header .eyebrow,.footer p{color:white}.footer p{display:none}.actions{display:grid;grid-template-columns:1fr 1fr}
 }

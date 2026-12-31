@@ -985,6 +985,7 @@ async function verifyDigitCorrectionWithGemini(input: {
     }
 
     const result = await response.json();
+    logOcrUsage(model,result);
 
     const responseText = result.candidates?.[0]?.content?.parts
       ?.map((part: { text?: string }) => part.text ?? "")
@@ -1564,6 +1565,7 @@ async function parseWithModel(
 
     try {
       result = await response.json();
+    logOcrUsage(model,result);
     } catch {
       throw new GeminiParserError("GEMINI_INVALID_JSON");
     }
@@ -1757,4 +1759,11 @@ export async function parseReceiptWithGemini(
 
     throw fallbackError;
   }
+}
+
+
+function logOcrUsage(model:string,response:unknown){
+const u=(response as {usageMetadata?:Record<string,number>})?.usageMetadata
+if(!u)return
+console.info("lunas.ocr.tokens",{model,input:u.promptTokenCount,output:u.candidatesTokenCount,thinking:u.thoughtsTokenCount??0,cached:u.cachedContentTokenCount??0,total:u.totalTokenCount})
 }

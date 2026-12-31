@@ -3,12 +3,14 @@ import { Heading, Skeleton } from "@/components/layout/Surface";
 
 import { useCallback, useEffect, useState } from "react";
 
-import { GroupPayments, Timeline } from "@/features/groups/Groups";
+import { seen } from "../read";
+import { GroupPayments, Timeline, useGroups } from "@/features/groups/Groups";
 import AppNavigation from "@/components/layout/AppNavigation";
 
 import styles from "./ActivityScreen.module.css";
 
 interface ActivityScreenProps {
+  notifications?: boolean;
   openGroup: (id: string) => void;
   onHomeClick: () => void;
   onHistoryClick: () => void;
@@ -63,18 +65,36 @@ function formatDate(value: string): string {
 }
 
 export default function ActivityScreen({
+  notifications,
   openGroup,
   onHomeClick,
   onHistoryClick,
   onOpenBill,
   onProfileClick,
 }: ActivityScreenProps) {
-  const [payments, tab] = useState(false);
+  const [payments, tab] = useState<boolean | null>(
+    notifications ? false : null,
+  );
+  const source = useGroups();
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [processingKey, setProcessingKey] = useState("");
 
+  const snapshot = source.data;
+  if (payments === null && !isLoading && (snapshot || source.error)) {
+    const fresh = snapshot?.events.some(
+      (e) => !seen(snapshot.me).includes(e.id),
+    );
+    const due = snapshot?.groups.some(({ document: g }) =>
+      g.due.some(
+        (t) =>
+          g.members[t.from]?.id === snapshot.me ||
+          g.members[t.to]?.id === snapshot.me,
+      ),
+    );
+    tab(!!snapshot && !fresh && (!!due || activities.length > 0));
+  }
   const loadActivity = useCallback(async () => {
     try {
       const response = await fetch("/api/organizer/activity", {
@@ -245,10 +265,7 @@ export default function ActivityScreen({
       />
 
       <main className={styles.activityMain + " lunas-surface"}>
-        <Heading
-          title="Aktivitas"
-          description="Pantau pembayaran dan kabar terbaru dari grupmu."
-        />
+        <Heading title="Aktivitas" description="" />
         <div className="lunas-tabs">
           {["Notifikasi", "Pembayaran"].map((title, i) => (
             <button
@@ -260,12 +277,14 @@ export default function ActivityScreen({
             </button>
           ))}
         </div>
-        {!payments ? (
-          <Timeline open={openGroup} bill={onOpenBill} />
+        {payments === null ? (
+          <Skeleton />
+        ) : !payments ? (
+          <Timeline source={source} open={openGroup} bill={onOpenBill} />
         ) : (
           <>
-            <GroupPayments open={openGroup} />
-            <h2 style={{ fontSize: 18, marginBottom: 16 }}>Split Bill</h2>
+            <GroupPayments source={source} open={openGroup} />
+            <h2 className="payment-label">Split Bill</h2>
             {isLoading ? (
               <Skeleton rows={2} />
             ) : error ? (
@@ -363,7 +382,6 @@ export default function ActivityScreen({
                                         target="_blank"
                                         rel="noreferrer"
                                       >
-                                        <span aria-hidden="true">↗</span>
                                         Lihat Bukti
                                       </a>
                                     )}

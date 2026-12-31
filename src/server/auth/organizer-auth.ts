@@ -35,11 +35,12 @@ export async function getOrganizerAuth(): Promise<OrganizerAuthResult> {
             (identity) => identity.provider === "google",
         ) ?? false;
 
-    if (!isAnonymous && !isGoogleLinked) {
+    const verifiedEmail = !!user.email_confirmed_at && user.identities?.some(i=>i.provider==="email");
+    if (!isAnonymous && !isGoogleLinked && !verifiedEmail) {
         return { status: "unsupported" };
     }
 
-    const identityType = isAnonymous ? "anonymous" : "google";
+    const identityType = isAnonymous ? "anonymous" : isGoogleLinked?"google":"email";
 
     const metadata = user.user_metadata ?? {};
 
@@ -49,7 +50,7 @@ export async function getOrganizerAuth(): Promise<OrganizerAuthResult> {
         (typeof metadata.name === "string" && metadata.name.trim()) ||
         (identityType === "anonymous"
             ? "Pengguna LUNAS"
-            : "Pengguna Google");
+            : user.email?.split("@")[0]||"Pengguna LUNAS");
 
     const context: OrganizerAuthContext = {
         supabase,

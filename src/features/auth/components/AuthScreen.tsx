@@ -6,8 +6,10 @@ export default function AuthScreen({
   onGoogleLogin,
 }: {
   onBack: () => void;
-  onGoogleLogin: () => Promise<void>;
+  onGoogleLogin: (email?: string) => Promise<void | boolean>;
 }) {
+  const [sent, send] = useState(false),
+    [email, update] = useState("");
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -73,9 +75,46 @@ export default function AuthScreen({
               d="M12 5.3c1.7 0 3.2.6 4.4 1.7l3.2-3.1A11 11 0 0 0 2.1 7l3.6 2.9A6.6 6.6 0 0 1 12 5.3"
             />
           </svg>
-          {busy ? "Membuka Google…" : "Lanjut dengan Google"}
+          {busy ? "Memproses…" : "Lanjut dengan Google"}
         </button>
-        <small>Pilih akun Gmail atau Google Workspace kamu.</small>
+        <small>atau gunakan email</small>
+        {sent ? (
+          <div role="status">
+            <p>Cek {email}. Buka tautan masuk di browser ini.</p>
+            <button className={styles.google} onClick={() => send(false)}>
+              Ganti email
+            </button>
+          </div>
+        ) : (
+          <form
+            className="email-login"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              try {
+                if (await onGoogleLogin(email.trim())) send(true);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <input
+              aria-label="Alamat email"
+              autoComplete="email"
+              type="email"
+              required
+              placeholder="nama@email.com"
+              value={email}
+              onChange={(e) => update(e.target.value)}
+            />
+            <button className={styles.google} disabled={busy}>
+              Kirim tautan masuk
+            </button>
+            <small>
+              Belum punya akun? Akun dibuat saat email dikonfirmasi.
+            </small>
+          </form>
+        )}
       </section>
     </dialog>
   );

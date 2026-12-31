@@ -169,7 +169,7 @@ export function useOrganizerAuth() {
     : [];
 
   const isGoogleAuthenticated = Boolean(
-    identityProviders.includes("google") ||
+    (!isAnonymous && user?.email_confirmed_at && identityProviders.includes("email")) || identityProviders.includes("google") ||
       user?.app_metadata?.provider === "google" ||
       appProviders.includes("google")
   );
@@ -179,7 +179,7 @@ export function useOrganizerAuth() {
   const displayName =
     (typeof metadata.full_name === "string" && metadata.full_name) ||
     (typeof metadata.name === "string" && metadata.name) ||
-    "Pengguna Google";
+    user?.email?.split("@")[0]||"Pengguna LUNAS";
 
   const email = user?.email ?? "";
 
@@ -195,3 +195,4 @@ export function useOrganizerAuth() {
     email,
   };
 }
+

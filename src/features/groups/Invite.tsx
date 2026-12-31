@@ -5,16 +5,12 @@ export default function Invite({ code, name }: { code: string; name: string }) {
   const url = window.location.origin + "/#join=" + code;
   const text = "Gabung grup " + name + " di LUNAS";
   const [hint, set] = useState("");
-  async function copy(instagram = false) {
+  async function copy(onlyCode = false) {
     try {
-      await navigator.clipboard.writeText(url);
-      set(
-        instagram
-          ? "Tautan disalin. Tempel di DM Instagram."
-          : "Tautan disalin.",
-      );
+      await navigator.clipboard.writeText(onlyCode ? code : url);
+      set(onlyCode ? "Kode disalin." : "Tautan disalin.");
     } catch {
-      set("Pilih dan salin tautan di atas secara manual.");
+      set("Pilih dan salin teks di atas secara manual.");
     }
   }
   async function share() {
@@ -43,44 +39,16 @@ export default function Invite({ code, name }: { code: string; name: string }) {
           Bagikan
         </button>
       </div>
-      <div className={s.actions}>
-        <a
-          rel="noopener noreferrer"
-          target="_blank"
-          href={"https://wa.me/?text=" + encodeURIComponent(text + " " + url)}
-        >
-          WhatsApp
-        </a>
-        <a
-          rel="noopener noreferrer"
-          target="_blank"
-          href={
-            "https://social-plugins.line.me/lineit/share?url=" +
-            encodeURIComponent(url)
-          }
-        >
-          LINE
-        </a>
-        <button onClick={() => copy(true)}>Salin untuk Instagram</button>
-      </div>
-      {hint && (
-        <p role="status">
-          {hint}{" "}
-          {hint.includes("Instagram") && (
-            <a
-              href="https://www.instagram.com/direct/inbox/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Buka Instagram
-            </a>
-          )}
-        </p>
-      )}
-      <details>
-        <summary>Kode undangan</summary>
-        <code>{code}</code>
-      </details>
+      <label>
+        Kode undangan
+        <input
+          readOnly
+          value={code}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      </label>
+      <button onClick={() => copy(true)}>Salin kode</button>
+      {hint && <p role="status">{hint}</p>}
     </>
   );
 }

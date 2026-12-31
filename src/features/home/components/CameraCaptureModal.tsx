@@ -28,8 +28,8 @@ export default function CameraCaptureModal({
         }
 
         const baseVideoConstraints = {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
         };
 
         let stream: MediaStream;
@@ -172,7 +172,7 @@ export default function CameraCaptureModal({
       >
         <header className={styles.header}>
           <div>
-            <span className={styles.eyebrow}>SCAN RECEIPT</span>
+            <span className={styles.eyebrow}>SCAN STRUK</span>
             <h2 id="camera-title">Ambil Foto Struk</h2>
           </div>
 
@@ -248,3 +248,4 @@ export default function CameraCaptureModal({
     </div>
   );
 }
+

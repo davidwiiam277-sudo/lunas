@@ -502,21 +502,21 @@ const handleContinue = () => {
         onProfileClick={onProfileClick}
       />
 
-      <main className={styles.workspace}>
+      <main className={styles.workspace+" flow-workspace"}>
         <div className={styles.content}>
           <header className={styles.topbar}>
             <button
               type="button"
-              className={styles.backButton}
+              className={styles.backButton+" flow-back"}
               onClick={onBack}
             >
-              <span aria-hidden="true">←</span>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14 6-6 6 6 6"/></svg>
               <span>Kembali</span>
             </button>
           </header>
 
           {/* PROGRESS: 05 / 06 */}
-          <section className={styles.progressSection}>
+          <section className={styles.progressSection+" flow-progress"}>
             <div className={styles.progressHeading}>
               <span>Review Tagihan</span>
               <span className={styles.progressCount}>
@@ -544,7 +544,7 @@ const handleContinue = () => {
           </section>
 
           {/* INTRO */}
-          <section className={styles.intro}>
+          <section className={styles.intro+" flow-intro"}>
             <h1>Review Tagihan</h1>
             <p>
               Periksa kembali informasi dan rincian tagihan

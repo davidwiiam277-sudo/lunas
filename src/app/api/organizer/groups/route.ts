@@ -23,7 +23,7 @@ export async function GET() {
   try {
     const db = createAdminClient();
     const [groups, events] = await Promise.all([
-      auth.context.identityType !== "google"
+      auth.context.identityType === "anonymous"
         ? Promise.resolve({ data: [], error: null })
         : db
             .from("expense_groups")
@@ -40,7 +40,9 @@ export async function GET() {
     if (groups.error || events.error) return unavailable();
     return reply({
       me,
-      events: events.data.filter(event=>auth.context.identityType==="google"||!event.group_id),
+      events: events.data.filter(
+        (event) => auth.context.identityType !== "anonymous" || !event.group_id,
+      ),
       groups: (groups.data as unknown as RecordRow[]).map((row) => {
         const g = row.document;
         if (g.members[0].id !== me) {
@@ -62,9 +64,12 @@ export async function POST(req: Request) {
     return reply({}, 403);
   const auth = await requireOrganizer();
   if (!auth.ok) return auth.response;
-  if (auth.context.identityType !== "google")
+  if (auth.context.identityType === "anonymous")
     return reply(
-      { message: "Masuk dengan Google untuk menggunakan Shared Expenses." },
+      {
+        message:
+          "Masuk dengan Google atau email untuk menggunakan Shared Expenses.",
+      },
       403,
     );
   const me = auth.context.user.id;
@@ -72,7 +77,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     if (!body || typeof body !== "object") return reply({}, 400);
     const db = createAdminClient();
-    const join = body.action === "join";
+    const join = body.action === "join" || body.action === "lookup";
     let row: RecordRow | null = null;
     if (body.action !== "create") {
       const value = join ? body.code : body.id;
@@ -89,6 +94,23 @@ export async function POST(req: Request) {
         throw new Invalid("Grup tidak ditemukan.");
       if (!join && row.revision !== body.revision) return stale();
     }
+    if (body.action === "lookup" && row) {
+      const g = row.document;
+      if (g.stage !== "active") throw new Invalid("Undangan tidak aktif.");
+      return reply({
+        name: g.name,
+        choices: g.members
+          .filter(
+            (m) =>
+              m.vacant &&
+              !g.requests.some(
+                (r) => r.name.toLowerCase() === m.name.toLowerCase(),
+              ),
+          )
+          .map((m) => m.name),
+      });
+    }
+    body.account = auth.context.displayName;
     const { group, note, audience } = change(row?.document ?? null, me, body);
     const gid = row?.id ?? crypto.randomUUID();
     const { error } = await db.rpc("save_expense_group", {

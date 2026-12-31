@@ -11,14 +11,14 @@ export async function GET() {
     return auth.response;
   }
 
-  if (auth.context.identityType !== "google") {
+  if (auth.context.identityType === "anonymous") {
     return NextResponse.json(
       {
         success: false,
         error: {
           code: "GOOGLE_ACCOUNT_REQUIRED",
           message:
-            "Login Google diperlukan untuk menggunakan Scan Receipt.",
+            "Login diperlukan untuk menggunakan Scan Receipt.",
         },
       },
       {

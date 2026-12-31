@@ -1,6 +1,6 @@
 import { split, ledger, startSettlement, confirmPayment } from "./ledger.js";
 
-type Person = { id: string; name: string };
+type Person = { id: string; name: string; vacant?: boolean; account?: string };
 type Transfer = {
   from: number;
   to: number;
@@ -21,6 +21,7 @@ export type Group = {
     date: string;
     amount: number;
     parts: number[];
+    items?: { name: string; amount: number; who: boolean[] }[];
   }[];
   due: Transfer[];
   payments: Transfer[];
@@ -91,10 +92,27 @@ export function change(
       (!start && !end) || (start && end && start <= end),
       "Periksa periode grup.",
     );
+    const names = [
+      name,
+      ...label(b.names, 1700)
+        .split(/[,\n]/)
+        .filter((t) => t.trim())
+        .map((t) => label(t, 32)),
+    ];
+    check(
+      names.length >= 2 &&
+        names.length <= 50 &&
+        new Set(names.map((n) => n.toLowerCase())).size === names.length,
+      "Isi 2–50 nama berbeda termasuk kamu.",
+    );
     const group: Group = {
       name: label(b.name),
-      people: [name],
-      members: [{ id: user, name }],
+      people: names,
+      members: names.map((n, k) =>
+        k
+          ? { name: n, id: crypto.randomUUID(), vacant: true }
+          : { id: user, name: n },
+      ),
       requests: [],
       expenses: [],
       payments: [],
@@ -110,7 +128,7 @@ export function change(
   const g = structuredClone(old),
     i = g.members.findIndex((m) => m.id === user),
     owner = i === 0;
-  let audience = g.members.map((m) => m.id);
+  let audience = g.members.filter((m) => !m.vacant).map((m) => m.id);
   let note = "";
   if (action === "join") {
     check(
@@ -123,12 +141,17 @@ export function change(
     );
     const name = label(b.alias, 32);
     check(
-      ![...g.members, ...g.requests].some(
+      ![...g.members.filter((m) => !m.vacant), ...g.requests].some(
         (m) => m.name.toLowerCase() === name.toLowerCase(),
       ),
       "Nama sudah dipakai di grup ini.",
     );
-    g.requests.push({ id: user, name });
+    g.requests.push({
+      id: user,
+      name,
+      account:
+        typeof b.account === "string" ? b.account.slice(0, 100) : undefined,
+    });
     audience = [g.members[0].id, user];
     note = name + " meminta bergabung";
   } else {
@@ -142,9 +165,17 @@ export function change(
         check(request);
         g.requests = g.requests.filter((m) => m.id !== request.id);
         if (action === "approve") {
-          check(g.members.length < 50, "Grup sudah penuh.");
-          g.members.push(request);
-          g.people.push(request.name);
+          const slot = g.members.findIndex(
+            (m) =>
+              m.vacant && m.name.toLowerCase() === request.name.toLowerCase(),
+          );
+          if (slot >= 0)
+            g.members[slot] = { id: request.id, name: g.people[slot] };
+          else {
+            check(g.members.length < 50, "Grup sudah penuh.");
+            g.members.push({ id: request.id, name: request.name });
+            g.people.push(request.name);
+          }
           audience.push(request.id);
           note = request.name + " bergabung";
         } else {
@@ -188,6 +219,36 @@ export function change(
         );
         check(g.expenses.length < 1000, "Batas transaksi grup tercapai.");
         const name = label(b.name);
+        let items;
+        if (b.items !== undefined) {
+          check(
+            Array.isArray(b.items) &&
+              b.items.length > 0 &&
+              b.items.length <= 100,
+          );
+          const portions = g.people.map(() => 0);
+          items = b.items.map((t) => {
+            check(
+              t &&
+                Number.isSafeInteger(t.amount) &&
+                t.amount > 0 &&
+                t.amount <= 1e12 &&
+                Array.isArray(t.who) &&
+                t.who.length === g.people.length &&
+                t.who.every((v: unknown) => typeof v === "boolean") &&
+                t.who.some(Boolean),
+              "Periksa item dan pesertanya.",
+            );
+            split(t.amount, t.who.map(Number)).forEach(
+              (x: number, k: number) => (portions[k] += x),
+            );
+            return { name: label(t.name, 100), amount: t.amount, who: t.who };
+          });
+          check(
+            portions.every((x, k) => weights[k] === x),
+            "Pembagian item tidak cocok.",
+          );
+        }
         g.expenses.unshift({
           id: crypto.randomUUID(),
           name,
@@ -195,6 +256,7 @@ export function change(
           amount,
           date,
           parts: split(amount, weights),
+          items,
           author: i,
         });
         note =
@@ -221,6 +283,10 @@ export function change(
             g.expenses.length &&
             !g.requests.length,
           "Selesaikan permintaan anggota dan masukkan pengeluaran dulu.",
+        );
+        check(
+          !g.members.some((m) => m.vacant),
+          "Hubungkan semua anggota sebelum pelunasan.",
         );
         startSettlement(g);
         note = g.due.length

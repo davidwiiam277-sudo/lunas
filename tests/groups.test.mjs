@@ -7,6 +7,7 @@ function setup() {
     action: "create",
     name: "Liburan",
     alias: "A",
+    names: "B",
   });
   const joined = change(group, "b", {
     action: "join",
@@ -51,4 +52,40 @@ test("Recipient reviews transfer once, later expenses remain open", () => {
   const paid = change(more, "a", confirm).group;
   assert.equal(balance(paid).rows[0].net, 50000);
   assert.throws(() => change(paid, "a", confirm));
+});
+
+test("A claim preserves the unlinked participant balance", () => {
+  const make = { action: "create", alias: "A", name: "Trip" };
+  assert.throws(() => change(null, "a", make));
+  assert.throws(() => change(null, "a", { ...make, names: "a" }));
+  const roster = change(null, "a", { ...make, names: "B" }).group;
+  const before = change(roster, "a", cost).group;
+  const pending = change(before, "user2", {
+    action: "join",
+    code: before.invite,
+    alias: "b",
+  }).group;
+  assert.throws(() =>
+    change(pending, "user3", {
+      action: "join",
+      code: before.invite,
+      alias: "B",
+    }),
+  );
+  const claimed = change(pending, "a", {
+    action: "approve",
+    target: "user2",
+  }).group;
+  assert.equal(claimed.members[1].id, "user2");
+  assert.deepEqual(balance(before), balance(claimed));
+});
+test("Item weights must match selections", () => {
+  const g = setup(),
+    items = [{ name: "Hotel", amount: 80000, who: [true, false] }];
+  assert.throws(() => change(g, "a", { ...cost, items }));
+  assert.deepEqual(
+    change(g, "a", { ...cost, items, weights: [80000, 0] }).group.expenses[0]
+      .parts,
+    [100001, 0],
+  );
 });

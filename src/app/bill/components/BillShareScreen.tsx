@@ -65,7 +65,7 @@ export default function BillShareScreen({
         onProfileClick={onProfileClick}
       />
 
-      <main className={styles.workspace}>
+      <main className={styles.workspace+" flow-workspace"}>
         <div className={styles.content}>
           <header className={styles.topbar}>
             <button
@@ -73,13 +73,13 @@ export default function BillShareScreen({
               className={styles.homeButton}
               onClick={onHomeClick}
             >
-              <span aria-hidden="true">←</span>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14 6-6 6 6 6"/></svg>
               <span>Kembali ke Beranda</span>
             </button>
           </header>
 
           {/* PROGRESS: 06 / 06 */}
-          <section className={styles.progressSection}>
+          <section className={styles.progressSection+" flow-progress"}>
             <div className={styles.progressHeading}>
               <span>Bagikan Tagihan</span>
               <span className={styles.progressCount}>SELESAI</span>
@@ -96,7 +96,7 @@ export default function BillShareScreen({
           </section>
 
           {/* INTRO */}
-          <section className={styles.intro}>
+          <section className={styles.intro+" flow-intro"}>
             <h1>Bagikan Tagihan</h1>
             <p>
               Tagihan lu sudah siap. Bagikan link ini ke semua peserta agar
@@ -198,3 +198,4 @@ export default function BillShareScreen({
     </div>
   );
 }
+
