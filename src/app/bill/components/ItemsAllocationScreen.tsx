@@ -669,7 +669,7 @@ useEffect(() => {
 
             <div className={styles.splitCard}>
               <div className={styles.splitInfo}>
-                <strong>Split Evenly</strong>
+                <strong>Bagi rata</strong>
                 <span>
                   Otomatis pilih semua peserta pada setiap item.
                 </span>
@@ -679,7 +679,7 @@ useEffect(() => {
                 type="button"
                 role="switch"
                 aria-checked={splitEvenly}
-                aria-label="Split Evenly"
+                aria-label="Bagi rata"
                 className={`${styles.toggle} ${
                   splitEvenly ? styles.toggleActive : ""
                 }`}

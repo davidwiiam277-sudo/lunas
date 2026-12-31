@@ -237,7 +237,7 @@ export default function OcrItemsAllocationScreen({
         )
       : [...currentItem.participantIds, participantId];
 
-    // Perubahan pilihan peserta mematikan Split Evenly.
+    // Perubahan pilihan peserta mematikan Bagi rata.
     setIsSplitEvenly(false);
 
     updateItemParticipants(itemId, nextParticipantIds);
@@ -418,7 +418,7 @@ export default function OcrItemsAllocationScreen({
 
           <section className={styles.splitCard}>
             <div className={styles.splitText}>
-              <strong>Split Evenly</strong>
+              <strong>Bagi rata</strong>
               <span>
                 Bagikan seluruh item secara merata kepada
                 semua peserta.
@@ -432,7 +432,7 @@ export default function OcrItemsAllocationScreen({
                 onChange={(event) =>
                   handleSplitEvenly(event.target.checked)
                 }
-                aria-label="Split Evenly"
+                aria-label="Bagi rata"
               />
 
               <span className={styles.toggleTrack}>
