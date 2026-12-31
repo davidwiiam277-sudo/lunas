@@ -1,6 +1,7 @@
 
 "use client";
 import {Skeleton} from "@/components/layout/Surface";
+import {askSupport} from "@/features/reports/Support";import Export from "@/features/reports/Export";import {billReport} from "@/features/reports/report";
 import NextImage from "next/image";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -81,7 +82,7 @@ interface BillProof {
   fileUrl: string;
 }
 
-interface BillDetailResponse {
+export interface BillDetailResponse {
   bill: BillDetail;
   participants: BillParticipant[];
   items: BillItem[];
@@ -481,7 +482,7 @@ export default function OrganizerBillDetailScreen({
     if (!shareLink || busy) return;
 
     try {
-      await navigator.clipboard.writeText(shareLink);
+      await navigator.clipboard.writeText(shareLink);askSupport();
       setCopiedLink(true);
 
       window.setTimeout(() => {
@@ -499,7 +500,7 @@ export default function OrganizerBillDetailScreen({
 
     const message = `Hai! Ini link tagihan ${bill.name}: ${shareLink}`;
 
-    window.open(
+    askSupport();window.open(
       `https://wa.me/?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer"
@@ -631,7 +632,7 @@ export default function OrganizerBillDetailScreen({
             </div>
           )}
 
-          <section className={styles.summaryGrid}>
+          <Export report={()=>billReport(data)}/><section className={styles.summaryGrid}>
             <div className={styles.summaryCard}>
               <span>Tanggal Tagihan</span>
               <strong>{formatDate(bill.date)}</strong>

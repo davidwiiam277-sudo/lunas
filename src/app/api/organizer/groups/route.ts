@@ -142,7 +142,7 @@ export async function POST(req: Request) {
         );
       });
     return reply({
-      id: join ? null : gid,
+      id: join ? null : gid,settled:["settle","confirm"].includes(body.action)&&!group.due.length,
       message: join
         ? "Permintaan terkirim. Cek Aktivitas untuk hasilnya."
         : note,

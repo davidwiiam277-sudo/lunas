@@ -47,7 +47,7 @@ export default function Expense({
           who: all(),
         }),
       );
-      set(rows);
+      set(rows);if(d.notes)fail(String(d.notes));
       title((d.merchant || "Belanja").slice(0, 60));
       sum(Math.round(d.total || 0));
     } catch (e) {

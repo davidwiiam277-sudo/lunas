@@ -3,6 +3,7 @@ import { Heading, Skeleton } from "@/components/layout/Surface";
 
 import { useEffect, useState } from "react";
 import AppNavigation from "@/components/layout/AppNavigation";
+import {postpone,saweria} from "@/features/reports/Support";
 import PwaInstallSetting from "@/components/pwa/PwaInstallSetting";
 import {
   enablePushNotifications,
@@ -206,7 +207,7 @@ export default function AccountScreen({
                   </button>
                 </dialog>
               )}
-              <PwaInstallSetting />
+              <PwaInstallSetting /><a className={styles.settingItem} style={{textDecoration:"none",color:"inherit"}} href={saweria} onClick={()=>postpone(60)} target="_blank" rel="noopener noreferrer"><span className={styles.settingIcon} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21 3 12C-2 5 6-1 12 6 18-1 26 5 21 12Z"/></svg></span><span className={styles.settingText}><strong>Dukung LUNAS</strong><small>Donasi sukarela lewat Saweria</small></span></a>
               <button
                 type="button"
                 className={styles.settingItem}

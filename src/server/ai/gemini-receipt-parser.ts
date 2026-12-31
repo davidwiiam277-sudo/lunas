@@ -93,10 +93,12 @@ type GeminiErrorCode =
   | "GEMINI_INVALID_SCHEMA";
 
 class GeminiParserError extends Error {
+  readonly code: GeminiErrorCode;
   constructor(
-    public readonly code: GeminiErrorCode,
+    code: GeminiErrorCode,
   ) {
     super(code);
+    this.code=code;
     this.name = "GeminiParserError";
   }
 }
@@ -1626,6 +1628,11 @@ async function parseWithModel(
 // PRIMARY + FALLBACK ORCHESTRATION
 // =====================================================
 
+export function needsReview(r:ParsedReceipt){
+const subtotal=r.items.reduce((n,x)=>n+x.unitPrice*x.quantity,0)
+const expected=subtotal+(r.taxTreatment==="included"?0:getChargeAmount(r.tax,subtotal))+getChargeAmount(r.serviceCharge,subtotal)-getChargeAmount(r.discount,subtotal)
+return !r.total||!r.items.length||r.items.some(x=>!x.unitPrice||!x.name.trim())||Math.abs(expected-r.total)>2||(r.subtotal!==null&&Math.abs(subtotal-r.subtotal)>2)
+}
 export async function parseReceiptWithGemini(
   input: ReceiptParserInput | string,
 ): Promise<ParsedReceipt> {
@@ -1647,14 +1654,20 @@ export async function parseReceiptWithGemini(
   const layoutText = formatOcrLayout(lines);
   const apiKey = process.env.GEMINI_API_KEY;
 
-  const primaryModel =
-    process.env.GEMINI_PRIMARY_MODEL ||
-    process.env.GEMINI_MODEL ||
-    "gemini-3.8-flash";
-
-  const fallbackModel =
-    process.env.GEMINI_FALLBACK_MODEL ||
-    "gemini-3.5-flash-lite";
+  const primaryModel = process.env.LUNAS_OCR_FAST_MODEL || "gemini-3.5-flash-lite";
+  const fallbackModel = process.env.LUNAS_OCR_REVIEW_MODEL || "gemini-3.8-flash";
+  async function review(first:ParsedReceipt){
+    if(!needsReview(first))return first;
+    let best=first
+    if(fallbackModel!==primaryModel){
+      try{
+        const second=await parseWithModel(rawText,layoutText,fallbackModel,apiKey!,image);
+        if(!needsReview(second)&& (first.total===null||first.total===second.total))return second
+        if(!needsReview(second))best=second
+      }catch{ /* Keep the editable first pass when verification is unavailable. */ }
+    }
+    return {...best,notes:"Periksa ulang harga, jumlah item dan total sebelum melanjutkan. "+best.notes}
+  }
 
   if (!apiKey) {
     throw new GeminiParserError("GEMINI_NOT_CONFIGURED");
@@ -1681,7 +1694,7 @@ export async function parseReceiptWithGemini(
       fallbackUsed: false,
     });
 
-    return result;
+    return review(result);
   } catch (error) {
     primaryError = error;
 
@@ -1709,7 +1722,7 @@ export async function parseReceiptWithGemini(
         fallbackUsed: false,
       });
 
-      return result;
+      return review(result);
     } catch (error) {
       primaryError = error;
 
@@ -1748,7 +1761,7 @@ export async function parseReceiptWithGemini(
       fallbackUsed: true,
     });
 
-    return result;
+    return needsReview(result)?{...result,notes:"Periksa ulang harga, jumlah item dan total. "+result.notes}:result;
   } catch (fallbackError) {
     console.error("[Gemini Parser] Fallback failed:", {
       primaryModel,

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { seen, mark } from "@/features/activity/read";
-import InstallPopup from "@/components/pwa/PwaInstallBanner";
+import {askSupport} from "@/features/reports/Support";import Export from "@/features/reports/Export";import {groupReport} from "@/features/reports/report";
 import Expense from "./Expense";
 import Invite from "./Invite";
 import AppNavigation from "@/components/layout/AppNavigation";
@@ -219,7 +219,7 @@ export default function Groups({
 }: Nav & { initial: string; invite: string }) {
   const { data, status, load } = useGroups();
   const [period, periodSet] = useState("once");
-  const [created, createdNow] = useState(false);
+
   const [id, open] = useState(initial);
   const [mode, show] = useState(invite ? "join" : "");
   const [msg, info] = useState("");
@@ -243,7 +243,7 @@ export default function Groups({
       window.dispatchEvent(new Event("lunas:actions"));
       await load();
       select(result.id || "");
-      if (body.action === "create") createdNow(true);
+      if(result.settled)askSupport();
       info(result.message);
     } catch (e) {
       info(e instanceof Error ? e.message : "Gagal menyimpan.");
@@ -278,7 +278,7 @@ export default function Groups({
     );
   return (
     <div className={layout.historyLayout}>
-      {created && <InstallPopup afterShare />}
+
       <AppNavigation activeItem="home" {...nav} />
       <main className={layout.historyMain + " lunas-surface"}>
         <section className={layout.pageHeading}>
@@ -427,7 +427,7 @@ export default function Groups({
                   Total pengeluaran<strong>{currency(balance(g).total)}</strong>
                   {g.people.length} anggota · {g.expenses.length} transaksi
                 </section>
-                {owner && g.stage === "active" && (
+                <Export report={()=>groupReport(g)}/>{owner && g.stage === "active" && (
                   <Section title="Undang anggota">
                     <Invite code={g.invite} name={g.name} />
                     {g.requests.map((r) => (

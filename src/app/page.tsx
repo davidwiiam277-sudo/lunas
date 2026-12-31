@@ -8,6 +8,7 @@ import { useOrganizerAuth } from "@/features/auth/hooks/useOrganizerAuth";
 import Groups from "@/features/groups/Groups";
 import {Skeleton} from "@/components/layout/Surface";
 
+import Support from "@/features/reports/Support";
 import HomeScreen from "@/features/home/components/HomeScreen";
 import AuthScreen from "@/features/auth/components/AuthScreen";
 import ActivityScreen from "@/features/activity/components/ActivityScreen";
@@ -1555,7 +1556,7 @@ if (organizerAuthStatus === "error") {
 
   return (
     <>
-      {/* HOME */}
+      <Support/>
       {screen === "home" && (
         <HomeScreen onBell={()=>{bell(true);setScreen("activity")}}
           displayName={isGoogleAuthenticated?googleUserName:"Tamu"}

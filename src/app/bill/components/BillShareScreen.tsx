@@ -1,5 +1,5 @@
 "use client";
-import InstallPopup from "@/components/pwa/PwaInstallBanner";
+import {askSupport} from "@/features/reports/Support";
 
 import { useState } from "react";
 
@@ -24,7 +24,7 @@ export default function BillShareScreen({
   onActivityClick,
   onProfileClick,
 }: BillShareScreenProps) {
-  const [offered, offer] = useState(false);
+
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
 
@@ -33,7 +33,7 @@ export default function BillShareScreen({
       await navigator.clipboard.writeText(billLink);
 
       setCopied(true);
-      offer(true);
+      askSupport();
       setCopyError(false);
     } catch {
       setCopied(false);
@@ -46,7 +46,7 @@ export default function BillShareScreen({
       `Halo! Ini link tagihan LUNAS. Silakan buka untuk melihat rincian tagihannya:\n${billLink}`,
     );
 
-    offer(true);
+    askSupport();
     window.open(
       `https://wa.me/?text=${message}`,
       "_blank",
@@ -56,7 +56,7 @@ export default function BillShareScreen({
 
   return (
     <div className={styles.page}>
-      {offered && <InstallPopup afterShare />}
+
       <AppNavigation
         activeItem="home"
         onHomeClick={onHomeClick}
