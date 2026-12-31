@@ -1,5 +1,6 @@
 
 "use client";
+import {Heading} from "@/components/layout/Surface";
 
 import { useEffect, useState } from "react";
 import AppNavigation from "@/components/layout/AppNavigation";
@@ -118,19 +119,10 @@ export default function AccountScreen({
         onProfileClick={() => {}}
       />
 
-      <main className={styles.mainContent}>
-        <div className={styles.pageContainer}>
-          <header className={styles.pageHeader}>
-            <div>
-              <p className={styles.eyebrow}>AKUN SAYA</p>
-              <h1>Profil</h1>
-              <p className={styles.pageDescription}>
-                Kelola informasi akun dan pengaturan LUNAS.
-              </p>
-            </div>
-          </header>
-
-          <section className={styles.profileCard}>
+      <main className={styles.mainContent+" lunas-surface"}>
+        <div className={styles.pageContainer+" lunas-inner"}>
+          <Heading title="Profil" description="Kelola akun, notifikasi, dan pengaturan pembayaran."/>
+<section className={styles.profileCard}>
             <div className={styles.avatar}>{initials || "L"}</div>
 
             <div className={styles.profileIdentity}>

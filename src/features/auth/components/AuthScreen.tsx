@@ -1,77 +1,82 @@
-
 "use client";
-
+import { useEffect, useRef, useState } from "react";
 import styles from "./AuthScreen.module.css";
-
-interface AuthScreenProps {
-  onBack: () => void;
-  onGoogleLogin: () => void;
-}
-
 export default function AuthScreen({
   onBack,
   onGoogleLogin,
-}: AuthScreenProps) {
+}: {
+  onBack: () => void;
+  onGoogleLogin: () => Promise<void>;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
+    <dialog
+      ref={ref}
+      className={styles.modal}
+      aria-labelledby="login-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onBack();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current && !busy) onBack();
+      }}
+    >
+      <section>
         <button
-          type="button"
-          className={styles.backButton}
+          aria-label="Tutup"
+          disabled={busy}
+          className={styles.close}
           onClick={onBack}
         >
-          ← Kembali
+          ×
         </button>
-
-        <div className={styles.logo}>
-          <span className={styles.logoMark}>L</span>
-          LUNAS
-        </div>
-
-        <span className={styles.headerSpacer} />
-      </header>
-
-      <section className={styles.content}>
-        <div className={styles.illustration}>
-          <div className={styles.illustrationCard}>
-            <span className={styles.illustrationIcon}>✓</span>
-            <div>
-              <strong>Secure Access</strong>
-              <span>One account, simple experience.</span>
-            </div>
-          </div>
-          <div className={styles.illustrationAccent} />
-        </div>
-
-        <div className={styles.authPanel}>
-          <span className={styles.eyebrow}>WELCOME TO LUNAS</span>
-
-          <h1>Masuk ke LUNAS</h1>
-
-          <p className={styles.description}>
-            Masuk dengan Google untuk memakai Shared Expenses dan Scan Struk.
-          </p>
-
-          <button
-            type="button"
-            className={styles.googleButton}
-            onClick={onGoogleLogin}
-          >
-            <span className={styles.googleIcon}>G</span>
-            Lanjut dengan Google
-          </button>
-
-          <p className={styles.privacyNote}>
-            Dengan melanjutkan, kamu menggunakan autentikasi
-            melalui akun Google.
-          </p>
-        </div>
+        <div className={styles.logo}>L</div>
+        <h2 id="login-title">Masuk ke LUNAS</h2>
+        <p>
+          Simpan tagihan di akunmu, scan struk, dan kelola pengeluaran bersama
+          teman.
+        </p>
+        <button
+          disabled={busy}
+          className={styles.google}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await onGoogleLogin();
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M22.6 12.3c0-.8-.1-1.5-.2-2.1H12v4.1h6a5.1 5.1 0 0 1-2.2 3.4l3.5 2.7c2.1-2 3.3-4.7 3.3-8.1"
+            />
+            <path
+              fill="#34A853"
+              d="M12 23c3 0 5.5-1 7.3-2.6l-3.5-2.7c-1 .7-2.3 1-3.8 1-2.9 0-5.4-2-6.3-4.6l-3.6 2.8A11 11 0 0 0 12 23"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.7 14.1a6.7 6.7 0 0 1 0-4.2L2.1 7a11 11 0 0 0 0 9.9z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 5.3c1.7 0 3.2.6 4.4 1.7l3.2-3.1A11 11 0 0 0 2.1 7l3.6 2.9A6.6 6.6 0 0 1 12 5.3"
+            />
+          </svg>
+          {busy ? "Membuka Google…" : "Lanjut dengan Google"}
+        </button>
+        <small>Pilih akun Gmail atau Google Workspace kamu.</small>
       </section>
-
-      <footer className={styles.footer}>
-        <span>© 2026 LUNAS</span>
-        <span>Secure and simple bill management.</span>
-      </footer>
-    </main>
+    </dialog>
   );
 }

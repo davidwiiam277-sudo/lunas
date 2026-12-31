@@ -123,3 +123,25 @@ ol {
     font-size: 14px;
   }
 }
+
+/* Shared workspace for primary destinations */
+main.lunas-surface{width:100%;min-width:0;max-width:1112px;margin:0 auto;padding:48px 56px 100px;flex:1}
+main.lunas-surface>div.lunas-inner{max-width:none}
+.lunas-heading{margin-bottom:26px}
+.lunas-heading span,.welcome-label{color:var(--color-primary);font-size:11px;font-weight:800;letter-spacing:1.7px}
+.lunas-heading h1{font-size:34px;font-weight:750;letter-spacing:-1.4px;margin:9px 0 6px}
+.lunas-heading p{font-size:14px;color:var(--color-text-secondary);line-height:1.55}
+.skeleton{display:grid;gap:14px;width:100%;min-width:0}
+.skeleton.boot{padding:9vh 5vw;margin:auto;max-width:960px}
+.skeleton>div{display:flex;align-items:center;gap:14px;background:white;padding:20px;border:1px solid var(--color-border);border-radius:18px}
+.skeleton i{display:block;background:linear-gradient(110deg,#edf3f0 32%,#f8fbfa 48%,#edf3f0 64%);background-size:250% 100%;animation:lunas-load 1.6s infinite linear;border-radius:10px;height:14px}
+.skeleton>i{width:45%;height:38px}
+.skeleton>i:first-child{width:20%;height:12px}
+.skeleton div>i:first-child{width:44px;height:44px}
+.skeleton div>i:last-child{width:18%}
+.skeleton span{flex:1}
+.skeleton span i:first-child{width:65%;margin-bottom:9px}
+.skeleton span i:last-child{height:10px}
+@keyframes lunas-load{to{background-position:-180% 0}}
+@media(prefers-reduced-motion:reduce){.skeleton i{animation:none}}
+@media(max-width:768px){main.lunas-surface{padding:28px 20px calc(96px + env(safe-area-inset-bottom))}.lunas-heading{margin-bottom:20px}.lunas-heading h1{font-size:28px}.lunas-heading p{font-size:13px}}

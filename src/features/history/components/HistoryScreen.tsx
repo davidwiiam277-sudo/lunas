@@ -1,9 +1,9 @@
-
 "use client";
+import { Heading, Skeleton } from "@/components/layout/Surface";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import {GroupHistory} from "@/features/groups/Groups";
+import { GroupHistory } from "@/features/groups/Groups";
 import AppNavigation from "@/components/layout/AppNavigation";
 
 import {
@@ -13,9 +13,6 @@ import {
 } from "@/features/bill/lib/sharedBillStorage";
 
 import styles from "./HistoryScreen.module.css";
-
-type HistoryFilter = "All" | "Draft" | "Active" | "Completed";
-type DateSort = "newest" | "oldest";
 
 type DraftHistoryItem = {
   id: string;
@@ -29,15 +26,17 @@ type PublishedHistoryItem = {
   type: "Active" | "Completed";
   date: string;
   billId: string;
-  shareId: string | null;
+  total: number;
+  paid: number;
+  people: number;
   name: string;
 };
 
 type HistoryItem = DraftHistoryItem | PublishedHistoryItem;
 
 interface HistoryScreenProps {
-  google:boolean;
-  openGroup:(id:string)=>void;
+  google: boolean;
+  openGroup: (id: string) => void;
   onHomeClick: () => void;
   onActivityClick: () => void;
   onOpenDraft: (draft: DraftBillPayload) => void;
@@ -51,7 +50,9 @@ interface OrganizerHistoryApiBill {
   status: string;
   created_at: string;
   updated_at?: string;
-  shareId?: string | null;
+  total: number;
+  paid: number;
+  people: number;
 }
 
 interface OrganizerHistoryApiResponse {
@@ -132,20 +133,18 @@ export default function HistoryScreen({
   onOpenBill,
   onProfileClick,
 }: HistoryScreenProps) {
-  const [shared,choose]=useState(false);
+  const [shared, choose] = useState(false);
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [filter, setFilter] = useState<HistoryFilter>("All");
-  const [dateSort, setDateSort] = useState<DateSort>("newest");
-
+  const [search, find] = useState("");
+  const query = search.trim().toLowerCase();
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const loadHistory = useCallback(async () => {
-    setIsLoading(true);
     setError("");
 
     try {
@@ -155,7 +154,7 @@ export default function HistoryScreen({
       const draftItems: DraftHistoryItem[] = drafts.map((draft) => ({
         id: `draft:${draft.draftId}`,
         type: "Draft",
-        date: draft.createdAt,
+        date: draft.updatedAt || draft.createdAt,
         draft,
       }));
 
@@ -165,15 +164,14 @@ export default function HistoryScreen({
         {
           method: "GET",
           cache: "no-store",
-        }
+        },
       );
 
       if (!response.ok) {
         throw new Error(await readApiError(response));
       }
 
-      const result =
-        (await response.json()) as OrganizerHistoryApiResponse;
+      const result = (await response.json()) as OrganizerHistoryApiResponse;
 
       if (result.success !== true || !Array.isArray(result.data?.bills)) {
         throw new Error("Format data riwayat dari server tidak valid.");
@@ -191,16 +189,13 @@ export default function HistoryScreen({
             type: status,
             date: bill.created_at,
             billId: bill.id,
-            shareId:
-              typeof bill.shareId === "string" && bill.shareId.length > 0
-                ? bill.shareId
-                : null,
+            total: bill.total,
+            paid: bill.paid,
+            people: bill.people,
             name: bill.name || "Tagihan Tanpa Judul",
           };
         })
-        .filter(
-          (item): item is PublishedHistoryItem => item !== null
-        );
+        .filter((item): item is PublishedHistoryItem => item !== null);
 
       setHistoryItems([...draftItems, ...publishedItems]);
       setSelectedIds([]);
@@ -210,7 +205,7 @@ export default function HistoryScreen({
       setError(
         loadError instanceof Error
           ? loadError.message
-          : "Riwayat tagihan gagal dimuat. Silakan coba kembali."
+          : "Riwayat tagihan gagal dimuat. Silakan coba kembali.",
       );
     } finally {
       setIsLoading(false);
@@ -218,7 +213,7 @@ export default function HistoryScreen({
   }, []);
 
   useEffect(() => {
-    const timer=setTimeout(loadHistory,0);
+    const timer = setTimeout(loadHistory, 0);
 
     const handleFocus = () => {
       void loadHistory();
@@ -232,34 +227,31 @@ export default function HistoryScreen({
     };
   }, [loadHistory]);
 
-  const filteredItems = useMemo(() => {
-    const filtered = historyItems.filter((item) => {
-      return filter === "All" || item.type === filter;
-    });
-
-    return [...filtered].sort((a, b) => {
-      const dateA = new Date(a.date).getTime();
-      const dateB = new Date(b.date).getTime();
-
-      return dateSort === "newest"
-        ? dateB - dateA
-        : dateA - dateB;
-    });
-  }, [historyItems, filter, dateSort]);
-
+  const filteredItems = useMemo(
+    () =>
+      historyItems
+        .filter(
+          (item) =>
+            getBillTitle(item).toLowerCase().includes(query) ||
+            (item.type === "Draft" &&
+              getDraftMerchant(item).toLowerCase().includes(query)),
+        )
+        .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
+    [query, historyItems],
+  );
   const selectableItems = filteredItems.filter(
-    (item) => item.type === "Draft" || item.type === "Completed"
+    (item) => item.type === "Draft" || item.type === "Completed",
   );
 
   const selectedCount = selectedIds.filter((id) =>
-    selectableItems.some((item) => item.id === id)
+    selectableItems.some((item) => item.id === id),
   ).length;
 
   const toggleSelected = (id: string) => {
     setSelectedIds((current) =>
       current.includes(id)
         ? current.filter((selectedId) => selectedId !== id)
-        : [...current, id]
+        : [...current, id],
     );
   };
 
@@ -272,17 +264,17 @@ export default function HistoryScreen({
 
     if (allSelected) {
       setSelectedIds((current) =>
-        current.filter((id) => !selectableIds.includes(id))
+        current.filter((id) => !selectableIds.includes(id)),
       );
     } else {
       setSelectedIds((current) =>
-        Array.from(new Set([...current, ...selectableIds]))
+        Array.from(new Set([...current, ...selectableIds])),
       );
     }
   };
 
   const deletePublishedBills = async (
-    billIds: string[]
+    billIds: string[],
   ): Promise<{ deleted: string[]; failed: string[] }> => {
     if (billIds.length === 0) {
       return { deleted: [], failed: [] };
@@ -300,13 +292,10 @@ export default function HistoryScreen({
       throw new Error(await readApiError(response));
     }
 
-    const result =
-      (await response.json()) as OrganizerHistoryDeleteResponse;
+    const result = (await response.json()) as OrganizerHistoryDeleteResponse;
 
     if (result.success !== true) {
-      throw new Error(
-        result.message || "Penghapusan tagihan gagal diproses."
-      );
+      throw new Error(result.message || "Penghapusan tagihan gagal diproses.");
     }
 
     const deleted = result.deletedBillIds ?? [];
@@ -315,65 +304,19 @@ export default function HistoryScreen({
     return { deleted, failed };
   };
 
-  const handleDeleteItem = async (item: HistoryItem) => {
-    if (item.type === "Active" || isDeleting) return;
-
-    const title = getBillTitle(item);
-
-    const confirmed = window.confirm(
-      `Hapus permanen tagihan "${title}"? Data yang dihapus tidak dapat dipulihkan.`
-    );
-
-    if (!confirmed) return;
-
-    setIsDeleting(true);
-
-    try {
-      if (item.type === "Draft") {
-        const success = deleteDraftBill(item.draft.draftId);
-
-        if (!success) {
-          throw new Error("Draft gagal dihapus. Silakan coba kembali.");
-        }
-      } else {
-        const result = await deletePublishedBills([item.billId]);
-
-        if (!result.deleted.includes(item.billId)) {
-          throw new Error("Tagihan gagal dihapus. Silakan coba kembali.");
-        }
-      }
-
-      setSelectedIds((current) =>
-        current.filter((id) => id !== item.id)
-      );
-
-      await loadHistory();
-    } catch (deleteError) {
-      console.error("[LUNAS] Gagal menghapus tagihan:", deleteError);
-
-      window.alert(
-        deleteError instanceof Error
-          ? deleteError.message
-          : "Tagihan gagal dihapus. Silakan coba kembali."
-      );
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   const handleDeleteSelected = async () => {
     if (isDeleting) return;
 
     const itemsToDelete = filteredItems.filter(
       (item) =>
         selectedIds.includes(item.id) &&
-        (item.type === "Draft" || item.type === "Completed")
+        (item.type === "Draft" || item.type === "Completed"),
     );
 
     if (itemsToDelete.length === 0) return;
 
     const confirmed = window.confirm(
-      `Hapus permanen ${itemsToDelete.length} tagihan terpilih? Data yang dihapus tidak dapat dipulihkan.`
+      `Hapus permanen ${itemsToDelete.length} tagihan terpilih? Data yang dihapus tidak dapat dipulihkan.`,
     );
 
     if (!confirmed) return;
@@ -384,12 +327,11 @@ export default function HistoryScreen({
 
     try {
       const draftItems = itemsToDelete.filter(
-        (item): item is DraftHistoryItem => item.type === "Draft"
+        (item): item is DraftHistoryItem => item.type === "Draft",
       );
 
       const completedItems = itemsToDelete.filter(
-        (item): item is PublishedHistoryItem =>
-          item.type === "Completed"
+        (item): item is PublishedHistoryItem => item.type === "Completed",
       );
 
       // Hapus Draft dari localStorage.
@@ -410,20 +352,12 @@ export default function HistoryScreen({
 
           failedCount += result.failed.length;
 
-          const returnedIds = new Set([
-            ...result.deleted,
-            ...result.failed,
-          ]);
+          const returnedIds = new Set([...result.deleted, ...result.failed]);
 
           // ID yang tidak dikembalikan server dianggap gagal.
-          failedCount += billIds.filter(
-            (id) => !returnedIds.has(id)
-          ).length;
+          failedCount += billIds.filter((id) => !returnedIds.has(id)).length;
         } catch (deleteError) {
-          console.error(
-            "[LUNAS] Gagal menghapus Completed:",
-            deleteError
-          );
+          console.error("[LUNAS] Gagal menghapus Completed:", deleteError);
 
           failedCount += billIds.length;
         }
@@ -436,7 +370,7 @@ export default function HistoryScreen({
 
       if (failedCount > 0) {
         window.alert(
-          `${failedCount} tagihan gagal dihapus. Tagihan lainnya tetap diproses. Silakan periksa kembali.`
+          `${failedCount} tagihan gagal dihapus. Tagihan lainnya tetap diproses. Silakan periksa kembali.`,
         );
       }
     } finally {
@@ -451,12 +385,6 @@ export default function HistoryScreen({
     setSelectedIds([]);
   };
 
-  const statusClass = (status: HistoryItem["type"]) => {
-    if (status === "Draft") return styles.draftStatus;
-    if (status === "Active") return styles.activeStatus;
-    return styles.completedStatus;
-  };
-
   return (
     <div className={styles.historyLayout}>
       <AppNavigation
@@ -466,239 +394,171 @@ export default function HistoryScreen({
         onActivityClick={onActivityClick}
         onProfileClick={onProfileClick}
       />
-
-      <main className={styles.historyMain}>
-        <section className={styles.pageHeading}>
-          <div>
-            <h1>Riwayat</h1>
-            <p>
-              {shared?"Lihat pengeluaran dan pelunasan tiap grup.":"Kelola draft dan tagihan manual atau hasil scan struk."}
-            </p>
-          </div>
-        </section>
-
-        <div className={styles.switcher}>
-          <button aria-pressed={!shared} onClick={()=>choose(false)}>Split Bill · Manual/OCR</button>
-          <button aria-pressed={shared} onClick={()=>choose(true)}>Shared Expenses</button>
-        </div>
-        {shared?(google?<GroupHistory open={openGroup}/>:<button className={styles.filterActive} onClick={()=>openGroup("")}>Masuk dengan Google untuk melihat grup</button>):<>
-        <section className={styles.toolbar}>
-          <div className={styles.filters}>
-            {(
-              ["All", "Draft", "Active", "Completed"] as HistoryFilter[]
-            ).map((status) => (
+      <main className={styles.historyMain + " lunas-surface"}>
+        <Heading
+          title="Riwayat"
+          description="Temukan kembali tagihan dan grupmu."
+        />
+        <div className={styles.tools}>
+          <div className={styles.switcher}>
+            {["Tagihan", "Grup"].map((label, i) => (
               <button
-                key={status}
-                type="button"
-                className={
-                  filter === status
-                    ? styles.filterActive
-                    : styles.filterButton
-                }
+                key={label}
+                disabled={isDeleting}
+                aria-pressed={shared === !!i}
                 onClick={() => {
-                  setFilter(status);
+                  choose(!!i);
+                  find("");
+                  setIsSelectMode(false);
                   setSelectedIds([]);
                 }}
               >
-                {status === "All" ? "Semua" : status}
+                {label}
               </button>
             ))}
           </div>
-
-          <div className={styles.toolbarActions}>
-            <select
-              className={styles.sortSelect}
-              value={dateSort}
-              onChange={(event) =>
-                setDateSort(event.target.value as DateSort)
-              }
-              aria-label="Urutkan tanggal"
+          <label className={styles.search}>
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
             >
-              <option value="newest">Terbaru</option>
-              <option value="oldest">Terlama</option>
-            </select>
-
+              <circle cx="10" cy="10" r="7" />
+              <path d="M15 15l6 6" />
+            </svg>
+            <input
+              aria-label="Cari"
+              type="search"
+              placeholder={shared ? "Cari grup" : "Cari tagihan"}
+              value={search}
+              disabled={isSelectMode}
+              onChange={(e) => find(e.target.value)}
+            />
+          </label>
+        </div>
+        {shared ? (
+          google ? (
+            <GroupHistory query={query} open={openGroup} />
+          ) : (
             <button
-              type="button"
-              className={styles.selectButton}
-              onClick={handleToggleSelectMode}
-              disabled={isDeleting}
+              className={styles.filterActive}
+              onClick={() => openGroup("")}
             >
-              {isSelectMode ? "Batal" : "Pilih"}
+              Masuk dengan Google untuk melihat grup
             </button>
-          </div>
-        </section>
-
-        {isSelectMode && (
-          <section className={styles.selectionToolbar}>
-            <label className={styles.selectAllLabel}>
-              <input
-                type="checkbox"
-                checked={
-                  selectableItems.length > 0 &&
-                  selectableItems.every((item) =>
-                    selectedIds.includes(item.id)
-                  )
-                }
-                onChange={handleSelectAll}
-                disabled={isDeleting || selectableItems.length === 0}
-              />
-              Pilih semua yang dapat dihapus
-            </label>
-
-            <button
-              type="button"
-              className={styles.deleteSelectedButton}
-              disabled={selectedCount === 0 || isDeleting}
-              onClick={() => void handleDeleteSelected()}
-            >
-              {isDeleting ? "Menghapus..." : `Hapus (${selectedCount})`}
-            </button>
-          </section>
-        )}
-
-        {isLoading ? (
-          <section className={styles.stateCard}>
-            <div className={styles.loadingSpinner} />
-            <p>Memuat riwayat...</p>
-          </section>
+          )
+        ) : isLoading ? (
+          <Skeleton />
         ) : error ? (
-          <section className={styles.stateCard}>
-            <div className={styles.stateIcon}>!</div>
-            <h2>Riwayat gagal dimuat</h2>
-            <p>{error}</p>
-            <button
-              type="button"
-              className={styles.primaryButton}
-              onClick={() => void loadHistory()}
-            >
-              Coba Lagi
-            </button>
-          </section>
-        ) : filteredItems.length === 0 ? (
+          <div role="alert">
+            {error} <button onClick={loadHistory}>Coba lagi</button>
+          </div>
+        ) : !filteredItems.length ? (
           <section className={styles.emptyState}>
-            <div className={styles.emptyIcon}>↻</div>
-            <h2>Belum ada riwayat tagihan</h2>
+            <h2>{query ? "Tagihan tidak ditemukan" : "Belum ada tagihan"}</h2>
             <p>
-              Tagihan yang kamu buat akan muncul di sini sebagai Draft,
-              Active, atau Completed.
+              {query ? "Coba nama lain." : "Buat tagihan pertama dari Beranda."}
             </p>
           </section>
         ) : (
-          <section className={styles.billList}>
-            {filteredItems.map((item) => {
-              const isSelectable =
-                item.type === "Draft" || item.type === "Completed";
-
-              const isSelected = selectedIds.includes(item.id);
-
-              return (
-                <article
-                  className={`${styles.billCard} ${
-                    isSelected ? styles.selectedCard : ""
-                  }`}
-                  key={item.id}
-                >
-                  <div className={styles.billHeader}>
-                    <div className={styles.billHeading}>
-                      <span className={styles.billEyebrow}>
-                        TAGIHAN
-                      </span>
-
-                      <h2>{getBillTitle(item)}</h2>
-
-                      <p>
-                        {item.type === "Draft"
-                          ? `${getDraftMerchant(item)} · ${getDraftParticipantCount(item)} peserta`
-                          : "Tagihan yang pernah dibagikan"}
-                      </p>
-                    </div>
-
-                    <div className={styles.cardMeta}>
-                      <span className={statusClass(item.type)}>
-                        {item.type}
-                      </span>
-
-                      <span className={styles.createdDate}>
-                        {item.type === "Draft" ? "Diperbarui" : "Dibuat"}{" "}
-                        {formatDate(
-                          item.type === "Draft"
-                            ? item.draft.updatedAt
-                            : item.date
-                        )}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className={styles.cardFooter}>
-                    {isSelectMode && isSelectable && (
-                      <label className={styles.cardCheckbox}>
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSelected(item.id)}
-                          disabled={isDeleting}
-                        />
-                        Pilih
-                      </label>
+          <>
+            {selectableItems.length > 0 && (
+              <div className={styles.manage}>
+                {isSelectMode && (
+                  <>
+                    <button disabled={isDeleting} onClick={handleSelectAll}>
+                      Pilih semua
+                    </button>
+                    <button
+                      disabled={!selectedCount || isDeleting}
+                      onClick={handleDeleteSelected}
+                    >
+                      Hapus ({selectedCount})
+                    </button>
+                  </>
+                )}
+                <button onClick={handleToggleSelectMode}>
+                  {isSelectMode ? "Batal" : "Pilih"}
+                </button>
+              </div>
+            )}
+            <div className={styles.list}>
+              {filteredItems.map((item, index) => {
+                const draft = item.type === "Draft",
+                  date = formatDate(item.date);
+                const label = draft
+                  ? "Draft"
+                  : item.type === "Completed"
+                    ? "Lunas"
+                    : item.people
+                      ? item.paid + "/" + item.people + " sudah bayar"
+                      : "Aktif";
+                return (
+                  <div key={item.id}>
+                    {(!index ||
+                      formatDate(filteredItems[index - 1].date) !== date) && (
+                      <h2>{date}</h2>
                     )}
-
-                    {item.type === "Draft" ? (
-                      <div className={styles.cardActions}>
-                        {!isSelectMode && (
-                          <button
-                            type="button"
-                            className={styles.deleteButton}
-                            onClick={() => void handleDeleteItem(item)}
-                            disabled={isDeleting}
-                          >
-                            Hapus
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          className={styles.primaryButton}
-                          onClick={() => onOpenDraft(item.draft)}
-                          disabled={isDeleting}
+                    <button
+                      className={styles.entry}
+                      disabled={
+                        isDeleting || (isSelectMode && item.type === "Active")
+                      }
+                      aria-pressed={
+                        isSelectMode ? selectedIds.includes(item.id) : undefined
+                      }
+                      onClick={() =>
+                        isSelectMode
+                          ? toggleSelected(item.id)
+                          : draft
+                            ? onOpenDraft(item.draft)
+                            : onOpenBill(item.billId)
+                      }
+                    >
+                      <span className={styles.mark}>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="22"
+                          height="22"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          fill="none"
+                          strokeLinejoin="round"
                         >
-                          Lanjutkan Draft →
-                        </button>
-                      </div>
-                    ) : (
-                      <div className={styles.cardActions}>
-                        {item.type === "Completed" && !isSelectMode && (
-                          <button
-                            type="button"
-                            className={styles.deleteButton}
-                            onClick={() => void handleDeleteItem(item)}
-                            disabled={isDeleting}
-                          >
-                            Hapus
-                          </button>
-                        )}
-
-                        {!isSelectMode && (
-                          <button
-                            type="button"
-                            className={styles.secondaryButton}
-                            onClick={() => {
-                              onOpenBill(item.billId);
-                            }}
-                            disabled={isDeleting}
-                          >
-                            Lihat Detail →
-                          </button>
-                        )}
-                      </div>
-                    )}
+                          <path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h6" />
+                        </svg>
+                      </span>
+                      <span className={styles.info}>
+                        <strong>{getBillTitle(item)}</strong>
+                        <small data-kind={item.type}>
+                          {label}
+                          {draft && getDraftParticipantCount(item) > 0
+                            ? " · " +
+                              getDraftParticipantCount(item) +
+                              " peserta"
+                            : ""}
+                        </small>
+                      </span>
+                      <b>
+                        {isSelectMode
+                          ? selectedIds.includes(item.id)
+                            ? "✓"
+                            : ""
+                          : draft
+                            ? "Lanjut"
+                            : "Rp" + item.total.toLocaleString("id-ID")}
+                      </b>
+                      <span aria-hidden="true">›</span>
+                    </button>
                   </div>
-                </article>
-              );
-            })}
-          </section>
+                );
+              })}
+            </div>
+          </>
         )}
-        </>}
       </main>
     </div>
   );

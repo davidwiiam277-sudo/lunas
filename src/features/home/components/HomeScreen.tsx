@@ -10,6 +10,7 @@ const handleHomeNavigation = () => {
 };
 
 interface HomeScreenProps {
+  loginOpen:boolean;
   onGroups: () => void;
   onScanReceipt: () => void;
   onManualBill: () => void;
@@ -30,6 +31,7 @@ interface HomeScreenProps {
 }
 
 export default function HomeScreen({
+  loginOpen,
   onGroups,
   onScanReceipt,
   onManualBill,
@@ -73,7 +75,7 @@ export default function HomeScreen({
         onProfileClick={onProfileClick}
       />
 
-      <main className={styles.home}>
+      <main className={styles.home+" lunas-surface"}>
         <header className={styles.header}>
           <div className={styles.logo} aria-label="LUNAS">
             <span className={styles.logoMark}>L</span>
@@ -81,15 +83,15 @@ export default function HomeScreen({
           </div>
         </header>
 
-        {!isScanSourceOpen && <PwaInstallBanner />}
+        {!loginOpen && !isScanSourceOpen && <PwaInstallBanner />}
 
         <section className={styles.hero}>
           <div className={styles.heroContent}>
-            <h1>Beranda</h1>
+            <span className="welcome-label">WELCOME TO LUNAS</span><h1>Split bills,<br/><span>without the hassle</span></h1>
           </div>
 
           <div className={styles.featureSection}>
-            <div className={styles.featureGrid}>
+            <div className={styles.sectionHeading}><h2>Mulai dari mana?</h2></div><div className={styles.featureGrid}>
               <button
                 type="button"
                 className={`${styles.featureCard} ${styles.manualCard}`}

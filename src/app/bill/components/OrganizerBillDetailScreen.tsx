@@ -1,5 +1,6 @@
 
 "use client";
+import {Skeleton} from "@/components/layout/Surface";
 import NextImage from "next/image";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -561,10 +562,7 @@ export default function OrganizerBillDetailScreen({
   if (loading) {
     return (
       <main className={styles.page}>
-        <div className={styles.loading}>
-          Memuat detail tagihan...
-        </div>
-      </main>
+        <Skeleton home/>      </main>
     );
   }
 

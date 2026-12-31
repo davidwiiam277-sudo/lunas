@@ -1,4 +1,5 @@
 "use client";
+import {Skeleton} from "@/components/layout/Surface";
 import {
   useState,
   useEffect,
@@ -60,7 +61,7 @@ function useGroups() {
       {error} <button onClick={load}>Coba lagi</button>
     </p>
   ) : !data ? (
-    <p role="status">Memuat grup…</p>
+    <Skeleton rows={2}/>
   ) : null;
   return { data, load, status };
 }
@@ -85,12 +86,17 @@ function List({ data, open }: { data: Snapshot; open: Open }) {
     </>
   );
 }
-export function GroupHistory({ open }: { open: Open }) {
+export function GroupHistory({ open,query }: { open: Open;query:string }) {
   const { data, status } = useGroups();
   return (
     <div className={s.panel}>
       {status}
-      {data && <List data={data} open={open} />}
+{data&&data.groups.filter(r=>r.document.name.toLowerCase().includes(query)).map(({id,document:g,updated_at})=>{
+const index=g.members.findIndex(m=>m.id===data.me)
+const net=balance(g).rows[index]?.net??0
+return <button className={s.row} key={id} onClick={()=>open(id)}><span><strong>{g.name}</strong><small>{g.people.length} anggota · {g.expenses.length} pengeluaran · {when(updated_at)}</small>{net>0?"Kamu akan menerima":net<0?"Kamu perlu bayar":"Saldo kamu impas"}</span><b>{currency(Math.abs(net))} ›</b></button>
+})}
+{data&&!data.groups.some(r=>r.document.name.toLowerCase().includes(query))&&<p>{query?"Grup tidak ditemukan.":"Belum ada grup."}</p>}
       <button onClick={() => open("")}>Kelola grup</button>
     </div>
   );

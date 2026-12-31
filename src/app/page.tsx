@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useOrganizerAuth } from "@/features/auth/hooks/useOrganizerAuth";
 
 import Groups from "@/features/groups/Groups";
+import {Skeleton} from "@/components/layout/Surface";
+import InstallPopup from "@/components/pwa/PwaInstallBanner";
 import HomeScreen from "@/features/home/components/HomeScreen";
 import AuthScreen from "@/features/auth/components/AuthScreen";
 import ActivityScreen from "@/features/activity/components/ActivityScreen";
@@ -65,7 +67,6 @@ import homeStyles from "@/features/home/components/HomeScreen.module.css";
 type Screen =
   | "groups"
   | "home"
-  | "auth"
   | "activity"
   | "history"
   | "account"
@@ -95,6 +96,7 @@ async function startGoogleOAuth(): Promise<void> {
     provider: "google",
     options: {
       redirectTo,
+      queryParams: {prompt:"select_account"},
     },
   });
 
@@ -181,6 +183,7 @@ export default function App() {
       }
   }, [organizerUserId,isGuestOrganizer]);
 
+  const [loginOpen,showLogin]=useState(false);
   const [groupId, setGroupId] = useState("");
   const [intent,setIntent] = useState(()=>{
     if(typeof window==="undefined")return null;
@@ -206,7 +209,7 @@ export default function App() {
     setGroupId(id);
     if(!isGoogleAuthenticated){
       sessionStorage.setItem("lunas:group-login","groups");
-      setScreen("auth");
+      showLogin(true);
     }else setScreen("groups");
     window.scrollTo(0,0)
   };
@@ -284,7 +287,7 @@ export default function App() {
         queueMicrotask(()=>{
           setInvite(intent==="groups"?"":intent);
           setIntent(null);
-          setScreen(isGoogleAuthenticated?"groups":"auth")
+          if(isGoogleAuthenticated)setScreen("groups");else showLogin(true)
         });
         return;
       }
@@ -406,7 +409,7 @@ export default function App() {
           `${window.location.pathname}${query ? `?${query}` : ""}`
         );
 
-        setScreen("auth");
+        showLogin(true);
 
         window.alert(
           "Login Google belum berhasil. Draft Guest tetap tersimpan. Silakan coba kembali."
@@ -592,7 +595,7 @@ export default function App() {
       return;
     }
 
-    setScreen("auth");
+    showLogin(true);
   };
 
   const handleGoogleLogin = async () => {
@@ -659,7 +662,7 @@ export default function App() {
   };
 
   const handleProfileLogin = () => {
-    setScreen("auth");
+    showLogin(true);
   };
 
   const handleLogout = async () => {
@@ -1513,25 +1516,7 @@ export default function App() {
 // ORGANIZER AUTH GATE
 // =====================================================
 
-if (organizerAuthStatus === "loading") {
-  return (
-    <main
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px",
-        textAlign: "center",
-      }}
-    >
-      <div>
-        <h1>Menyiapkan LUNAS...</h1>
-        <p>Mohon tunggu, kami sedang menyiapkan sesi Organizer.</p>
-      </div>
-    </main>
-  );
-}
+if (organizerAuthStatus === "loading") return <Skeleton home/>;
 
 if (organizerAuthStatus === "error") {
   return (
@@ -1569,6 +1554,7 @@ if (organizerAuthStatus === "error") {
       {/* HOME */}
       {screen === "home" && (
         <HomeScreen
+          loginOpen={loginOpen}
           onGroups={()=>openGroup("")}
           onScanReceipt={handleScanReceipt}
           onManualBill={handleManualBill}
@@ -1651,9 +1637,9 @@ if (organizerAuthStatus === "error") {
       )}
 
       {/* AUTH */}
-      {screen === "auth" && (
+      {loginOpen && !isGoogleAuthenticated && (
         <AuthScreen
-          onBack={()=>{sessionStorage.removeItem("lunas:group-login");handleHomeClick()}}
+          onBack={()=>{sessionStorage.removeItem("lunas:group-login");showLogin(false)}}
           onGoogleLogin={handleGoogleLogin}
         />
       )}
@@ -1852,6 +1838,8 @@ if (organizerAuthStatus === "error") {
       {/* BIL-06 SHARE */}
       {screen === "bill-share" &&
         billShareLink && (
+          <>
+          <InstallPopup afterShare/>
           <BillShareScreen
             billLink={billShareLink}
             onHomeClick={handleHomeClick}
@@ -1863,7 +1851,7 @@ if (organizerAuthStatus === "error") {
                 handleOpenBill(selectedBillId, "history");
               }
             }}
-          />
+          /></>
         )}
 
       {/* BIL-07 ORGANIZER BILL DETAIL */}

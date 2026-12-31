@@ -644,3 +644,23 @@
 .switcher{display:flex;padding:4px;background:var(--color-surface-secondary);border:1px solid var(--color-border);border-radius:14px;margin:0 0 20px;max-width:500px}
 .switcher button{flex:1;min-height:44px;padding:8px 4px;color:var(--color-text-secondary);font:inherit;font-size:13px;font-weight:600;border:0;border-radius:11px;background:transparent;cursor:pointer}
 .switcher button[aria-pressed=true]{color:var(--color-primary);background:var(--color-surface);box-shadow:0 2px 6px #1232}
+.tools,.manage,.entry,.search{display:flex;gap:12px;align-items:center}
+.tools{margin-bottom:20px}
+.tools .switcher{margin:0;flex:1;width:100%;max-width:360px}
+.tools .switcher button[aria-pressed=true]{background:var(--color-primary);color:white;box-shadow:none}
+.search{margin-left:auto;border:1px solid var(--color-border);background:white;padding:12px 16px;border-radius:14px;color:var(--color-text-muted)}
+.search input{border:0;min-width:0;outline:0;background:transparent;font-size:15px}
+.search:focus-within{outline:2px solid var(--color-primary)}
+.manage{justify-content:flex-end}
+.manage button{font:inherit;color:var(--color-primary);font-size:14px;background:none;border:none;cursor:pointer;padding:6px}
+.list h2{font-size:13px;color:var(--color-text-secondary);margin:20px 0 10px}
+.entry{width:100%;padding:18px;margin:8px 0;text-align:left;border:1px solid var(--color-border);background:white;border-radius:16px;cursor:pointer;color:inherit;font:inherit;font-size:15px}
+.entry:hover,.entry[aria-pressed=true]{border-color:var(--color-primary);background:#f4fffa}
+.entry:disabled{opacity:.55}
+.entry b{font-size:14px;overflow-wrap:anywhere;max-width:42%}
+.info{display:grid;gap:5px;flex:1;min-width:0;overflow-wrap:anywhere}
+.info small{color:var(--color-text-secondary)}
+.info small[data-kind="Active"]{color:#995700}
+.info small[data-kind="Completed"]{color:var(--color-primary)}
+.mark{display:grid;place-items:center;width:42px;height:42px;background:var(--color-accent-soft);color:var(--color-primary);border-radius:13px}
+@media(max-width:700px){.tools{flex-direction:column;align-items:stretch}.tools .switcher{max-width:none}.search{margin:0}.search input{flex:1;font-size:16px}.entry{padding:14px 12px;gap:9px;font-size:14px}.entry b{font-size:13px}}

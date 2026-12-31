@@ -1,5 +1,6 @@
 
 "use client";
+import {Heading,Skeleton} from "@/components/layout/Surface";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -246,24 +247,11 @@ export default function ActivityScreen({
         onProfileClick={onProfileClick}
       />
 
-      <main className={styles.activityMain}>
-        <section className={styles.pageHeading}>
-          <div>
-            <h1>Aktivitas</h1>
-            <p>
-              Pantau pembayaran, permintaan bergabung, dan perubahan pengeluaran.
-            </p>
-          </div>
-        </section>
-
-        <div style={{marginTop:18}}><Timeline open={openGroup} bill={onOpenBill}/></div>
+      <main className={styles.activityMain+" lunas-surface"}>
+        <Heading title="Aktivitas" description="Pantau pembayaran dan kabar terbaru dari grupmu."/>
+<div style={{marginTop:18}}><Timeline open={openGroup} bill={onOpenBill}/></div>
         <h2 style={{fontSize:18,marginBottom:16}}>Pembayaran Split Bill</h2>
-        {isLoading ? (
-          <section className={styles.stateCard}>
-            <div className={styles.loadingSpinner} />
-            <p>Memuat aktivitas...</p>
-          </section>
-        ) : error ? (
+        {isLoading ? (<Skeleton rows={2}/>        ) : error ? (
           <section className={styles.stateCard}>
             <div className={styles.stateIcon}>!</div>
             <h2>Aktivitas gagal dimuat</h2>

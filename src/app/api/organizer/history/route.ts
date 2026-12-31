@@ -1,14 +1,7 @@
-
 import { NextRequest } from "next/server";
 
 import { requireOrganizer } from "@/server/auth/require-organizer";
 import { apiErrorResponse } from "@/server/errors/api-error";
-import {
-  getOrganizerBills,
-  getOrganizerBillShareToken,
-} from "@/server/dal/organizer-dal";
-import { decryptShareToken } from "@/server/security/share-token";
-
 type BillStatus = "draft" | "active" | "completed";
 type StatusFilter = "all" | BillStatus;
 type DateSort = "newest" | "oldest";
@@ -21,25 +14,26 @@ type OrganizerHistoryBill = {
   updated_at: string;
   shared_at: string | null;
   completed_at: string | null;
-  shareId: string | null;
+  bill_items: { quantity: number; unit_price: number }[];
+  bill_charges: {
+    tax_amount: number;
+    tax_treatment: string;
+    service_charge_amount: number;
+    discount_amount: number;
+  } | null;
+  participants: {
+    is_organizer: boolean;
+    participant_payments: { status: string } | { status: string }[] | null;
+  }[];
 };
 
-const VALID_STATUSES: StatusFilter[] = [
-  "all",
-  "draft",
-  "active",
-  "completed",
-];
+const VALID_STATUSES: StatusFilter[] = ["all", "draft", "active", "completed"];
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isBillStatus(value: string): value is BillStatus {
-  return (
-    value === "draft" ||
-    value === "active" ||
-    value === "completed"
-  );
+  return value === "draft" || value === "active" || value === "completed";
 }
 
 function noStoreHeaders() {
@@ -58,13 +52,9 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
 
-    const rawStatus = (
-      searchParams.get("status") ?? "all"
-    ).toLowerCase();
+    const rawStatus = (searchParams.get("status") ?? "all").toLowerCase();
 
-    const rawSort = (
-      searchParams.get("sort") ?? "newest"
-    ).toLowerCase();
+    const rawSort = (searchParams.get("sort") ?? "newest").toLowerCase();
 
     if (!VALID_STATUSES.includes(rawStatus as StatusFilter)) {
       return apiErrorResponse({
@@ -85,14 +75,17 @@ export async function GET(request: NextRequest) {
     const statusFilter = rawStatus as StatusFilter;
     const dateSort = rawSort as DateSort;
 
-    const rawBills = await getOrganizerBills(auth.context);
-
-    const bills = (rawBills ?? []) as unknown as Array<
-      Omit<OrganizerHistoryBill, "shareId">
-    >;
-
+    const { data, error } = await auth.context.supabase
+      .from("bills")
+      .select(
+        "id,name,status,created_at,updated_at,shared_at,completed_at,bill_items(quantity,unit_price),bill_charges(tax_amount,tax_treatment,service_charge_amount,discount_amount),participants(is_organizer,participant_payments(status))",
+      )
+      .eq("owner_id", auth.context.user.id)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    const bills = (data ?? []) as unknown as OrganizerHistoryBill[];
     const validBills = bills.filter((bill) =>
-      isBillStatus(String(bill.status).toLowerCase())
+      isBillStatus(String(bill.status).toLowerCase()),
     );
 
     const filteredBills = validBills.filter((bill) => {
@@ -101,50 +94,37 @@ export async function GET(request: NextRequest) {
       return statusFilter === "all" || status === statusFilter;
     });
 
-    const billsWithShareIds = await Promise.all(
-      filteredBills.map(async (bill) => {
-        const status = String(bill.status).toLowerCase();
-
-        // Draft lokal tidak membutuhkan share token.
-        if (status === "draft") {
-          return {
-            ...bill,
-            shareId: null,
-          };
-        }
-
-        // Ambil ciphertext melalui RPC yang memverifikasi kepemilikan.
-        const ciphertext = await getOrganizerBillShareToken(
-          auth.context,
-          bill.id
-        );
-
-        // Token asli hanya dikirim ke Organizer yang terautentikasi.
-        return {
-          ...bill,
-          shareId: decryptShareToken(ciphertext),
-        };
-      })
+    const summaries = filteredBills.map(
+      ({ bill_items, bill_charges, participants, ...bill }) => {
+        const c = bill_charges;
+        const total =
+          bill_items.reduce((sum, i) => sum + i.quantity * i.unit_price, 0) +
+          (c?.tax_treatment === "included" ? 0 : Number(c?.tax_amount ?? 0)) +
+          Number(c?.service_charge_amount ?? 0) -
+          Number(c?.discount_amount ?? 0);
+        const others = participants.filter((p) => !p.is_organizer);
+        const paid = others.filter((p) => {
+          const payment = p.participant_payments;
+          return (
+            (Array.isArray(payment) ? payment[0] : payment)?.status === "Paid"
+          );
+        }).length;
+        return { ...bill, total, paid, people: others.length };
+      },
     );
-
     const statusOrder: Record<BillStatus, number> = {
       draft: 0,
       active: 1,
       completed: 2,
     };
 
-    const sortedBills = [...billsWithShareIds].sort((a, b) => {
-      const statusA = String(
-        a.status
-      ).toLowerCase() as BillStatus;
+    const sortedBills = [...summaries].sort((a, b) => {
+      const statusA = String(a.status).toLowerCase() as BillStatus;
 
-      const statusB = String(
-        b.status
-      ).toLowerCase() as BillStatus;
+      const statusB = String(b.status).toLowerCase() as BillStatus;
 
       if (statusFilter === "all") {
-        const difference =
-          statusOrder[statusA] - statusOrder[statusB];
+        const difference = statusOrder[statusA] - statusOrder[statusB];
 
         if (difference !== 0) {
           return difference;
@@ -165,16 +145,13 @@ export async function GET(request: NextRequest) {
     const counts = {
       all: validBills.length,
       draft: validBills.filter(
-        (bill) =>
-          String(bill.status).toLowerCase() === "draft"
+        (bill) => String(bill.status).toLowerCase() === "draft",
       ).length,
       active: validBills.filter(
-        (bill) =>
-          String(bill.status).toLowerCase() === "active"
+        (bill) => String(bill.status).toLowerCase() === "active",
       ).length,
       completed: validBills.filter(
-        (bill) =>
-          String(bill.status).toLowerCase() === "completed"
+        (bill) => String(bill.status).toLowerCase() === "completed",
       ).length,
     };
 
@@ -192,13 +169,10 @@ export async function GET(request: NextRequest) {
       {
         status: 200,
         headers: noStoreHeaders(),
-      }
+      },
     );
   } catch (error) {
-    console.error(
-      "[LUNAS] Failed to fetch Organizer History.",
-      error
-    );
+    console.error("[LUNAS] Failed to fetch Organizer History.", error);
 
     return apiErrorResponse({
       status: 500,
@@ -218,11 +192,7 @@ export async function DELETE(request: Request) {
   try {
     const body: unknown = await request.json();
 
-    if (
-      typeof body !== "object" ||
-      body === null ||
-      Array.isArray(body)
-    ) {
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
       return apiErrorResponse({
         status: 400,
         code: "INVALID_REQUEST",
@@ -236,11 +206,7 @@ export async function DELETE(request: Request) {
       !Array.isArray(billIds) ||
       billIds.length === 0 ||
       billIds.length > 100 ||
-      !billIds.every(
-        (id) =>
-          typeof id === "string" &&
-          UUID_REGEX.test(id)
-      )
+      !billIds.every((id) => typeof id === "string" && UUID_REGEX.test(id))
     ) {
       return apiErrorResponse({
         status: 400,
@@ -255,13 +221,12 @@ export async function DELETE(request: Request) {
     const rejectedBillIds: string[] = [];
 
     for (const billId of uniqueBillIds) {
-      const { data, error } =
-        await auth.context.supabase.rpc(
-          "delete_bill_with_cleanup",
-          {
-            p_bill_id: billId,
-          }
-        );
+      const { data, error } = await auth.context.supabase.rpc(
+        "delete_bill_with_cleanup",
+        {
+          p_bill_id: billId,
+        },
+      );
 
       const deletionSucceeded =
         !error &&
@@ -287,13 +252,10 @@ export async function DELETE(request: Request) {
       {
         status: 200,
         headers: noStoreHeaders(),
-      }
+      },
     );
   } catch (error) {
-    console.error(
-      "[LUNAS] Failed to delete Organizer bills.",
-      error
-    );
+    console.error("[LUNAS] Failed to delete Organizer bills.", error);
 
     return apiErrorResponse({
       status: 500,
