@@ -6,6 +6,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import Invite from "./Invite";
 import AppNavigation from "@/components/layout/AppNavigation";
 import layout from "@/features/history/components/HistoryScreen.module.css";
 import { balance, currency, type Snapshot, type RecordRow } from "./model";
@@ -52,7 +53,6 @@ function useGroups() {
       clearInterval(timer);
       window.removeEventListener("lunas:refresh", refresh);
       window.removeEventListener("focus", refresh);
-
     };
   }, [load]);
   const status = error ? (
@@ -159,12 +159,12 @@ type Nav = {
 };
 export default function Groups({
   initial,
-  guest,
+  invite,
   ...nav
-}: Nav & { initial: string; guest: boolean }) {
+}: Nav & { initial: string; invite: string }) {
   const { data, status, load } = useGroups();
   const [id, open] = useState(initial);
-  const [mode, show] = useState("");
+  const [mode, show] = useState(invite ? "join" : "");
   const [msg, info] = useState("");
   const [busy, lock] = useState(false);
   const row = data?.groups.find((r) => r.id === id);
@@ -183,6 +183,7 @@ export default function Groups({
     info("");
     try {
       const result = await send({ ...body, id, revision: row?.revision });
+      window.dispatchEvent(new Event("lunas:actions"));
       await load();
       select(result.id || "");
       info(result.message);
@@ -204,7 +205,9 @@ export default function Groups({
                 ‹ Semua grup
               </button>
             )}
-            <h1 style={{overflowWrap:"anywhere"}}>{g?.name || "Shared Expenses"}</h1>
+            <h1 style={{ overflowWrap: "anywhere" }}>
+              {g?.name || "Shared Expenses"}
+            </h1>
             <p>
               {g
                 ? stages[g.stage] +
@@ -214,12 +217,6 @@ export default function Groups({
             </p>
           </div>
         </section>
-        {guest && (
-          <p className={s.warning}>
-            Sesi tamu terikat perangkat ini. Masuk lewat Profil sebelum membuat
-            atau mengikuti grup untuk akses lintas perangkat.
-          </p>
-        )}
         {status}
         {msg && (
           <p role="status" className={s.notice}>
@@ -277,7 +274,12 @@ export default function Groups({
                       ) : (
                         <label>
                           Kode undangan
-                          <input name="code" required maxLength={36} />
+                          <input
+                            name="code"
+                            defaultValue={invite}
+                            required
+                            maxLength={36}
+                          />
                         </label>
                       )}
                       <label>
@@ -307,23 +309,7 @@ export default function Groups({
                 </section>
                 {owner && g.stage === "active" && (
                   <Section title="Undang anggota">
-                    <p>
-                      Bagikan kode ini kepada teman. Kamu menentukan siapa yang
-                      bisa masuk.
-                    </p>
-                    <code>{g.invite}</code>
-                    <button
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(g.invite);
-                          info("Kode disalin.");
-                        } catch {
-                          info("Pilih dan salin kode secara manual.");
-                        }
-                      }}
-                    >
-                      Salin kode
-                    </button>
+                    <Invite code={g.invite} name={g.name} />
                     {g.requests.map((r) => (
                       <div key={r.id} className={s.actions}>
                         <strong>{r.name} minta bergabung</strong>

@@ -23,11 +23,13 @@ export async function GET() {
   try {
     const db = createAdminClient();
     const [groups, events] = await Promise.all([
-      db
-        .from("expense_groups")
-        .select("id,revision,document,updated_at")
-        .contains("members", [me])
-        .order("updated_at", { ascending: false }),
+      auth.context.identityType !== "google"
+        ? Promise.resolve({ data: [], error: null })
+        : db
+            .from("expense_groups")
+            .select("id,revision,document,updated_at")
+            .contains("members", [me])
+            .order("updated_at", { ascending: false }),
       db
         .from("lunas_events")
         .select("id,group_id,bill_id,title,message,created_at")
@@ -38,7 +40,7 @@ export async function GET() {
     if (groups.error || events.error) return unavailable();
     return reply({
       me,
-      events: events.data,
+      events: events.data.filter(event=>auth.context.identityType==="google"||!event.group_id),
       groups: (groups.data as unknown as RecordRow[]).map((row) => {
         const g = row.document;
         if (g.members[0].id !== me) {
@@ -60,6 +62,11 @@ export async function POST(req: Request) {
     return reply({}, 403);
   const auth = await requireOrganizer();
   if (!auth.ok) return auth.response;
+  if (auth.context.identityType !== "google")
+    return reply(
+      { message: "Masuk dengan Google untuk menggunakan Shared Expenses." },
+      403,
+    );
   const me = auth.context.user.id;
   try {
     const body = await req.json();

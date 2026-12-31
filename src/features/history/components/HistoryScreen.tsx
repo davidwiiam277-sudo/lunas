@@ -36,6 +36,7 @@ type PublishedHistoryItem = {
 type HistoryItem = DraftHistoryItem | PublishedHistoryItem;
 
 interface HistoryScreenProps {
+  google:boolean;
   openGroup:(id:string)=>void;
   onHomeClick: () => void;
   onActivityClick: () => void;
@@ -123,6 +124,7 @@ async function readApiError(response: Response): Promise<string> {
 }
 
 export default function HistoryScreen({
+  google,
   openGroup,
   onHomeClick,
   onActivityClick,
@@ -479,7 +481,7 @@ export default function HistoryScreen({
           <button aria-pressed={!shared} onClick={()=>choose(false)}>Split Bill · Manual/OCR</button>
           <button aria-pressed={shared} onClick={()=>choose(true)}>Shared Expenses</button>
         </div>
-        {shared?<GroupHistory open={openGroup}/>:<>
+        {shared?(google?<GroupHistory open={openGroup}/>:<button className={styles.filterActive} onClick={()=>openGroup("")}>Masuk dengan Google untuk melihat grup</button>):<>
         <section className={styles.toolbar}>
           <div className={styles.filters}>
             {(

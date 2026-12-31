@@ -1,6 +1,6 @@
-
 "use client";
 
+import { useEffect, useState } from "react";
 import styles from "./AppNavigation.module.css";
 
 type NavigationItem = "home" | "history" | "activity" | "profile";
@@ -66,6 +66,40 @@ export default function AppNavigation({
   onActivityClick,
   onProfileClick,
 }: AppNavigationProps) {
+  const enabled = Boolean(onActivityClick);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let pending: AbortController | undefined;
+    const refresh = async () => {
+      if (document.hidden) return;
+      pending?.abort();
+      const controller = new AbortController();
+      pending = controller;
+      try {
+        const res = await fetch("/api/organizer/action-count", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (!controller.signal.aborted) setCount(data.count);
+        }
+      } catch {
+        /* Keep last successful count while offline. */
+      }
+    };
+    const start = setTimeout(refresh, 0);
+    const timer = setInterval(refresh, 30000);
+    const events = ["focus", "lunas:actions", "lunas:refresh"];
+    events.forEach((e) => window.addEventListener(e, refresh));
+    return () => {
+      clearTimeout(start);
+      clearInterval(timer);
+      pending?.abort();
+      events.forEach((e) => window.removeEventListener(e, refresh));
+    };
+  }, [enabled]);
   const handleNavigation = (id: NavigationItem) => {
     if (id === "home") onHomeClick();
     if (id === "history") onHistoryClick?.();
@@ -102,6 +136,14 @@ export default function AppNavigation({
             >
               <NavigationIcon name={item.icon} />
               <span>{item.label}</span>
+              {item.id === "activity" && count > 0 && (
+                <b
+                  className={styles.badge}
+                  aria-label={count + " perlu ditindaklanjuti"}
+                >
+                  {count > 99 ? "99+" : count}
+                </b>
+              )}
             </button>
           ))}
         </nav>
@@ -125,6 +167,14 @@ export default function AppNavigation({
           >
             <NavigationIcon name={item.icon} />
             <span>{item.label}</span>
+            {item.id === "activity" && count > 0 && (
+              <b
+                className={styles.badge}
+                aria-label={count + " perlu ditindaklanjuti"}
+              >
+                {count > 99 ? "99+" : count}
+              </b>
+            )}
           </button>
         ))}
       </nav>

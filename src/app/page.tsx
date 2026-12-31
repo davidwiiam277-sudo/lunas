@@ -181,9 +181,35 @@ export default function App() {
       }
   }, [organizerUserId,isGuestOrganizer]);
 
-  const [skipDraft] = useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("activity")==="1");
   const [groupId, setGroupId] = useState("");
-  const openGroup = (id:string) => {setGroupId(id);setScreen("groups");window.scrollTo(0,0)};
+  const [intent,setIntent] = useState(()=>{
+    if(typeof window==="undefined")return null;
+    const code=window.location.hash.match(/^#join=([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i)?.[1];
+    if(code)return code;
+    return sessionStorage.getItem("lunas:group-login");
+  });
+  useEffect(()=>{
+    const followInvitation=()=>{
+      const code=window.location.hash.match(/^#join=([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i)?.[1];
+      if(code){
+        setGroupId("");
+        setIntent(code);
+      }
+    };
+    window.addEventListener("hashchange",followInvitation);
+    return ()=>window.removeEventListener("hashchange",followInvitation);
+  },[]);
+  const [invite,setInvite]=useState("");
+  const [skipDraft] = useState(()=>!!intent || (typeof window!=="undefined" && new URLSearchParams(window.location.search).get("activity")==="1"));
+  const openGroup = (id:string) => {
+    setInvite("");
+    setGroupId(id);
+    if(!isGoogleAuthenticated){
+      sessionStorage.setItem("lunas:group-login","groups");
+      setScreen("auth");
+    }else setScreen("groups");
+    window.scrollTo(0,0)
+  };
   const [screen, setScreen] = useState<Screen>("home");
 
   const [billDraft, setBillDraft] =
@@ -251,6 +277,17 @@ export default function App() {
       }
 
       const url = new URL(window.location.href);
+      if(intent && !url.searchParams.has("billId") && !url.searchParams.has("activity")){
+        if(url.hash.startsWith("#join="))window.history.replaceState({},"",url.pathname+url.search);
+        if(isGoogleAuthenticated)sessionStorage.removeItem("lunas:group-login");
+        else sessionStorage.setItem("lunas:group-login",intent);
+        queueMicrotask(()=>{
+          setInvite(intent==="groups"?"":intent);
+          setIntent(null);
+          setScreen(isGoogleAuthenticated?"groups":"auth")
+        });
+        return;
+      }
       if (url.searchParams.get("activity")==="1") {
         url.searchParams.delete("activity");
         window.history.replaceState({}, "",url.href);
@@ -292,7 +329,7 @@ export default function App() {
           "",
           `${url.pathname}${url.search}${url.hash}`,
       );
-  }, [organizerAuthStatus, organizerUserId]);
+  }, [organizerAuthStatus, organizerUserId,intent,isGoogleAuthenticated]);
 
   const [isReturnHomeModalOpen, setIsReturnHomeModalOpen] =
     useState(false);
@@ -1547,7 +1584,7 @@ if (organizerAuthStatus === "error") {
         />
       )}
 
-      {screen==="groups"&&<Groups key={organizerUserId} initial={groupId} guest={isGuestOrganizer} onHomeClick={handleHomeClick} onHistoryClick={handleHistoryClick} onActivityClick={handleActivityClick} onProfileClick={handleProfileClick}/>}
+      {screen==="groups"&&isGoogleAuthenticated&&<Groups key={organizerUserId+":"+invite} initial={groupId} invite={invite} onHomeClick={handleHomeClick} onHistoryClick={handleHistoryClick} onActivityClick={handleActivityClick} onProfileClick={handleProfileClick}/>}
       {/* ACTIVITY */}
       {screen === "activity" && (
         <ActivityScreen key={organizerUserId} openGroup={openGroup}
@@ -1560,7 +1597,7 @@ if (organizerAuthStatus === "error") {
 
       {/* HISTORY */}
       {screen === "history" && (
-        <HistoryScreen key={organizerUserId} openGroup={openGroup}
+        <HistoryScreen google={isGoogleAuthenticated} key={organizerUserId} openGroup={openGroup}
           onHomeClick={handleHomeClick}
           onActivityClick={handleActivityClick}
           onOpenDraft={handleOpenDraft}
@@ -1616,7 +1653,7 @@ if (organizerAuthStatus === "error") {
       {/* AUTH */}
       {screen === "auth" && (
         <AuthScreen
-          onBack={handleHomeClick}
+          onBack={()=>{sessionStorage.removeItem("lunas:group-login");handleHomeClick()}}
           onGoogleLogin={handleGoogleLogin}
         />
       )}

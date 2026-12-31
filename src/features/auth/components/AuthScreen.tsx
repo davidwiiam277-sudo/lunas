@@ -46,11 +46,10 @@ export default function AuthScreen({
         <div className={styles.authPanel}>
           <span className={styles.eyebrow}>WELCOME TO LUNAS</span>
 
-          <h1>Sign in to continue</h1>
+          <h1>Masuk ke LUNAS</h1>
 
           <p className={styles.description}>
-            Masuk dengan akun Google untuk menggunakan fitur
-            Scan Receipt dan menyimpan identitas akunmu.
+            Masuk dengan Google untuk memakai Shared Expenses dan Scan Struk.
           </p>
 
           <button
@@ -59,7 +58,7 @@ export default function AuthScreen({
             onClick={onGoogleLogin}
           >
             <span className={styles.googleIcon}>G</span>
-            Continue with Google
+            Lanjut dengan Google
           </button>
 
           <p className={styles.privacyNote}>

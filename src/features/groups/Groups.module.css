@@ -162,3 +162,4 @@
     font-size: 13px;
   }
 }
+.panel a {color:var(--color-primary);font-weight:600;text-underline-offset:3px;padding:8px 0}
