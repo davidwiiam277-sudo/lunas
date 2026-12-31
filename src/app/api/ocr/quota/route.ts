@@ -17,8 +17,7 @@ export async function GET() {
         success: false,
         error: {
           code: "GOOGLE_ACCOUNT_REQUIRED",
-          message:
-            "Login diperlukan untuk menggunakan Scan Receipt.",
+          message: "Login diperlukan untuk menggunakan Scan Receipt.",
         },
       },
       {
@@ -30,8 +29,7 @@ export async function GET() {
     );
   }
 
-  const { data, error } =
-    await auth.context.supabase.rpc("get_ocr_quota");
+  const { data, error } = await auth.context.supabase.rpc("get_ocr_quota");
 
   if (error) {
     console.error("[OCR QUOTA] Failed to get quota:", error);
@@ -42,7 +40,9 @@ export async function GET() {
         error: {
           code: "OCR_QUOTA_UNAVAILABLE",
           message:
-            "Kuota OCR gagal dimuat. Silakan coba kembali.",
+            error.code === "42501"
+              ? "Kuota belum bisa diakses akun ini. Coba masuk lewat tombol Google."
+              : "Kuota sementara belum tersedia. Coba lagi sebentar.",
         },
       },
       {
@@ -75,8 +75,7 @@ export async function GET() {
         success: false,
         error: {
           code: "OCR_QUOTA_INVALID_RESPONSE",
-          message:
-            "Data kuota OCR tidak valid. Silakan coba kembali.",
+          message: "Data kuota OCR tidak valid. Silakan coba kembali.",
         },
       },
       {

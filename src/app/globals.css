@@ -310,3 +310,5 @@ body button.flow-back{display:inline-flex;align-items:center;border:1px solid va
 .lunas-support::backdrop{background:#092c276b;backdrop-filter:blur(5px)}
 .lunas-support h2{font-size:23px;letter-spacing:-.7px;margin:14px 0 8px}.lunas-support p{font-size:14px;line-height:1.6;color:#526a65;margin:0 0 20px}
 .lunas-support a{display:block;background:#08796b;color:white;text-decoration:none}.lunas-support button{border:none}
+
+.group-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.group-dates label input[type=date]{appearance:none;max-width:100%;min-width:0;min-height:46px;font-size:14px;padding:8px}.lunas-tabs.period-switch button{justify-self:stretch;width:100%;padding:8px 2px}.name-editor input{display:block;width:100%;border:1px solid #afcec5;border-radius:12px;padding:10px;font-size:16px}.name-editor button,.retry-ocr,.edit-profile{border:0;cursor:pointer;background:transparent;font-weight:650;color:#08796b;padding:8px 10px 8px 0}.retry-ocr{display:block;margin:auto}.name-editor button:first-of-type{margin:8px 8px 0 0;padding:10px;border-radius:12px;background:#08796b;color:white}

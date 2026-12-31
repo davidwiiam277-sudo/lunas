@@ -45,7 +45,7 @@ export async function getOrganizerAuth(): Promise<OrganizerAuthResult> {
     const metadata = user.user_metadata ?? {};
 
     const displayName =
-        (typeof metadata.full_name === "string" &&
+        (typeof metadata.lunas_name==="string" && metadata.lunas_name.trim().slice(0,32)) || (typeof metadata.full_name === "string" &&
             metadata.full_name.trim()) ||
         (typeof metadata.name === "string" && metadata.name.trim()) ||
         (identityType === "anonymous"

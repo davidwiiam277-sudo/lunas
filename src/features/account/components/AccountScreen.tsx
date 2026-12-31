@@ -1,9 +1,10 @@
 "use client";
+import { createClient } from "@/lib/supabase/client";
 import { Heading, Skeleton } from "@/components/layout/Surface";
 
 import { useEffect, useState } from "react";
 import AppNavigation from "@/components/layout/AppNavigation";
-import {postpone,saweria} from "@/features/reports/Support";
+import { postpone, saweria } from "@/features/reports/Support";
 import PwaInstallSetting from "@/components/pwa/PwaInstallSetting";
 import {
   enablePushNotifications,
@@ -101,6 +102,9 @@ export default function AccountScreen({
     }
   }
 
+  const [editName, edit] = useState(false),
+    [saving, save] = useState(false),
+    [error, fail] = useState("");
   const displayName = userName.trim() || "Pengguna LUNAS";
 
   const initials = displayName
@@ -126,7 +130,73 @@ export default function AccountScreen({
             <div className={styles.avatar}>{initials || "L"}</div>
 
             <div className={styles.profileIdentity}>
-              <h2>{displayName}</h2>
+              {editName ? (
+                <form
+                  className="name-editor"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const name = String(
+                      new FormData(e.currentTarget).get("name") || "",
+                    ).trim();
+                    if (!name || name.length > 32) {
+                      fail("Isi nama 1–32 karakter.");
+                      return;
+                    }
+                    save(true);
+                    fail("");
+                    try {
+                      const { error } = await createClient().auth.updateUser({
+                        data: { lunas_name: name },
+                      });
+                      if (error) throw error;
+                      edit(false);
+                    } catch {
+                      fail("Nama belum tersimpan. Coba lagi.");
+                    } finally {
+                      save(false);
+                    }
+                  }}
+                >
+                  <label>
+                    Nama profil
+                    <input
+                      name="name"
+                      autoFocus
+                      autoComplete="nickname"
+                      required
+                      maxLength={32}
+                      defaultValue={displayName.slice(0, 32)}
+                    />
+                  </label>
+                  {error && <p role="alert">{error}</p>}
+                  <button disabled={saving}>
+                    {saving ? "Menyimpan…" : "Simpan"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => edit(false)}
+                  >
+                    Batal
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <h2>{displayName}</h2>
+                  {isGoogleAuthenticated && (
+                    <button
+                      type="button"
+                      className="edit-profile"
+                      onClick={() => {
+                        fail("");
+                        edit(true);
+                      }}
+                    >
+                      Ubah nama
+                    </button>
+                  )}
+                </>
+              )}
               <p>
                 {isGoogleAuthenticated
                   ? userEmail
@@ -207,7 +277,25 @@ export default function AccountScreen({
                   </button>
                 </dialog>
               )}
-              <PwaInstallSetting /><a className={styles.settingItem} style={{textDecoration:"none",color:"inherit"}} href={saweria} onClick={()=>postpone(60)} target="_blank" rel="noopener noreferrer"><span className={styles.settingIcon} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21 3 12C-2 5 6-1 12 6 18-1 26 5 21 12Z"/></svg></span><span className={styles.settingText}><strong>Dukung LUNAS</strong><small>Donasi sukarela lewat Saweria</small></span></a>
+              <PwaInstallSetting />
+              <a
+                className={styles.settingItem}
+                style={{ textDecoration: "none", color: "inherit" }}
+                href={saweria}
+                onClick={() => postpone(60)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span className={styles.settingIcon} aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 21 3 12C-2 5 6-1 12 6 18-1 26 5 21 12Z" />
+                  </svg>
+                </span>
+                <span className={styles.settingText}>
+                  <strong>Dukung LUNAS</strong>
+                  <small>Donasi sukarela lewat Saweria</small>
+                </span>
+              </a>
               <button
                 type="button"
                 className={styles.settingItem}

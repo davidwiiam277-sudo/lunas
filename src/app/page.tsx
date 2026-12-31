@@ -240,7 +240,7 @@ export default function App() {
   const [isOcrQuotaLoading, setIsOcrQuotaLoading] =
     useState(false);
 
-  const [isOcrQuotaError, setIsOcrQuotaError] = useState(false);
+  const [quotaMessage,setQuotaMessage]=useState("");const [isOcrQuotaError, setIsOcrQuotaError] = useState(false);
 
   const [selectedReceiptFile, setSelectedReceiptFile] =
     useState<File | null>(null);
@@ -561,11 +561,11 @@ export default function App() {
     } catch (error) {
       console.error("[LUNAS] Failed to fetch OCR quota:", error);
       setOcrQuota(null);
-      setIsOcrQuotaError(true);
+      setQuotaMessage(error instanceof Error && error.message.startsWith("Kuota")?error.message:"Pemeriksaan kuota belum berhasil. Cek koneksi atau coba lagi.");setIsOcrQuotaError(true);
     } finally {
       setIsOcrQuotaLoading(false);
     }
-  }, [isGoogleAuthenticated]);
+  }, [isGoogleAuthenticated,organizerUserId]);
 
   useEffect(() => {
     if (!isScanSourceOpen) return;
@@ -1572,11 +1572,11 @@ if (organizerAuthStatus === "error") {
           onProfileClick={handleProfileClick}
           ocrQuota={ocrQuota}
           isOcrQuotaLoading={isOcrQuotaLoading}
-          isOcrQuotaError={isOcrQuotaError}
+          isOcrQuotaError={isOcrQuotaError} onRetryQuota={fetchOcrQuota} quotaMessage={quotaMessage}
         />
       )}
 
-      {screen==="groups"&&isGoogleAuthenticated&&<Groups key={organizerUserId+":"+invite} initial={groupId} invite={invite} onHomeClick={handleHomeClick} onHistoryClick={handleHistoryClick} onActivityClick={handleActivityClick} onProfileClick={handleProfileClick}/>}
+      {screen==="groups"&&isGoogleAuthenticated&&<Groups accountName={googleUserName} key={organizerUserId+":"+invite} initial={groupId} invite={invite} onHomeClick={handleHomeClick} onHistoryClick={handleHistoryClick} onActivityClick={handleActivityClick} onProfileClick={handleProfileClick}/>}
       {/* ACTIVITY */}
       {screen === "activity" && (
         <ActivityScreen notifications={fromBell} key={organizerUserId} openGroup={openGroup}

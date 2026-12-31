@@ -8,7 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import { seen, mark } from "@/features/activity/read";
-import {askSupport} from "@/features/reports/Support";import Export from "@/features/reports/Export";import {groupReport} from "@/features/reports/report";
+import { askSupport } from "@/features/reports/Support";
+import Export from "@/features/reports/Export";
+import { groupReport } from "@/features/reports/report";
 import Expense from "./Expense";
 import Invite from "./Invite";
 import AppNavigation from "@/components/layout/AppNavigation";
@@ -214,11 +216,14 @@ type Nav = {
 };
 export default function Groups({
   initial,
+  accountName,
   invite,
   ...nav
-}: Nav & { initial: string; invite: string }) {
+}: Nav & { accountName: string; initial: string; invite: string }) {
   const { data, status, load } = useGroups();
-  const [period, periodSet] = useState("once");
+  const [period, periodSet] = useState("trip");
+  const [start, setStart] = useState(today);
+  const [end, setEnd] = useState(today);
 
   const [id, open] = useState(initial);
   const [mode, show] = useState(invite ? "join" : "");
@@ -243,7 +248,7 @@ export default function Groups({
       window.dispatchEvent(new Event("lunas:actions"));
       await load();
       select(result.id || "");
-      if(result.settled)askSupport();
+      if (result.settled) askSupport();
       info(result.message);
     } catch (e) {
       info(e instanceof Error ? e.message : "Gagal menyimpan.");
@@ -278,7 +283,6 @@ export default function Groups({
     );
   return (
     <div className={layout.historyLayout}>
-
       <AppNavigation activeItem="home" {...nav} />
       <main className={layout.historyMain + " lunas-surface"}>
         <section className={layout.pageHeading}>
@@ -338,11 +342,6 @@ export default function Groups({
                         void act({
                           ...Object.fromEntries(new FormData(e.currentTarget)),
                           action: mode,
-                          ...(mode === "create" && period === "once"
-                            ? {
-                                end: new FormData(e.currentTarget).get("start"),
-                              }
-                            : {}),
                         });
                       }}
                     >
@@ -358,6 +357,15 @@ export default function Groups({
                             />
                           </label>
                           <label>
+                            Nama kamu di grup
+                            <input
+                              name="alias"
+                              required
+                              maxLength={32}
+                              defaultValue={accountName.slice(0, 32)}
+                            />
+                          </label>
+                          <label>
                             Nama anggota lain
                             <textarea
                               required
@@ -366,45 +374,55 @@ export default function Groups({
                               maxLength={1700}
                             />
                           </label>
-                          <label>
-                            Periode grup
-                            <select
-                              value={period}
-                              onChange={(e) => periodSet(e.target.value)}
-                            >
-                              <option value="once">Sekali acara</option>
-                              <option value="trip">Rentang tanggal</option>
-                              <option value="open">Tanpa batas</option>
-                            </select>
-                          </label>
-                          {period !== "open" && (
-                            <>
+                          <strong>Periode grup</strong>
+                          <div className="lunas-tabs period-switch">
+                            {["Rentang tanggal", "Tanpa batas"].map(
+                              (label, i) => (
+                                <button
+                                  key={label}
+                                  type="button"
+                                  aria-pressed={
+                                    period === (i ? "open" : "trip")
+                                  }
+                                  onClick={() => periodSet(i ? "open" : "trip")}
+                                >
+                                  {label}
+                                </button>
+                              ),
+                            )}
+                          </div>
+                          {period === "trip" && (
+                            <div className="group-dates">
                               <label>
-                                {period === "once" ? "Tanggal" : "Mulai"}
+                                Mulai
                                 <input
                                   required
                                   type="date"
                                   name="start"
-                                  defaultValue={today()}
+                                  value={start}
+                                  onChange={(e) => {
+                                    const date = e.target.value;
+                                    setStart(date);
+                                    if (end < date) setEnd(date);
+                                  }}
                                 />
                               </label>
-                              {period === "trip" && (
-                                <label>
-                                  Selesai
-                                  <input type="date" name="end" required />
-                                </label>
-                              )}
-                            </>
+                              <label>
+                                Berakhir
+                                <input
+                                  required
+                                  type="date"
+                                  name="end"
+                                  min={start}
+                                  value={end}
+                                  onChange={(e) => setEnd(e.target.value)}
+                                />
+                              </label>
+                            </div>
                           )}
                         </>
                       ) : (
                         <Claim invite={invite} />
-                      )}
-                      {mode === "create" && (
-                        <label>
-                          Nama kamu di grup
-                          <input name="alias" required maxLength={32} />
-                        </label>
                       )}
                       <div className={s.actions}>
                         <button className={s.primary}>
@@ -427,7 +445,8 @@ export default function Groups({
                   Total pengeluaran<strong>{currency(balance(g).total)}</strong>
                   {g.people.length} anggota · {g.expenses.length} transaksi
                 </section>
-                <Export report={()=>groupReport(g)}/>{owner && g.stage === "active" && (
+                <Export report={() => groupReport(g)} />
+                {owner && g.stage === "active" && (
                   <Section title="Undang anggota">
                     <Invite code={g.invite} name={g.name} />
                     {g.requests.map((r) => (

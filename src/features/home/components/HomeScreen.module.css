@@ -1047,3 +1047,5 @@
 
 
 @media(max-width:600px){.scanSourceOverlay{align-items:center;justify-content:center;padding:16px}.scanSourceModal{max-width:430px;box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;border-radius:24px;padding:26px 20px;animation:none}.scanSourceHandle{display:none}}.scanSourceModal{box-sizing:border-box;max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
+
+.scanSourceModal{text-align:center}.scanSourceModal .scanSourceIcon,.scanSourceModal>p{margin-inline:auto}.scanSourceModal .modalEyebrow{display:block;text-align:center}.scanSourceModal .scanSourceOption{text-align:left}

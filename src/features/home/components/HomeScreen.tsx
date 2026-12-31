@@ -30,6 +30,8 @@ interface HomeScreenProps {
   } | null;
   isOcrQuotaLoading: boolean;
   isOcrQuotaError: boolean;
+  onRetryQuota: () => void;
+  quotaMessage: string;
 }
 
 export default function HomeScreen({
@@ -48,6 +50,8 @@ export default function HomeScreen({
   ocrQuota,
   isOcrQuotaLoading,
   isOcrQuotaError,
+  onRetryQuota,
+  quotaMessage,
 }: HomeScreenProps) {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
 
@@ -284,8 +288,14 @@ export default function HomeScreen({
                   <h2 id="scan-source-title">Pilih sumber struk</h2>
                   {isOcrQuotaError && (
                     <p className={styles.scanQuotaWarning}>
-                      Gagal memuat kuota OCR. Tutup modal ini dan coba buka
-                      kembali.
+                      {quotaMessage}
+                      <button
+                        className="retry-ocr"
+                        type="button"
+                        onClick={onRetryQuota}
+                      >
+                        Coba lagi
+                      </button>
                     </p>
                   )}
 
