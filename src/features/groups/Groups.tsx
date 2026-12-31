@@ -2,7 +2,7 @@
 import {Names} from "@/components/People"
 import { Skeleton } from "@/components/layout/Surface";
 import {
-  useState,
+  Fragment, useState,
   useEffect,
   useCallback,
   useRef,
@@ -151,6 +151,10 @@ export function Timeline({
 }) {
   const { data, status } = source;
   const [limit, more] = useState(6);
+  const [readAtOpen] = useState(()=>new Map<string,number[]>());
+  const old = data ? readAtOpen.get(data.me) ?? seen(data.me) : [];
+  useEffect(()=>{if(data && !readAtOpen.has(data.me))readAtOpen.set(data.me,seen(data.me))},[data,readAtOpen]);
+  const events = data?.events.slice().sort((a,b)=>Number(old.includes(a.id))-Number(old.includes(b.id))) ?? [];
   useEffect(() => {
     if (!data) return;
     const observer = new IntersectionObserver(
@@ -171,13 +175,14 @@ export function Timeline({
     <section className={s.panel}>
       {status}
       {data && !data.events.length && <p>Belum ada notifikasi baru.</p>}
-      {data?.events.slice(0, limit).map((e) => {
+      {data && events.slice(0, limit).map((e,index) => {
         const group = data.groups.find((r) => r.id === e.group_id);
         return (
+          <Fragment key={e.id}>
+          {old.includes(e.id) && (!index || !old.includes(events[index-1].id)) && <h3 className="older-label">Lainnya</h3>}
           <button
-            key={e.id}
             data-notice={e.id}
-            className={s.row + (seen(data.me).includes(e.id) ? "" : " unseen")}
+            className={s.row + (old.includes(e.id) ? "" : " unseen")}
             disabled={!group && !e.bill_id}
             onClick={() =>
               group ? open(group.id) : e.bill_id && bill(e.bill_id)
@@ -192,7 +197,7 @@ export function Timeline({
               </small>
             </span>
             {(group || e.bill_id) && <b>›</b>}
-          </button>
+          </button></Fragment>
         );
       })}
       {data && limit < data.events.length && (
@@ -249,7 +254,7 @@ export default function Groups({
       window.dispatchEvent(new Event("lunas:actions"));
       await load();
       select(result.id || "");
-      if(body.action==="create"){setFriends([]);type("")}if (result.settled) askSupport();
+      if(["create","addMember"].includes(String(body.action))){setFriends([]);type("")}if (result.settled) askSupport();
       info(result.message);
     } catch (e) {
       info(e instanceof Error ? e.message : "Gagal menyimpan.");
@@ -261,7 +266,7 @@ export default function Groups({
   if (mode === "expense" && g && row)
     return (
       <div className={layout.historyLayout}>
-        <AppNavigation activeItem="home" {...nav} />
+        <AppNavigation activeItem="groups" {...nav} />
         <main className={layout.historyMain + " lunas-surface"}>
           <button
             className="profile-back"
@@ -284,7 +289,7 @@ export default function Groups({
     );
   return (
     <div className={layout.historyLayout}>
-      <AppNavigation activeItem="home" {...nav} />
+      <AppNavigation activeItem="groups" {...nav} />
       <main className={layout.historyMain + " lunas-surface"}>
         <section className={layout.pageHeading}>
           <div>
@@ -306,13 +311,12 @@ export default function Groups({
             <h1 style={{ overflowWrap: "anywhere" }}>
               {g?.name || "Shared Expenses"}
             </h1>
-            <p>
-              {g
-                ? stages[g.stage] +
+            {g && <p>
+              {stages[g.stage] +
                   " · " +
                   (g.end ? g.start + " – " + g.end : "Tanpa batas waktu")
-                : "Catat pengeluaran bersama dan cek siapa yang perlu transfer."}
-            </p>
+               }
+            </p>}
           </div>
         </section>
         {status}
@@ -325,8 +329,8 @@ export default function Groups({
           <fieldset className={s.wrap} disabled={busy}>
             {!g ? (
               <>
-                <Section title="Grup saya">
-                  <div className={s.actions}>
+                <Section title={mode==="create"?"Buat grup":mode==="join"?"Gabung grup":"Grup saya"}>
+                  {!mode && <div className={s.actions}>
                     <button
                       className={s.primary}
                       onClick={() => show("create")}
@@ -334,7 +338,7 @@ export default function Groups({
                       + Buat grup
                     </button>
                     <button onClick={() => show("join")}>Gabung grup</button>
-                  </div>
+                  </div>}
                   {mode && (
                     <form
                       key={mode}
@@ -422,13 +426,13 @@ export default function Groups({
                             ? "Simpan grup"
                             : "Kirim permintaan"}
                         </button>
-                        <button type="button" onClick={() => show("")}>
+                        <button type="button" onClick={() => {show("");setFriends([]);type("")}}>
                           Batal
                         </button>
                       </div>
                     </form>
                   )}
-                  <List data={data} open={select} />
+                  {!mode && <List data={data} open={select} />}
                 </Section>
               </>
             ) : (
@@ -463,6 +467,12 @@ export default function Groups({
                   </Section>
                 )}
                 <Section title="Saldo anggota">
+                  {owner && g.stage==="active" && <details className="lb-fold"><summary>Tambah peserta</summary>
+                    <form onSubmit={e=>{e.preventDefault();void act({action:"addMember",names:[...friends,pending].join(",")})}}>
+                      <Names values={friends} set={setFriends} pending={pending} type={type}/>
+                      <button className={s.primary}>Simpan peserta</button>
+                    </form>
+                  </details>}
                   {balance(g).rows.map(({ name, net }, i) => (
                     <div className={s.row} key={i}>
                       <span>
@@ -624,7 +634,7 @@ export function GroupPayments({
     return g.due
       .filter((t) => t.from === i || t.to === i)
       .map((t, k) => (
-        <button key={id + k} className={s.row} onClick={() => open(id)}>
+        <button key={id + k} className={s.row+" payment-surface"} onClick={() => open(id)}>
           <span>
             <strong>{g.name}</strong>
             {g.people[t.from]} → {g.people[t.to]}

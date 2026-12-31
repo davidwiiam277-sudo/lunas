@@ -104,10 +104,10 @@ export function Names({
         <input
           aria-label="Peserta lain"
           autoComplete="off"
-          placeholder="Nara, Raka"
+          placeholder={values.length ? "" : "Nara, Raka"}
           value={pending}
           onChange={(e) => enter(e.target.value)}
-          onBlur={() => enter(pending, true)}
+          onBlur={() => {if(pending.trim()) enter(pending, true)}}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();

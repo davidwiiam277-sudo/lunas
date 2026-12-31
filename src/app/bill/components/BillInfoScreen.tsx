@@ -50,13 +50,8 @@ export default function BillInfoScreen({initialPeople,accountName,
   const [billTitle, setBillTitle] = useState(
     initialData?.billTitle ?? ""
   );
-  const [merchant, setMerchant] = useState(
-    initialData?.merchant ?? ""
-  );
-  const [notes, setNotes] = useState(
-    initialData?.notes ?? ""
-  );
 
+  const merchant = "", notes = "";
   const notifyChange = (data: BillInfoData) => {
     onChange(data);
   };
@@ -71,20 +66,10 @@ export default function BillInfoScreen({initialPeople,accountName,
     notifyChange({ date, billTitle: value, merchant, notes });
   };
 
-  const handleMerchantChange = (value: string) => {
-    setMerchant(value);
-    notifyChange({ date, billTitle, merchant: value, notes });
-  };
-
-  const handleNotesChange = (value: string) => {
-    setNotes(value);
-    notifyChange({ date, billTitle, merchant, notes: value });
-  };
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!date||!team.valid()) return;
+    if (!billTitle.trim() || !date||!team.valid()) return;
 
     onContinue({
       date,
@@ -171,38 +156,17 @@ export default function BillInfoScreen({initialPeople,accountName,
             <div className={styles.fieldsGrid}>
               <div className={`${styles.field} ${styles.titleField}`}>
                 <label htmlFor="bill-title">
-                  Judul Tagihan
-                  <span className={styles.optional}>Opsional</span>
+                  Nama tagihan
                 </label>
 
                 <input
-                  id="bill-title"
+                  id="bill-title" required pattern=".*\S.*" maxLength={60}
                   type="text"
                   value={billTitle}
                   onChange={(event) =>
                     handleTitleChange(event.target.value)
                   }
                   placeholder="Contoh: Makan bersama"
-                  autoComplete="off"
-                />
-
-
-              </div>
-
-              <div className={`${styles.field} ${styles.merchantField}`}>
-                <label htmlFor="bill-merchant">
-                  Merchant
-                  <span className={styles.optional}>Opsional</span>
-                </label>
-
-                <input
-                  id="bill-merchant"
-                  type="text"
-                  value={merchant}
-                  onChange={(event) =>
-                    handleMerchantChange(event.target.value)
-                  }
-                  placeholder="Nama restoran atau toko"
                   autoComplete="off"
                 />
 
@@ -230,24 +194,6 @@ export default function BillInfoScreen({initialPeople,accountName,
 
               </div>
 
-              <div className={`${styles.field} ${styles.notesField}`}>
-                <label htmlFor="bill-notes">
-                  Catatan
-                  <span className={styles.optional}>Opsional</span>
-                </label>
-
-                <textarea
-                  id="bill-notes"
-                  value={notes}
-                  onChange={(event) =>
-                    handleNotesChange(event.target.value)
-                  }
-                  placeholder="Tambahkan informasi lain jika diperlukan..."
-                  rows={3}
-                />
-
-
-              </div>
             </div>
           <Team team={team}/></form>
 

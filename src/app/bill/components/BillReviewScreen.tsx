@@ -580,16 +580,6 @@ const handleContinue = () => {
               <div className={styles.infoGrid}>
                 <div className={styles.infoGroup}>
                   <span className={styles.fieldLabel}>
-                    Merchant
-                  </span>
-
-                  <strong className={styles.fieldValue}>
-                    {billInfo.merchant || "—"}
-                  </strong>
-                </div>
-
-                <div className={styles.infoGroup}>
-                  <span className={styles.fieldLabel}>
                     Tanggal
                   </span>
 
@@ -599,15 +589,6 @@ const handleContinue = () => {
                 </div>
               </div>
 
-              {billInfo.notes.trim() && (
-                <div className={styles.notesGroup}>
-                  <span className={styles.fieldLabel}>
-                    Catatan
-                  </span>
-
-                  <p>{billInfo.notes}</p>
-                </div>
-              )}
             </section>
 
             {/* PESERTA */}

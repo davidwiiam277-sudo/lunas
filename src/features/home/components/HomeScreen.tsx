@@ -116,11 +116,11 @@ export default function HomeScreen({
 
         <section className={styles.hero}>
           <div className={styles.heroContent}>
-            <span className="welcome-label">WELCOME TO LUNAS</span>
+            <span className="welcome-label">SELAMAT DATANG DI LUNAS</span>
             <h1>
-              Split bills,
+              Bagi tagihan,
               <br />
-              <span>without the hassle</span>
+              <span>tanpa ribet</span>
             </h1>
             <p>
               Buat tagihan, bagi pengeluaran, dan pantau pembayaran bersama

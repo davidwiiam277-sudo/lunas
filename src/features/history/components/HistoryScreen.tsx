@@ -48,6 +48,7 @@ interface OrganizerHistoryApiBill {
   id: string;
   name: string;
   status: string;
+  bill_date?: string | null;
   created_at: string;
   updated_at?: string;
   total: number;
@@ -148,7 +149,7 @@ export default function HistoryScreen({
       const draftItems: DraftHistoryItem[] = drafts.map((draft) => ({
         id: `draft:${draft.draftId}`,
         type: "Draft",
-        date: draft.updatedAt || draft.createdAt,
+        date: draft.billInfo?.date || draft.updatedAt || draft.createdAt,
         draft,
       }));
 
@@ -181,7 +182,7 @@ export default function HistoryScreen({
           return {
             id: `bill:${bill.id}`,
             type: status,
-            date: bill.created_at,
+            date: bill.bill_date || bill.created_at,
             billId: bill.id,
             total: bill.total,
             paid: bill.paid,

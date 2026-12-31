@@ -214,6 +214,11 @@ export default function App() {
     }else setScreen("groups");
     window.scrollTo(0,0)
   };
+  useEffect(()=>{
+    const go=()=>openGroup("");
+    window.addEventListener("lunas:groups",go);
+    return ()=>window.removeEventListener("lunas:groups",go);
+  },[openGroup]);
   const [screen, setScreen] = useState<Screen>("home");
 
   const [billDraft, setBillDraft] =
@@ -932,8 +937,8 @@ allocations:selections[index].map((participantId,i)=>{const n=selections[index].
     const info: BillInfoData = {
       date: receipt.date,
       billTitle:title.trim()||receipt.merchant.trim(),
-      merchant: receipt.merchant.trim(),
-      notes: (billDraft.billInfo.notes ?? "").trim(),
+      merchant: "",
+      notes: "",
     };
 
     const saved = updateDraftBill(billDraft.draftId, {

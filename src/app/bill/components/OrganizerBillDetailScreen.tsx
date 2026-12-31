@@ -198,7 +198,7 @@ export default function OrganizerBillDetailScreen({
 
       setData(result.data as BillDetailResponse);
     } catch (err) {
-      setData(null);
+
       setError(
         err instanceof Error
           ? err.message
@@ -369,7 +369,7 @@ export default function OrganizerBillDetailScreen({
     }
   };
 
-  // Mark as Done:
+  // Tandai selesai:
   // participantId null berarti seluruh peserta ditandai Paid.
   // Database otomatis mengubah tagihan menjadi Completed
   // jika seluruh pembayaran sudah Paid.
@@ -386,7 +386,7 @@ export default function OrganizerBillDetailScreen({
     const confirmed = window.confirm(
       "Selesaikan tagihan ini?\n\n" +
       "Seluruh peserta akan ditandai sebagai sudah membayar. " +
-      "Status tagihan akan berubah menjadi Completed dan link tagihan dinonaktifkan."
+      "Peserta masih bisa melihat rincian, tetapi tidak bisa mengirim bukti lagi."
     );
 
     if (!confirmed) return;
@@ -455,16 +455,16 @@ export default function OrganizerBillDetailScreen({
 
     if (participant.payment?.status !== "Paid") {
       setError(
-        "Koreksi hanya dapat dilakukan pada peserta yang berstatus Paid."
+        "Koreksi hanya dapat dilakukan pada peserta yang berstatus lunas."
       );
       return;
     }
 
     const confirmed = window.confirm(
       `Koreksi pembayaran ${participant.name}?\n\n` +
-      "Status pembayaran peserta ini akan dikembalikan menjadi Unpaid. " +
+      "Status pembayaran peserta ini akan dikembalikan menjadi belum dibayar. " +
       "Peserta lain tidak akan terpengaruh.\n\n" +
-      "Jika tagihan sudah Completed, tagihan akan kembali menjadi Active."
+      "Jika tagihan sudah selesai, tagihan akan aktif kembali."
     );
 
     if (!confirmed) return;
@@ -560,7 +560,7 @@ export default function OrganizerBillDetailScreen({
     }
   };
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <main className={styles.page+" lb-page"}>
         <Skeleton home/>      </main>
@@ -604,14 +604,14 @@ export default function OrganizerBillDetailScreen({
 
           <header className={styles.header+" lb-header"}>
             <div>
-              <p className={styles.eyebrow}>DETAIL TAGIHAN</p>
+              <p className={styles.eyebrow}>Detail tagihan</p>
 
               <div className={styles.titleRow}>
                 <h1>{bill.name}</h1>
               </div>
 
               <p className={styles.merchant}>
-                {bill.merchant || "-"}
+                {formatDate(bill.date)}
               </p>
             </div>
 
@@ -622,7 +622,7 @@ export default function OrganizerBillDetailScreen({
                   : styles.activeBadge
               }`}
             >
-              {bill.status}
+              {isCompleted ? "Selesai" : "Aktif"}
             </span>
           </header>
 
@@ -632,131 +632,14 @@ export default function OrganizerBillDetailScreen({
             </div>
           )}
 
-          <Export report={()=>billReport(data)}/><section className={styles.summaryGrid+" lb-summaryGrid"}>
-            <div className={styles.summaryCard+" lb-summaryCard"}>
-              <span>Tanggal Tagihan</span>
-              <strong>{formatDate(bill.date)}</strong>
-            </div>
-
-            <div className={styles.summaryCard+" lb-summaryCard"}>
-              <span>Total Tagihan</span>
-              <strong>{formatCurrency(grandTotal)}</strong>
-            </div>
-
-            <div className={styles.summaryCard+" lb-summaryCard"}>
-              <span>Status Pembayaran</span>
-              <strong>
-                {completedCount} dari {participants.length} peserta
-              </strong>
-            </div>
-          </section>
-
-          {/* Share link selalu tersedia untuk Organizer, termasuk Completed. */}
-          <details className="lb-fold"><summary>Link Tagihan</summary>
-            <div className={styles.sectionHeading+" lb-sectionHeading"}>
-              <div>
-                <h2>Link Tagihan</h2>
-                <p>
-                  {isCompleted
-                    ? "Tagihan sudah selesai. Peserta tetap dapat membuka link untuk melihat detail tagihan dan status pembayaran, tetapi tidak dapat mengirim konfirmasi atau bukti pembayaran."
-                    : "Bagikan link ini agar peserta dapat melihat tagihan dan mengonfirmasi pembayaran."}
-                </p>
-              </div>
-            </div>
-
-            <div className={styles.shareLinkCard+" lb-shareLinkCard"}>
-              {shareLink ? (
-                <p className={styles.shareLinkValue+" lb-shareLinkValue"}>
-                  {shareLink}
-                </p>
-              ) : (
-                <p className={styles.emptyText}>
-                  Link tagihan belum tersedia.
-                </p>
-              )}
-
-              <div className={styles.shareLinkActions}>
-                <button
-                  type="button"
-                  className={styles.copyShareButton}
-                  disabled={!shareLink || busy}
-                  onClick={handleCopyShareLink}
-                >
-                  {copiedLink ? "Tersalin" : "Salin Link"}
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.whatsappShareButton}
-                  disabled={!shareLink || busy}
-                  onClick={handleShareWhatsApp}
-                >
-                  Bagikan via WhatsApp
-                </button>
-              </div>
-            </div>
-          </details>
-
-          <details className="lb-fold"><summary>Tujuan Pembayaran</summary>
-            <div className={styles.sectionHeading+" lb-sectionHeading"}>
-              <div>
-                <h2>Tujuan Pembayaran</h2>
-                <p>
-                  Informasi rekening yang digunakan untuk pembayaran tagihan ini
-                </p>
-              </div>
-            </div>
-
-            <div className={styles.paymentDestinationCard+" lb-paymentDestinationCard"}>
-              {!data.paymentDestination ? (
-                <p className={styles.emptyText}>
-                  Organizer belum menentukan tujuan pembayaran.
-                </p>
-              ) : (
-                <>
-                  <div className={styles.paymentDestinationHeader}>
-                    <span className={styles.destinationType}>
-                      {data.paymentDestination.type}
-                    </span>
-                    <strong>
-                      {data.paymentDestination.provider}
-                    </strong>
-                  </div>
-
-                  {data.paymentDestination.accountNumber ? (
-                    <div className={styles.paymentDestinationGrid}>
-                      <div className={styles.paymentDestinationRow}>
-                        <span>Nomor Rekening / Akun</span>
-                        <strong>
-                          {data.paymentDestination.accountNumber}
-                        </strong>
-                      </div>
-
-                      <div className={styles.paymentDestinationRow}>
-                        <span>Nama Pemilik</span>
-                        <strong>
-                          {data.paymentDestination.accountHolderName}
-                        </strong>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className={styles.legacyDestination}>
-                      <span>Detail Tujuan Pembayaran</span>
-                      <p>{data.paymentDestination.details}</p>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </details>
-
           <section className={styles.section+" lb-section"}>
             <div className={styles.sectionHeading+" lb-sectionHeading"}>
               <div>
-                <h2>Pembayaran peserta</h2>
+                <h2>Status pembayaran</h2>
                 <p>
-                  {completedCount} dari {participants.length} peserta sudah membayar
+                  Total {formatCurrency(grandTotal)} · {completedCount} dari {participants.length} peserta sudah membayar
                 </p>
+                <progress aria-label="Peserta lunas" max={participants.length || 1} value={completedCount}/>
               </div>
             </div>
 
@@ -872,7 +755,7 @@ export default function OrganizerBillDetailScreen({
                             handleSetAsPaid(participant.id)
                           }
                         >
-                          Set as Paid
+                          Tandai lunas
                         </button>
                       </div>
                     )}
@@ -901,6 +784,105 @@ export default function OrganizerBillDetailScreen({
             </div>
           </section>
 
+          <Export report={()=>billReport(data)}/>
+          <details className="lb-fold"><summary>Tautan tagihan</summary>
+            <div className={styles.sectionHeading+" lb-sectionHeading"}>
+              <div>
+                <h2>Link Tagihan</h2>
+                <p>
+                  {isCompleted
+                    ? "Tagihan sudah selesai. Peserta tetap dapat membuka link untuk melihat detail tagihan dan status pembayaran, tetapi tidak dapat mengirim konfirmasi atau bukti pembayaran."
+                    : "Bagikan link ini agar peserta dapat melihat tagihan dan mengonfirmasi pembayaran."}
+                </p>
+              </div>
+            </div>
+
+            <div className={styles.shareLinkCard+" lb-shareLinkCard"}>
+              {shareLink ? (
+                <p className={styles.shareLinkValue+" lb-shareLinkValue"}>
+                  {shareLink}
+                </p>
+              ) : (
+                <p className={styles.emptyText}>
+                  Link tagihan belum tersedia.
+                </p>
+              )}
+
+              <div className={styles.shareLinkActions}>
+                <button
+                  type="button"
+                  className={styles.copyShareButton}
+                  disabled={!shareLink || busy}
+                  onClick={handleCopyShareLink}
+                >
+                  {copiedLink ? "Tersalin" : "Salin Link"}
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.whatsappShareButton}
+                  disabled={!shareLink || busy}
+                  onClick={handleShareWhatsApp}
+                >
+                  Bagikan via WhatsApp
+                </button>
+              </div>
+            </div>
+          </details>
+
+          <details className="lb-fold"><summary>Tujuan Pembayaran</summary>
+            <div className={styles.sectionHeading+" lb-sectionHeading"}>
+              <div>
+                <h2>Tujuan Pembayaran</h2>
+                <p>
+                  Informasi rekening yang digunakan untuk pembayaran tagihan ini
+                </p>
+              </div>
+            </div>
+
+            <div className={styles.paymentDestinationCard+" lb-paymentDestinationCard"}>
+              {!data.paymentDestination ? (
+                <p className={styles.emptyText}>
+                  Organizer belum menentukan tujuan pembayaran.
+                </p>
+              ) : (
+                <>
+                  <div className={styles.paymentDestinationHeader}>
+                    <span className={styles.destinationType}>
+                      {data.paymentDestination.type}
+                    </span>
+                    <strong>
+                      {data.paymentDestination.provider}
+                    </strong>
+                  </div>
+
+                  {data.paymentDestination.accountNumber ? (
+                    <div className={styles.paymentDestinationGrid}>
+                      <div className={styles.paymentDestinationRow}>
+                        <span>Nomor Rekening / Akun</span>
+                        <strong>
+                          {data.paymentDestination.accountNumber}
+                        </strong>
+                      </div>
+
+                      <div className={styles.paymentDestinationRow}>
+                        <span>Nama Pemilik</span>
+                        <strong>
+                          {data.paymentDestination.accountHolderName}
+                        </strong>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={styles.legacyDestination}>
+                      <span>Detail Tujuan Pembayaran</span>
+                      <p>{data.paymentDestination.details}</p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </details>
+
           <details className="lb-fold"><summary>Rincian Tagihan</summary>
             <div className={styles.sectionHeading+" lb-sectionHeading"}>
               <div>
@@ -912,18 +894,6 @@ export default function OrganizerBillDetailScreen({
             </div>
 
             <div className={styles.detailCard+" lb-detailCard"}>
-              <div className={styles.detailRow}>
-                <span>Nama Tempat / Merchant</span>
-                <strong>{bill.merchant || "-"}</strong>
-              </div>
-
-              {bill.notes && (
-                <div className={styles.notes}>
-                  <span>Catatan</span>
-                  <p>{bill.notes}</p>
-                </div>
-              )}
-
               <div className={styles.itemList}>
                 <h3>Daftar Item</h3>
 
@@ -1002,7 +972,7 @@ export default function OrganizerBillDetailScreen({
                 disabled={busy}
                 onClick={handleMarkAsDone}
               >
-                {busy ? "Memproses..." : "Mark as Done"}
+                {busy ? "Memproses..." : "Tandai selesai"}
               </button>
             )}
 

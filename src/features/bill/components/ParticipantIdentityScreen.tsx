@@ -30,9 +30,7 @@ export default function ParticipantIdentityScreen({
   getSharedBillDisplayName(bill.billInfo)?.trim() ||
   "Tagihan Bersama";
 
-  const merchantName = bill.billInfo.merchant?.trim();
   const billDate = bill.billInfo.date?.trim();
-  const billNotes = bill.billInfo.notes?.trim();
 
   const handleContinue = () => {
     if (!selectedParticipantId) return;
@@ -78,15 +76,8 @@ export default function ParticipantIdentityScreen({
 
           <h2>{billDisplayName}</h2>
 
-          {(merchantName || billDate) && (
+          {billDate && (
             <div className={styles.billDetails}>
-              {merchantName && (
-                <div className={styles.detailRow}>
-                  <span>Merchant</span>
-                  <strong>{merchantName}</strong>
-                </div>
-              )}
-
               {billDate && (
                 <div className={styles.detailRow}>
                   <span>Tanggal</span>
@@ -96,12 +87,6 @@ export default function ParticipantIdentityScreen({
             </div>
           )}
 
-          {billNotes && (
-            <div className={styles.notes}>
-              <span>Catatan</span>
-              <p>{billNotes}</p>
-            </div>
-          )}
 
             {organizer && (
               <div className={styles.organizer}>

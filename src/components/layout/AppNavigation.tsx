@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { seen } from "@/features/activity/read";
 import styles from "./AppNavigation.module.css";
 
-type NavigationItem = "home" | "history" | "activity" | "profile";
+type NavigationItem = "home" | "groups" | "history" | "activity" | "profile";
 
 interface AppNavigationProps {
   onUnread?: (count: number) => void;
@@ -22,11 +22,13 @@ const navigationItems: {
 }[] = [
   { id: "home", label: "Beranda", icon: "home" },
   { id: "history", label: "Riwayat", icon: "history" },
+  { id: "groups", label: "Grup", icon: "groups" },
   { id: "activity", label: "Aktivitas", icon: "activity" },
   { id: "profile", label: "Profil", icon: "profile" },
 ];
 
 function NavigationIcon({ name }: { name: string }) {
+  if (name === "groups") return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 2q4 1 4 7"/></svg>
   if (name === "home") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -120,6 +122,7 @@ export default function AppNavigation({
     };
   }, [enabled, onUnread]);
   const handleNavigation = (id: NavigationItem) => {
+    if (id === "groups") window.dispatchEvent(new Event("lunas:groups"));
     if (id === "home") onHomeClick();
     if (id === "history") onHistoryClick?.();
     if (id === "activity") onActivityClick?.();
@@ -168,7 +171,7 @@ export default function AppNavigation({
         </nav>
 
         <div className={styles.sidebarFooter}>
-          <span>Make every bill clear.</span>
+          <span>Bagi tagihan tanpa ribet.</span>
         </div>
       </aside>
 

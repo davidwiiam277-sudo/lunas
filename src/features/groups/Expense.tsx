@@ -18,13 +18,17 @@ export default function Expense({
   const all = () => g.people.map(() => true);
   const blank = () => ({ name: "", amount: 0, who: all() });
   const [camera, open] = useState(false),
-    [scan, setScan] = useState(false),
+    [method, setMethod] = useState(0),
+    [amounts, allocate] = useState(()=>g.people.map(()=>0)),
     [busy, lock] = useState(false),
     [error, fail] = useState(""),
     [name, title] = useState(""),
     [total, sum] = useState(0),
-    [items, set] = useState<ReturnType<typeof blank>[]>([]),
+    [draftItems, set] = useState<ReturnType<typeof blank>[]>([]),
     [participants, pick] = useState(all());
+  const scan = method === 2;
+  const items = scan ? draftItems : [];
+  const remaining = total - amounts.reduce((a,b)=>a+b,0);
   const today = new Date().toLocaleDateString("sv-SE");
   async function read(file: File) {
     open(false);
@@ -57,7 +61,7 @@ export default function Expense({
       lock(false);
     }
   }
-  const weights = items.length
+  const weights = method===1 ? amounts : items.length
     ? g.people.map(() => 0)
     : participants.map(Number);
   for (const t of items)
@@ -75,6 +79,8 @@ function chips(who:boolean[],change:(next:boolean[])=>void,label=name){return <P
         onSubmit={(e) => {
           e.preventDefault();
           if (busy) return;
+          if(method===1 && remaining!==0){fail("Jumlah pembagian harus sama dengan total akhir.");return}
+          if(scan && !items.length){fail("Scan struk atau tambahkan item.");return}
           if (
             items.some((t) => !t.who.some(Boolean)) ||
             !weights.some(Boolean)
@@ -94,15 +100,16 @@ function chips(who:boolean[],change:(next:boolean[])=>void,label=name){return <P
           });
         }}
       >
-        <div className="lunas-tabs">
-          {["Input Manual", "Scan Struk"].map((t, i) => (
+        <strong>Metode pembagian</strong>
+        <div className="lunas-tabs expense-method">
+          {["Bagi rata", "Nominal", "Scan struk"].map((t, i) => (
             <button
               type="button"
               key={t}
               disabled={busy}
-              aria-pressed={scan === !!i}
+              aria-pressed={method === i}
               onClick={() => {
-                setScan(!!i);
+                setMethod(i);
                 fail("");
               }}
             >
@@ -147,17 +154,17 @@ function chips(who:boolean[],change:(next:boolean[])=>void,label=name){return <P
               />
             </label>
             <label>
-              Total akhir (Rp)
+              Total akhir<span className="rupiah"><span>Rp</span>
               <input
-                name="amount"
+                name="amount" placeholder="0"
                 type="number"
                 inputMode="numeric"
                 required
                 min="1"
                 max="1000000000000"
                 value={total || ""}
-                onChange={(e) => sum(Number(e.target.value))}
-              />
+                onChange={(e) => {sum(Number(e.target.value));fail("")}}
+              /></span>
             </label>
             <label>
               Tanggal
@@ -185,10 +192,16 @@ function chips(who:boolean[],change:(next:boolean[])=>void,label=name){return <P
                 )}
               </select>
             </label>
-            <strong>
-              {items.length ? "Bagi per item" : "Bagi rata dengan"}
-            </strong>
-            {!items.length && chips(participants, pick)}
+            {method===0 && <><strong>Bagi rata dengan</strong>{chips(participants, pick)}</>}
+            {method===1 && <>
+              {g.people.map((person,i)=><label key={i}>{person}
+                <span className="rupiah"><span>Rp</span><input type="number" min="0" max="1000000000000" inputMode="numeric" placeholder="0" value={amounts[i]||""} onChange={e=>{
+                  allocate(amounts.map((x,k)=>i===k?Number(e.target.value):x));fail("")
+                }}/></span>
+              </label>)}
+              <p role="status">{remaining===0?"Pembagian sesuai total":(remaining>0?"Sisa ":"Kelebihan ")+currency(Math.abs(remaining))}</p>
+            </>}
+            {scan && <><strong>Bagi per item</strong>
             {items.map((t, i) => {
               const patch = (v: Partial<typeof t>) =>
                 set(items.map((x, j) => (i === j ? { ...x, ...v } : x)));
@@ -204,17 +217,17 @@ function chips(who:boolean[],change:(next:boolean[])=>void,label=name){return <P
                     />
                   </label>
                   <label>
-                    Total item (Rp)
+                    Total item<span className="rupiah"><span>Rp</span>
                     <input
                       required
                       min="1"
                       max="1000000000000"
                       type="number"
-                      value={t.amount || ""}
+                      placeholder="0" inputMode="numeric" value={t.amount || ""}
                       onChange={(e) =>
                         patch({ amount: Number(e.target.value) })
                       }
-                    />
+                    /></span>
                   </label>
                   {chips(t.who, (who) => patch({ who }),t.name)}
                   <button
@@ -239,7 +252,8 @@ function chips(who:boolean[],change:(next:boolean[])=>void,label=name){return <P
                 proporsional. Cek pajak dan diskon sebelum simpan.
               </p>
             )}
-            {total > 0 &&
+            </>}
+            {method!==1 && total > 0 &&
               Number.isSafeInteger(total) &&
               weights.some(Boolean) &&
               split(total, weights).map((x: number, i: number) => (

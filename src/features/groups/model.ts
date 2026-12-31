@@ -152,7 +152,7 @@ export function change(
       account:
         typeof b.account === "string" ? b.account.slice(0, 100) : undefined,
     });
-    audience = [g.members[0].id, user];
+    audience = [g.members[0].id];
     note = name + " meminta bergabung";
   } else {
     check(i >= 0);
@@ -182,6 +182,20 @@ export function change(
           audience = [user, request.id];
           note = "Permintaan " + request.name + " ditolak";
         }
+        break;
+      }
+      case "addMember": {
+        check(owner && g.stage === "active");
+        const names = label(b.names,1700).split(/[,\n]/).filter(n=>n.trim()).map(n=>label(n,32));
+        const used = new Set([...g.people,...g.requests.map(r=>r.name)].map(n=>n.toLowerCase()));
+        check(names.length && g.people.length+names.length <= 50, "Isi peserta baru. Maksimal 50 orang per grup.");
+        for(const name of names){
+          check(!used.has(name.toLowerCase()), "Nama sudah dipakai. Gunakan nama berbeda.");
+          used.add(name.toLowerCase());
+          g.people.push(name);
+          g.members.push({name,id:crypto.randomUUID(),vacant:true});
+        }
+        note = actor + " menambahkan " + names.join(", ");
         break;
       }
       case "expense": {
@@ -311,6 +325,7 @@ export function change(
         if (action === "report") {
           check(i === t.from && t.state === "unpaid");
           t.state = "pending";
+          audience = [g.members[t.to].id];
           note = actor + " mengirim konfirmasi pembayaran ke " + g.people[t.to];
         } else {
           check(i === t.to && t.state === "pending");

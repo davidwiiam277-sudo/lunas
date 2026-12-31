@@ -10,6 +10,7 @@ type OrganizerHistoryBill = {
   id: string;
   name: string;
   status: string;
+  bill_date: string | null;
   created_at: string;
   updated_at: string;
   shared_at: string | null;
@@ -78,7 +79,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await auth.context.supabase
       .from("bills")
       .select(
-        "id,name,status,created_at,updated_at,shared_at,completed_at,bill_items(quantity,unit_price),bill_charges(tax_amount,tax_treatment,service_charge_amount,discount_amount),participants(is_organizer,participant_payments(status))",
+        "id,name,status,bill_date,created_at,updated_at,shared_at,completed_at,bill_items(quantity,unit_price),bill_charges(tax_amount,tax_treatment,service_charge_amount,discount_amount),participants(is_organizer,participant_payments(status))",
       )
       .eq("owner_id", auth.context.user.id)
       .order("created_at", { ascending: false });
@@ -131,8 +132,8 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      const dateA = new Date(a.created_at).getTime();
-      const dateB = new Date(b.created_at).getTime();
+      const dateA = new Date(a.bill_date || a.created_at).getTime();
+      const dateB = new Date(b.bill_date || b.created_at).getTime();
 
       const safeDateA = Number.isNaN(dateA) ? 0 : dateA;
       const safeDateB = Number.isNaN(dateB) ? 0 : dateB;

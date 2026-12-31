@@ -154,7 +154,7 @@ export default function ActivityScreen({
 
     if (decision === "reject") {
       const confirmed = window.confirm(
-        `Tolak konfirmasi pembayaran dari ${activity.participantName}? Status pembayaran peserta akan dikembalikan menjadi Unpaid.`,
+        `Tolak konfirmasi pembayaran dari ${activity.participantName}? Status pembayaran peserta akan dikembalikan menjadi belum dibayar.`,
       );
 
       if (!confirmed) return;
@@ -204,7 +204,7 @@ export default function ActivityScreen({
     if (processingKey === key) return;
 
     const confirmed = window.confirm(
-      `Tandai pembayaran ${activity.participantName} sebagai Paid?`,
+      `Tandai pembayaran ${activity.participantName} sebagai lunas?`,
     );
 
     if (!confirmed) return;
@@ -312,7 +312,7 @@ export default function ActivityScreen({
                   const first = billActivities[0];
 
                   return (
-                    <article className={styles.billCard} key={billId}>
+                    <article className={styles.billCard+" payment-surface"} key={billId}>
                       <div className={styles.billHeader}>
                         <div className={styles.billHeading}>
                           <span className={styles.billEyebrow}>TAGIHAN</span>

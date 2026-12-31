@@ -353,7 +353,6 @@ function ParticipantPaymentContent() {
   const billDisplayName =
     bill?.billInfo.billTitle?.trim() || "Tagihan Bersama";
 
-  const merchantName = bill?.billInfo.merchant?.trim() || "";
   const billDate = bill?.billInfo.date?.trim() || "";
 
   const personalItems = useMemo(() => {
@@ -478,12 +477,12 @@ function ParticipantPaymentContent() {
             <div>
               <span className={styles.eyebrow}>RINCIAN TAGIHAN</span>
               <h1>{billDisplayName}</h1>
-              {(merchantName || billDate) && (
-                <p>{[merchantName, billDate].filter(Boolean).join(" · ")}</p>
+              {billDate && (
+                <p>{billDate}</p>
               )}
             </div>
             <span className={styles.activeBadge}>
-              {bill.status ?? "Active"}
+              {bill.status==="Completed"?"Selesai":"Aktif"}
             </span>
           </div>
         </header>

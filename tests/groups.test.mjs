@@ -14,7 +14,7 @@ function setup() {
     code: group.invite,
     alias: "B",
   });
-  assert.deepEqual(joined.audience, ["a", "b"]);
+  assert.deepEqual(joined.audience, ["a"]);
   assert.throws(() =>
     change(joined.group, "b", { action: "approve", target: "b" }),
   );
@@ -88,4 +88,20 @@ test("Item weights must match selections", () => {
       .parts,
     [100001, 0],
   );
+});
+test("Only owners add unique names and earlier bills stay unchanged",()=>{
+  const g=change(setup(),"a",cost).group;
+  const add={action:"addMember",names:"Nara, Raka"};
+  assert.throws(()=>change(g,"b",add));
+  assert.throws(()=>change(g,"a",{...add,names:"Raka,raka"}));
+  const next=change(g,"a",add).group;
+  assert.deepEqual(next.people,["A","B","Nara","Raka"]);
+  assert.equal(balance(next).rows[2].net,0);
+  assert.deepEqual(next.expenses,g.expenses);
+  const request=change(next,"n",{action:"join",alias:"Nara",code:g.invite});
+  const updated=change(request.group,"a",{action:"approve",target:"n"}).group;
+  assert.equal(updated.members[2].id,"n");
+  assert.equal(updated.people.length,4);
+  const custom=change(updated,"a",{...cost,amount:100000,weights:[10000,25000,65000,0]}).group;
+  assert.deepEqual(custom.expenses[0].parts,[10000,25000,65000,0]);
 });

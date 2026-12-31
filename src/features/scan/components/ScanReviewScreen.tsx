@@ -177,7 +177,7 @@ export default function ScanReviewScreen({initialPeople,accountName,initialSelec
   onProfileClick,
   onParsedReceipt,
 }: ScanReviewScreenProps) {const team=usePeople(initialPeople,accountName);
-const [title,nameBill]=useState(initialTitle)
+const [title,nameBill]=useState(initialTitle || initialParsedReceipt?.merchant || "")
 const [choices,choose]=useState<string[][]>(initialSelections)
 const ids=team.people.map(p=>p.id)
 const picked=(index:number)=>ids.filter(id=>choices[index]?.includes(id))
@@ -284,6 +284,7 @@ const receiptPreview = useFileUrl(receiptFile);
         if (cancelled) return;
 
         setReceipt(parsed);
+        nameBill(current=>current || parsed.merchant || "");
         onParsedReceipt(parsed);
         setProcessingStatus("review");
       } catch (error) {
@@ -388,8 +389,8 @@ const receiptPreview = useFileUrl(receiptFile);
       return;
     }
 
-    if (!receipt.merchant.trim()) {
-      window.alert("Lengkapi nama merchant terlebih dahulu.");
+    if (!title.trim() || !receipt.date) {
+      window.alert("Isi nama dan tanggal tagihan.");
       return;
     }
 
@@ -454,7 +455,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
           <span />
         </div>
       </section>
-<div className="scan-team"><label>Nama tagihan<input value={title} onChange={e=>nameBill(e.target.value)} placeholder="Otomatis dari nama tempat" maxLength={60}/></label><Team team={team}/>{processingStatus==="processing"&&<p role="status">Membaca struk… Isi peserta sambil menunggu.</p>}</div>
+<div className="scan-team"><label>Nama tagihan<input value={title} onChange={e=>nameBill(e.target.value)} placeholder="Contoh: Makan bersama" required maxLength={60}/></label><Team team={team}/>{processingStatus==="processing"&&<p role="status">Membaca struk… Isi peserta sambil menunggu.</p>}</div>
     </div>
   );
 
@@ -717,43 +718,13 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
 
             <div className={styles.informationFields}>
               {renderField(
-                "Nama Merchant",
-                receipt.merchant,
-                (value) => updateReceipt({ merchant: value }),
-                { placeholder: "Nama merchant" },
-              )}
-
-              {renderField(
-                "Tanggal Transaksi",
+                "Tanggal tagihan",
                 receipt.date,
                 (value) => updateReceipt({ date: value }),
                 { type: "date" },
               )}
 
-              <label className={styles.formField}>
-                <span>Catatan Tagihan (Opsional)</span>
-                <textarea
-                  className={`${styles.formControl} ${styles.notesField}`}
-                  value={initialBillNote ?? ""}
-                  onChange={(event) =>
-                    onBillNoteChange(event.target.value)
-                  }
-                  placeholder="Tambahkan catatan untuk peserta"
-                />
-              </label>
-
-              <div className={styles.formField}>
-                <span>Catatan Dari AI</span>
-                <div className={styles.aiNotesDisplay}>
-                  {receipt.aiNotes.trim() ? (
-                    receipt.aiNotes
-                  ) : (
-                    <span className={styles.aiNotesEmpty}>
-                      Tidak ada catatan dari AI.
-                    </span>
-                  )}
-                </div>
-              </div>
+              {receipt.aiNotes.trim() && <p role="status" className={styles.aiNotesDisplay}>{receipt.aiNotes}</p>}
             </div>
           </section>
         </div>

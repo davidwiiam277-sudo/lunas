@@ -1,3 +1,4 @@
+import { notificationFilter } from "@/features/activity/filter";
 import { after } from "next/server";
 import { requireOrganizer } from "@/server/auth/require-organizer";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -34,6 +35,7 @@ export async function GET() {
         .from("lunas_events")
         .select("id,group_id,bill_id,title,message,created_at")
         .contains("recipients", [me])
+      .or(notificationFilter)
         .order("id", { ascending: false })
         .limit(100),
     ]);
@@ -122,7 +124,7 @@ export async function POST(req: Request) {
     });
     if (error) return error.code === "40001" ? stale() : unavailable();
     const recipients = audience.filter((id) => id !== me);
-    if (recipients.length)
+    if (["join","report"].includes(body.action) && recipients.length)
       after(async () => {
         const { data } = await db
           .from("push_subscriptions")
@@ -144,7 +146,7 @@ export async function POST(req: Request) {
     return reply({
       id: join ? null : gid,settled:["settle","confirm"].includes(body.action)&&!group.due.length,
       message: join
-        ? "Permintaan terkirim. Cek Aktivitas untuk hasilnya."
+        ? "Permintaan terkirim. Grup akan muncul setelah disetujui."
         : note,
     });
   } catch (e) {
