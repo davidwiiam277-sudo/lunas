@@ -1,4 +1,5 @@
 "use client";
+import {Picker} from "@/components/People"
 import { useState } from "react";
 import { prepareOcrImage } from "@/features/scan/lib/prepareOcrImage";
 import Camera from "@/features/home/components/CameraCaptureModal";
@@ -65,23 +66,7 @@ export default function Expense({
         (x: number, i: number) => (weights[i] += x),
       );
   const subtotal = items.reduce((a, t) => a + t.amount, 0);
-  function chips(who: boolean[], change: (next: boolean[]) => void) {
-    return (
-      <div className={s.actions}>
-        {g.people.map((n, k) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={who[k]}
-            className={who[k] ? s.primary : ""}
-            onClick={() => change(who.map((v, j) => (j === k ? !v : v)))}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-    );
-  }
+function chips(who:boolean[],change:(next:boolean[])=>void,label=name){return <Picker title={label} people={g.people.map((name,i)=>({name,id:String(i)}))} selected={who.flatMap((v,i)=>v?[String(i)]:[])} save={a=>change(who.map((_,i)=>a.includes(String(i))))}/>}
   return (
     <>
       {camera && <Camera onClose={() => open(false)} onCapture={read} />}
@@ -231,7 +216,7 @@ export default function Expense({
                       }
                     />
                   </label>
-                  {chips(t.who, (who) => patch({ who }))}
+                  {chips(t.who, (who) => patch({ who }),t.name)}
                   <button
                     type="button"
                     onClick={() => set(items.filter((_, j) => j !== i))}

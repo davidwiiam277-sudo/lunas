@@ -68,23 +68,23 @@ export default function ImagePreviewScreen({
 
           <section className={styles.progressSection+" flow-progress"}>
             <div className={styles.progressHeading}>
-              <span>Scan & Review Struk</span>
+              <span>Foto struk</span>
               <span className={styles.progressCount}>
-                02 / 06
+                01 / 04
               </span>
             </div>
 
             <div
               className={styles.progressTrack}
-              aria-label="Langkah 2 dari 6"
+              aria-label="Langkah 1 dari 4"
             >
-              {Array.from({ length: 6 }).map((_, index) => (
+              {Array.from({ length: 4 }).map((_, index) => (
                 <span
                   key={index}
                   className={
-                    index < 1
+                    index < 0
                       ? styles.progressCompleted
-                      : index === 1
+                      : index === 0
                         ? styles.progressActive
                         : styles.progressUpcoming
                   }

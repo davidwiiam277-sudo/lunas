@@ -878,7 +878,7 @@ return true;
   };
 
   const handleParsedReceiptContinue = (
-    receipt: DraftParsedReceipt,
+    receipt: DraftParsedReceipt, participants:Participant[], selections:string[][],title:string,
   ) => {
     if (!billDraft) {
       window.alert(
@@ -909,13 +909,13 @@ return true;
     };
 
     const items: BillItem[] = receipt.items.map(
-      (item) => ({
+      (item,index) => ({
         id: crypto.randomUUID(),
         name: item.name.trim(),
         unitPrice: Math.round(item.unitPrice),
         quantity: Math.max(1, Math.round(item.quantity)),
-        participantIds: [],
-        allocations: [],
+        participantIds:selections[index],
+allocations:selections[index].map((participantId,i)=>{const n=selections[index].length,v=Math.round(item.unitPrice)*Math.round(item.quantity);return {participantId,amount:Math.floor(v/n)+(i<v%n?1:0)}}),
       }),
     );
 
@@ -931,7 +931,7 @@ return true;
 
     const info: BillInfoData = {
       date: receipt.date,
-      billTitle: receipt.merchant.trim(),
+      billTitle:title.trim()||receipt.merchant.trim(),
       merchant: receipt.merchant.trim(),
       notes: (billDraft.billInfo.notes ?? "").trim(),
     };
@@ -941,9 +941,9 @@ return true;
       billInfo: info,
       items,
       charges,
-      participants: [],
+      participants,
       ocrSplitEvenly: false,
-      lastStep: "bill-participants",
+      lastStep: "bill-review",
     });
 
     if (!saved) {
@@ -957,11 +957,11 @@ return true;
     setBillInfo(info);
     setBillItems(items);
     setBillCharges(charges);
-    setBillParticipants([]);
+    setBillParticipants(participants);
     setOcrSplitEvenly(false);
     setBillFlowMode("ocr");
 
-    setScreen("bill-participants");
+    setScreen("bill-review");
   };
 
   const handleReplaceReceiptImage = () => {
@@ -1061,13 +1061,13 @@ return true;
     }
   };
 
-  const handleBillInfoContinue = (data: BillInfoData) => {
-    setBillInfo(data);
+  const handleBillInfoContinue = (data: BillInfoData,participants:Participant[]) => {
+    setBillInfo(data);setBillParticipants(participants);
 
     if (billDraft) {
       const saved = updateDraftBill(billDraft.draftId, {
-        billInfo: data,
-        lastStep: "bill-participants",
+        billInfo: data,participants,
+        lastStep: "bill-items",
       });
 
       if (!saved) {
@@ -1080,7 +1080,7 @@ return true;
       setBillDraft(saved);
     }
 
-    setScreen("bill-participants");
+    setScreen("bill-items");
   };
 
   // =====================================================
@@ -1675,7 +1675,7 @@ if (organizerAuthStatus === "error") {
       {selectedReceiptFile &&
         billFlowMode === "ocr" &&
         screen === "scan-review" && (
-          <ScanReviewScreen
+          <ScanReviewScreen initialPeople={billParticipants} accountName={isGoogleAuthenticated?googleUserName:""} initialSelections={billItems.map(x=>x.participantIds)} initialTitle={billInfo?.billTitle||""}
             receiptFile={selectedReceiptFile}
             initialParsedReceipt={billDraft?.parsedReceipt ?? null}
             initialBillNote={
@@ -1699,7 +1699,7 @@ if (organizerAuthStatus === "error") {
 
       {/* BIL-01 MANUAL */}
       {screen === "bill-info" && (
-        <BillInfoScreen
+        <BillInfoScreen initialPeople={billParticipants} accountName={isGoogleAuthenticated?googleUserName:""}
           initialData={billDraft?.billInfo}
           onChange={handleBillInfoChange}
           onHomeClick={handleHomeClick}
@@ -1758,7 +1758,7 @@ if (organizerAuthStatus === "error") {
           onActivityClick={handleActivityClick}
           onProfileClick={handleProfileClick}
           onBack={() => {
-            navigateToDraftStep("bill-participants");
+            navigateToDraftStep(billFlowMode==="ocr"&&selectedReceiptFile?"scan-review":"bill-info");
           }}
           onContinue={handleItemsContinue}
         />
@@ -1785,7 +1785,7 @@ if (organizerAuthStatus === "error") {
               onActivityClick={handleActivityClick}
               onProfileClick={handleProfileClick}
               onBack={() =>
-                navigateToDraftStep("bill-participants")
+                navigateToDraftStep(billFlowMode==="ocr"&&selectedReceiptFile?"scan-review":"bill-info")
               }
               onDraftChange={handleOcrItemsDraftChange}
               onContinue={handleOcrItemsContinue}
@@ -1816,7 +1816,7 @@ if (organizerAuthStatus === "error") {
               navigateToDraftStep(
                 billFlowMode === "manual"
                   ? "bill-items"
-                  : "ocr-items"
+                  : selectedReceiptFile?"scan-review":"ocr-items"
               );
             }}
             onEditInfo={() =>
@@ -1827,12 +1827,12 @@ if (organizerAuthStatus === "error") {
               )
             }
             onEditParticipants={() =>
-              navigateToDraftStep("bill-participants")
+              navigateToDraftStep(billFlowMode==="ocr"&&selectedReceiptFile?"scan-review":"bill-info")
             }
             onEditItems={() =>
               navigateToDraftStep(
                 billFlowMode === "ocr"
-                  ? "ocr-items"
+                  ? selectedReceiptFile?"scan-review":"ocr-items"
                   : "bill-items"
               )
             }

@@ -51,30 +51,29 @@ export default function ParticipantIdentityScreen({
   };
 
   return (
-    <main className={styles.page}>
-      <div className={styles.container}>
-        <header className={styles.header}>
+    <main className={styles.page+" lb-page"}>
+      <div className={styles.container+" lb-container"}>
+        <header className={styles.header+" lb-header"}>
           <div className={styles.logo}>
             <span className={styles.logoMark}>L</span>
             <span>LUNAS</span>
           </div>
-          <span className={styles.headerLabel}>Shared Bill</span>
+          <span className={styles.headerLabel}>Split Bill</span>
         </header>
 
-        <section className={styles.content}>
+        <section className={styles.content+" lb-content"}>
           <div className={styles.intro}>
-            <span className={styles.eyebrow}>PAYMENT INVITATION</span>
-            <h1>Siapa nama lu?</h1>
+            <span className={styles.eyebrow}>TAGIHAN BERSAMA</span>
+            <h1>Pilih nama kamu</h1>
             <p>
-              Pilih nama lu dari daftar peserta untuk melihat
-              detail tagihan dan pembayaran.
+              Lihat bagianmu dan cara membayar.
             </p>
           </div>
 
-          <section className={styles.billCard}>
+          <section className={styles.billCard+" lb-billCard"}>
             <div className={styles.billCardHeader}>
               <span className={styles.sectionLabel}>TAGIHAN</span>
-              <span className={styles.statusBadge}>Menunggu pembayaran</span>
+              <span className={styles.statusBadge}>{bill.status==="Completed"?"Selesai":"Aktif"}</span>
             </div>
 
           <h2>{billDisplayName}</h2>
@@ -118,7 +117,7 @@ export default function ParticipantIdentityScreen({
             )}
           </section>
 
-          <section className={styles.participantSection}>
+          <section className={styles.participantSection+" lb-participantSection"}>
             <div className={styles.participantHeading}>
               <div>
                 <h2>Pilih nama lu</h2>
@@ -129,7 +128,7 @@ export default function ParticipantIdentityScreen({
               </span>
             </div>
 
-            <div className={styles.participantList}>
+            <div className={styles.participantList+" lb-participantList"}>
               {bill.participants.map((participant) => {
                 const isSelected =
                   selectedParticipantId === participant.id;
@@ -138,7 +137,7 @@ export default function ParticipantIdentityScreen({
                   <button
                     key={participant.id}
                     type="button"
-                    className={`${styles.participantOption} ${
+                    className={`${styles.participantOption} lb-participantOption ${
                       isSelected ? styles.selected : ""
                     }`}
                     onClick={() => {

@@ -70,7 +70,7 @@ export default function BillShareScreen({
           <header className={styles.topbar}>
             <button
               type="button"
-              className={styles.homeButton}
+              className={styles.homeButton+" flow-back"}
               onClick={onHomeClick}
             >
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14 6-6 6 6 6"/></svg>
@@ -87,9 +87,9 @@ export default function BillShareScreen({
 
             <div
               className={styles.progressTrack}
-              aria-label="Langkah 6 dari 6, selesai"
+              aria-label="Langkah 4 dari 4, selesai"
             >
-              {Array.from({ length: 6 }).map((_, index) => (
+              {Array.from({ length: 4 }).map((_, index) => (
                 <span key={index} className={styles.progressCompleted} />
               ))}
             </div>

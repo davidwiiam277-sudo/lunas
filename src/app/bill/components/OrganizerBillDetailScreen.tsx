@@ -562,14 +562,14 @@ export default function OrganizerBillDetailScreen({
 
   if (loading) {
     return (
-      <main className={styles.page}>
+      <main className={styles.page+" lb-page"}>
         <Skeleton home/>      </main>
     );
   }
 
   if (!data || !bill) {
     return (
-      <main className={styles.page}>
+      <main className={styles.page+" lb-page"}>
         <div className={styles.errorState}>
           <h1>Tagihan tidak tersedia</h1>
           <p>{error || "Tagihan tidak dapat dibuka."}</p>
@@ -591,18 +591,18 @@ export default function OrganizerBillDetailScreen({
         onProfileClick={onProfileClick}
       />
 
-      <main className={styles.main}>
-        <div className={styles.content}>
+      <main className={styles.main+" lb-main"}>
+        <div className={styles.content+" lb-content"}>
           <button
             type="button"
-            className={styles.backButton}
+            className={styles.backButton+" flow-back"}
             onClick={onBack}
           >
-            <span aria-hidden="true">←</span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14 6-6 6 6 6"/></svg>
             Kembali
           </button>
 
-          <header className={styles.header}>
+          <header className={styles.header+" lb-header"}>
             <div>
               <p className={styles.eyebrow}>DETAIL TAGIHAN</p>
 
@@ -632,18 +632,18 @@ export default function OrganizerBillDetailScreen({
             </div>
           )}
 
-          <Export report={()=>billReport(data)}/><section className={styles.summaryGrid}>
-            <div className={styles.summaryCard}>
+          <Export report={()=>billReport(data)}/><section className={styles.summaryGrid+" lb-summaryGrid"}>
+            <div className={styles.summaryCard+" lb-summaryCard"}>
               <span>Tanggal Tagihan</span>
               <strong>{formatDate(bill.date)}</strong>
             </div>
 
-            <div className={styles.summaryCard}>
+            <div className={styles.summaryCard+" lb-summaryCard"}>
               <span>Total Tagihan</span>
               <strong>{formatCurrency(grandTotal)}</strong>
             </div>
 
-            <div className={styles.summaryCard}>
+            <div className={styles.summaryCard+" lb-summaryCard"}>
               <span>Status Pembayaran</span>
               <strong>
                 {completedCount} dari {participants.length} peserta
@@ -652,8 +652,8 @@ export default function OrganizerBillDetailScreen({
           </section>
 
           {/* Share link selalu tersedia untuk Organizer, termasuk Completed. */}
-          <section className={styles.section}>
-            <div className={styles.sectionHeading}>
+          <details className="lb-fold"><summary>Link Tagihan</summary>
+            <div className={styles.sectionHeading+" lb-sectionHeading"}>
               <div>
                 <h2>Link Tagihan</h2>
                 <p>
@@ -664,9 +664,9 @@ export default function OrganizerBillDetailScreen({
               </div>
             </div>
 
-            <div className={styles.shareLinkCard}>
+            <div className={styles.shareLinkCard+" lb-shareLinkCard"}>
               {shareLink ? (
-                <p className={styles.shareLinkValue}>
+                <p className={styles.shareLinkValue+" lb-shareLinkValue"}>
                   {shareLink}
                 </p>
               ) : (
@@ -695,10 +695,10 @@ export default function OrganizerBillDetailScreen({
                 </button>
               </div>
             </div>
-          </section>
+          </details>
 
-          <section className={styles.section}>
-            <div className={styles.sectionHeading}>
+          <details className="lb-fold"><summary>Tujuan Pembayaran</summary>
+            <div className={styles.sectionHeading+" lb-sectionHeading"}>
               <div>
                 <h2>Tujuan Pembayaran</h2>
                 <p>
@@ -707,7 +707,7 @@ export default function OrganizerBillDetailScreen({
               </div>
             </div>
 
-            <div className={styles.paymentDestinationCard}>
+            <div className={styles.paymentDestinationCard+" lb-paymentDestinationCard"}>
               {!data.paymentDestination ? (
                 <p className={styles.emptyText}>
                   Organizer belum menentukan tujuan pembayaran.
@@ -748,19 +748,19 @@ export default function OrganizerBillDetailScreen({
                 </>
               )}
             </div>
-          </section>
+          </details>
 
-          <section className={styles.section}>
-            <div className={styles.sectionHeading}>
+          <section className={styles.section+" lb-section"}>
+            <div className={styles.sectionHeading+" lb-sectionHeading"}>
               <div>
-                <h2>Status Pembayaran Peserta</h2>
+                <h2>Pembayaran peserta</h2>
                 <p>
                   {completedCount} dari {participants.length} peserta sudah membayar
                 </p>
               </div>
             </div>
 
-            <div className={styles.participantList}>
+            <div className={styles.participantList+" lb-participantList"}>
               {participants.map((participant) => {
                 const status =
                   participant.payment?.status ?? "Unpaid";
@@ -778,7 +778,7 @@ export default function OrganizerBillDetailScreen({
 
                 return (
                   <article
-                    className={styles.participantCard}
+                    className={styles.participantCard+" lb-participantCard"}
                     key={participant.id}
                   >
                     <div className={styles.participantTop}>
@@ -901,8 +901,8 @@ export default function OrganizerBillDetailScreen({
             </div>
           </section>
 
-          <section className={styles.section}>
-            <div className={styles.sectionHeading}>
+          <details className="lb-fold"><summary>Rincian Tagihan</summary>
+            <div className={styles.sectionHeading+" lb-sectionHeading"}>
               <div>
                 <h2>Rincian Tagihan</h2>
                 <p>
@@ -911,7 +911,7 @@ export default function OrganizerBillDetailScreen({
               </div>
             </div>
 
-            <div className={styles.detailCard}>
+            <div className={styles.detailCard+" lb-detailCard"}>
               <div className={styles.detailRow}>
                 <span>Nama Tempat / Merchant</span>
                 <strong>{bill.merchant || "-"}</strong>
@@ -992,9 +992,9 @@ export default function OrganizerBillDetailScreen({
                 </div>
               </div>
             </div>
-          </section>
+          </details>
 
-          <div className={styles.footerActions}>
+          <div className={styles.footerActions+" lb-footerActions"}>
             {isActive && (
               <button
                 type="button"

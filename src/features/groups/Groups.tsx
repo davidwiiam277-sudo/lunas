@@ -1,4 +1,5 @@
 "use client";
+import {Names} from "@/components/People"
 import { Skeleton } from "@/components/layout/Surface";
 import {
   useState,
@@ -221,7 +222,7 @@ export default function Groups({
   ...nav
 }: Nav & { accountName: string; initial: string; invite: string }) {
   const { data, status, load } = useGroups();
-  const [period, periodSet] = useState("trip");
+  const [friends,setFriends]=useState<string[]>([]),[pending,type]=useState("");const [period, periodSet] = useState("trip");
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState(today);
 
@@ -248,7 +249,7 @@ export default function Groups({
       window.dispatchEvent(new Event("lunas:actions"));
       await load();
       select(result.id || "");
-      if (result.settled) askSupport();
+      if(body.action==="create"){setFriends([]);type("")}if (result.settled) askSupport();
       info(result.message);
     } catch (e) {
       info(e instanceof Error ? e.message : "Gagal menyimpan.");
@@ -365,16 +366,7 @@ export default function Groups({
                               defaultValue={accountName.slice(0, 32)}
                             />
                           </label>
-                          <label>
-                            Nama anggota lain
-                            <textarea
-                              required
-                              name="names"
-                              placeholder="Nara, Raka"
-                              maxLength={1700}
-                            />
-                          </label>
-                          <strong>Periode grup</strong>
+                          <Names values={friends} set={setFriends} pending={pending} type={type}/><input type="hidden" name="names" value={[...friends,pending].filter(Boolean).join(",")}/><strong>Periode grup</strong>
                           <div className="lunas-tabs period-switch">
                             {["Rentang tanggal", "Tanpa batas"].map(
                               (label, i) => (

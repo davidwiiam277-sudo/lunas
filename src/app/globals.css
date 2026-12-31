@@ -312,3 +312,35 @@ body button.flow-back{display:inline-flex;align-items:center;border:1px solid va
 .lunas-support a{display:block;background:#08796b;color:white;text-decoration:none}.lunas-support button{border:none}
 
 .group-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.group-dates label input[type=date]{appearance:none;max-width:100%;min-width:0;min-height:46px;font-size:14px;padding:8px}.lunas-tabs.period-switch button{justify-self:stretch;width:100%;padding:8px 2px}.name-editor input{display:block;width:100%;border:1px solid #afcec5;border-radius:12px;padding:10px;font-size:16px}.name-editor button,.retry-ocr,.edit-profile{border:0;cursor:pointer;background:transparent;font-weight:650;color:#08796b;padding:8px 10px 8px 0}.retry-ocr{display:block;margin:auto}.name-editor button:first-of-type{margin:8px 8px 0 0;padding:10px;border-radius:12px;background:#08796b;color:white}
+.team-editor,.scan-team,.people-names{display:grid;min-width:0;gap:14px;text-align:left;color:#18362e;font-size:14px;font-weight:600}
+.team-editor{margin-top:20px}.scan-team{margin:14px auto;width:min(100%,840px);background:white;border:1px solid var(--color-border);border-radius:18px;padding:18px}.scan-team .team-editor{margin:0}
+.team-editor label,.scan-team label{display:grid;gap:8px}
+.team-editor input,.scan-team input,.people-names>div,.pick-dialog input[type=search]{background:white;border:1px solid #d1e4dd;border-radius:13px;font-size:16px;min-width:0;width:100%;padding:12px;color:inherit}
+.people-names>div,.pick-inline{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}.people-names>div{padding:7px}.people-names small{color:#516d63;font-weight:400}.people-names{gap:8px}
+body .people-names>div input{min-width:110px;flex:1;padding:7px;background:white;border:0}
+body .people-names button,body .pick-inline button,body button.pick-open,body .pick-dialog button{border:1px solid #cce5dc;color:#106e61;background:white;border-radius:14px;padding:10px 13px;cursor:pointer;overflow-wrap:anywhere;font-size:14px;font-weight:600}
+body .people-names button{background:#e2f8ef}body .pick-inline button[aria-pressed=true],body .pick-dialog footer button:last-child{background:#08796b;color:white}
+.scan-picks{grid-column:1/-1;width:100%}
+body dialog.pick-dialog{position:fixed;margin:auto;width:min(92%,410px);max-height:88dvh;background:white;color:#153830;padding:20px;border:none;border-radius:22px}
+.pick-dialog::backdrop{background:#10332d70;backdrop-filter:blur(4px)}.pick-dialog h3{overflow-wrap:anywhere;margin-bottom:14px}.pick-dialog>div{overflow:auto;max-height:42dvh}.pick-dialog footer{display:flex;justify-content:space-between;padding-top:14px}
+body .pick-dialog>div label{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid #e5eee9;cursor:pointer;overflow-wrap:anywhere}
+body .pick-dialog input[type=checkbox]{width:20px;height:20px;min-width:20px;accent-color:#08796b}
+body .pick-dialog>button{border:0;margin:6px 0}body .pick-dialog button:disabled{opacity:.5}
+body .flow-back{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;background:white;border:1px solid #d7e6e0;color:#08796b;border-radius:24px;padding:10px 16px;font-weight:600;font-size:14px;text-decoration:none;width:fit-content}
+body .lb-page,body .lb-main{background:#f6faf8;padding:24px clamp(16px,4vw,48px) 120px;color:#172f29;min-width:0}
+body .lb-container,body .lb-main>.lb-content{max-width:740px;width:100%;margin-inline:auto;padding:0;overflow-wrap:anywhere}
+body .lb-container>.lb-content{padding:0;background:none;box-shadow:none;border:none}
+body .lb-header{box-shadow:none;background:none;color:#18342d;border:0;padding:12px 0;margin-bottom:16px}
+body :is(.lb-container,.lb-main) h1{font-size:clamp(26px,4vw,34px);letter-spacing:-1px;line-height:1.2;color:#182e27}
+body :is(.lb-container,.lb-main) h2{font-size:18px;line-height:1.35;letter-spacing:-.4px}
+body :is(.lb-billCard,.lb-card,.lb-identityCard,.lb-participantCard,.lb-participantSection,.lb-uploadCard,.lb-previewCard,.lb-summaryCard,.lb-fold){border-radius:18px;color:#17352c;background:#fff;border:1px solid #dae9e2;box-shadow:none;padding:18px;margin:12px 0}
+body .lb-billCard,body .lb-identityCard{background:linear-gradient(115deg,#e1f8ef,white)}
+body .lb-summaryGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr));gap:8px;margin:16px 0}
+body .lb-summaryCard{margin:0;min-width:0;padding:14px}body .lb-summaryCard strong{font-size:16px}
+body .lb-section{background:none;border:0;box-shadow:none;padding:0;margin:24px 0}
+.lb-fold>summary{cursor:pointer;font-weight:650;color:#076d61}.lb-fold[open]>summary{margin-bottom:16px}.lb-fold>.lb-sectionHeading,.lb-sectionHeading p{display:none}
+body .lb-fold :is(.lb-detailCard,.lb-shareLinkCard,.lb-paymentDestinationCard){padding:0;border:none;background:none;box-shadow:none}
+body .lb-participantList{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+body .lb-participantOption{border-radius:14px;padding:12px;background:white;box-shadow:none}body .lb-participantOption[aria-pressed=true]{background:#e4faf1;border-color:#078174}
+body .lb-totalAmount{font-size:30px;color:#08796b;letter-spacing:-1px}
+.lb-shareLinkValue{overflow-wrap:anywhere}

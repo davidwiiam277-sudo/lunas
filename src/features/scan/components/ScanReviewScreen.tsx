@@ -1,5 +1,7 @@
 
 "use client";
+import {usePeople,Team,type PeopleProps,Picker} from "@/components/People"
+import type {Participant} from "@/app/bill/components/ParticipantsScreen"
 import NextImage from "next/image";
 import {useFileUrl} from "../useFileUrl";
 
@@ -11,12 +13,12 @@ import { prepareOcrImage } from "@/features/scan/lib/prepareOcrImage";
 import type { DraftParsedReceipt } from "@/features/bill/lib/sharedBillStorage";
 import styles from "./ScanReviewScreen.module.css";
 
-interface ScanReviewScreenProps {
+interface ScanReviewScreenProps extends PeopleProps {initialSelections:string[][];initialTitle:string;
   receiptFile: File;
   onBack: () => void;
   onReplaceImage: () => void;
   onManualFallback: () => void;
-  onContinue: (receipt: DraftParsedReceipt) => void;
+  onContinue: (receipt: DraftParsedReceipt,people:Participant[],selected:string[][],title:string) => void;
   initialParsedReceipt?: DraftParsedReceipt | null;
   initialBillNote?: string;
   onBillNoteChange: (note: string) => void;
@@ -160,7 +162,7 @@ function normalizeReceipt(value: unknown): DraftParsedReceipt {
   };
 }
 
-export default function ScanReviewScreen({
+export default function ScanReviewScreen({initialPeople,accountName,initialSelections,initialTitle,
   receiptFile,
   onBack,
   onReplaceImage,
@@ -174,8 +176,12 @@ export default function ScanReviewScreen({
   onActivityClick,
   onProfileClick,
   onParsedReceipt,
-}: ScanReviewScreenProps) {
-  const receiptPreview = useFileUrl(receiptFile);
+}: ScanReviewScreenProps) {const team=usePeople(initialPeople,accountName);
+const [title,nameBill]=useState(initialTitle)
+const [choices,choose]=useState<string[][]>(initialSelections)
+const ids=team.people.map(p=>p.id)
+const picked=(index:number)=>ids.filter(id=>choices[index]?.includes(id))
+const receiptPreview = useFileUrl(receiptFile);
 
   const [processingStatus, setProcessingStatus] =
     useState<ProcessingStatus>(
@@ -342,7 +348,7 @@ export default function ScanReviewScreen({
     });
   };
 
-  const handleRemoveItem = (index: number) => {
+  const handleRemoveItem = (index: number) => {choose(receipt?.items.map((_,i)=>picked(i)).filter((_,i)=>i!==index)||[])
     if (!receipt) return;
 
     updateReceipt({
@@ -398,7 +404,12 @@ export default function ScanReviewScreen({
       },
     );
 
-    onContinue({ ...receipt, items: validItems });
+    if(!team.valid())return
+if(validItems.length!==receipt.items.length)return window.alert("Lengkapi atau hapus item kosong.")
+const selections=receipt.items.map((_,i)=>picked(i))
+if(selections.some(v=>!v.length))return window.alert("Pilih peserta untuk setiap item.")
+if(ids.some(id=>!selections.some(x=>x.includes(id))))return window.alert("Ada peserta yang belum mendapat item.")
+onContinue({ ...receipt, items: validItems },team.people,selections,title);
   };
 
   const shell = (content: ReactNode) => (
@@ -429,28 +440,27 @@ export default function ScanReviewScreen({
 
       <section className={styles.progressSection+" flow-progress"}>
         <div className={styles.progressHeading}>
-          <h2>Scan &amp; Review Struk</h2>
-          <span>02 / 06</span>
+          <h2>Peserta dan item</h2>
+          <span>02 / 04</span>
         </div>
 
         <div
           className={styles.progressTrack}
-          aria-label="Tahap 2 dari 6"
+          aria-label="Tahap 2 dari 4"
         >
           <span className={styles.completed} />
           <span className={styles.active} />
           <span />
           <span />
-          <span />
-          <span />
         </div>
       </section>
+<div className="scan-team"><label>Nama tagihan<input value={title} onChange={e=>nameBill(e.target.value)} placeholder="Otomatis dari nama tempat" maxLength={60}/></label><Team team={team}/>{processingStatus==="processing"&&<p role="status">Membaca struk… Isi peserta sambil menunggu.</p>}</div>
     </div>
   );
 
   if (processingStatus === "processing") {
     return shell(
-      <main className={styles.processingPage}>
+      <main className={styles.page}>
         {progressHeader}
 
         <div className={styles.processingCard}>
@@ -665,10 +675,10 @@ export default function ScanReviewScreen({
       <div className={styles.content}>
         <section className={styles.heading}>
           <span className={styles.eyebrow}>
-            AI RECEIPT PARSING
+            RINCIAN STRUK
           </span>
 
-          <h1>Periksa hasil pembacaan struk</h1>
+          <h1>Cek dan bagi item</h1>
 
           <p>
             LUNAS sudah mengenali informasi dari struk.
@@ -766,7 +776,7 @@ export default function ScanReviewScreen({
             </button>
           </div>
 
-          <div className={styles.receiptItemsList}>
+          <div className="pick-inline"><button type="button" onClick={()=>choose(receipt.items.map(()=>ids))}>Bagi rata semua</button><button type="button" onClick={()=>choose([])}>Kosongkan</button></div><div className={styles.receiptItemsList}>
             {receipt.items.map((item, index) => (
               <div
                 key={index}
@@ -841,6 +851,7 @@ export default function ScanReviewScreen({
                     Hapus
                   </button>
                 </div>
+<div className="scan-picks"><Picker title={item.name} people={team.people} selected={picked(index)} save={v=>choose(receipt.items.map((_,i)=>i===index?v:picked(i)))}/></div>
               </div>
             ))}
 
@@ -964,7 +975,7 @@ export default function ScanReviewScreen({
             className={styles.continueButton}
             onClick={handleContinue}
           >
-            Konfirmasi dan Lanjutkan
+            Cek pembagian
             <span aria-hidden="true">→</span>
           </button>
         </footer>

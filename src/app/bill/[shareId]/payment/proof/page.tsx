@@ -333,7 +333,7 @@ try {
             href={`/bill/${shareId}/payment`}
             className={styles.secondaryButton}
           >
-            Kembali ke Payment Overview
+            Kembali ke pembayaran
           </Link>
         </div>
       </main>
@@ -341,16 +341,16 @@ try {
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.container}>
+    <main className={styles.page+" lb-page"}>
+      <div className={styles.container+" lb-container"}>
         <Link
           href={`/bill/${shareId}/payment`}
-          className={styles.backLink}
+          className={styles.backLink+" flow-back"}
         >
-          ← Kembali ke Payment Overview
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14 6-6 6 6 6"/></svg> Kembali ke pembayaran
         </Link>
 
-        <header className={styles.header}>
+        <header className={styles.header+" lb-header"}>
           <span className={styles.eyebrow}>LANGKAH PEMBAYARAN</span>
           <h1>Upload Bukti Pembayaran</h1>
           <p>
@@ -359,7 +359,7 @@ try {
           </p>
         </header>
 
-        <section className={styles.identityCard}>
+        <section className={styles.identityCard+" lb-identityCard"}>
           <div className={styles.avatar}>
             {participantName.charAt(0).toUpperCase()}
           </div>
@@ -370,7 +370,7 @@ try {
           </div>
         </section>
 
-        <section className={styles.uploadCard}>
+        <section className={styles.uploadCard+" lb-uploadCard"}>
           <div className={styles.uploadHeading}>
             <h2>Bukti Pembayaran</h2>
             <span className={styles.requiredBadge}>Wajib</span>
@@ -397,7 +397,7 @@ try {
               <span>JPG, PNG, WEBP, atau PDF · Maksimal 3 MB</span>
             </label>
           ) : (
-            <div className={styles.previewCard}>
+            <div className={styles.previewCard+" lb-previewCard"}>
               <div className={styles.previewHeader}>
                 <div className={styles.previewInfo}>
                   <strong>Preview Bukti</strong>

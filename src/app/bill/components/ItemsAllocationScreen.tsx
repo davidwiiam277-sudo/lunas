@@ -1,5 +1,6 @@
 
 "use client";
+import {Picker} from "@/components/People"
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -273,15 +274,16 @@ export default function ItemsAllocationScreen({
   onProfileClick,
 }: ItemsAllocationScreenProps) {
 
+function clean(item:BillItem|DraftBillItem){const d=toDraftItem(item);return {...d,participantIds:participants.filter(p=>initialSplitEvenly||d.participantIds.includes(p.id)).map(p=>p.id)}}
 const [items, setItems] = useState<DraftBillItem[]>(() => {
   if (initialDraftItems?.length) {
     return initialDraftItems.map((item) =>
-      toDraftItem(item as BillItem | DraftBillItem)
+      clean(item as DraftBillItem)
     );
   }
 
   if (initialItems.length > 0) {
-    return initialItems.map(toDraftItem);
+    return initialItems.map(clean);
   }
 
   return [createEmptyItem()];
@@ -388,24 +390,6 @@ useEffect(() => {
 
     setSplitEvenly(false);
     setFormError("");
-  };
-
-  const handleParticipantToggle = (
-    itemId: string,
-    participantId: string
-  ) => {
-    updateItem(itemId, (item) => {
-      const isSelected = item.participantIds.includes(participantId);
-
-      return {
-        ...item,
-        participantIds: isSelected
-          ? item.participantIds.filter((id) => id !== participantId)
-          : [...item.participantIds, participantId],
-      };
-    });
-
-    setSplitEvenly(false);
   };
 
   const handleContinue = (event: FormEvent<HTMLFormElement>) => {
@@ -614,20 +598,20 @@ useEffect(() => {
           <section className={styles.progressSection+" flow-progress"}>
             <div className={styles.progressHeading}>
               <span>Item, Alokasi & Biaya</span>
-              <span className={styles.progressCount}>04 / 06</span>
+              <span className={styles.progressCount}>02 / 04</span>
             </div>
 
             <div
               className={styles.progressTrack}
-              aria-label="Langkah 4 dari 6"
+              aria-label="Langkah 2 dari 4"
             >
-              {Array.from({ length: 6 }).map((_, index) => (
+              {Array.from({ length: 4 }).map((_, index) => (
                 <span
                   key={index}
                   className={
-                    index < 3
+                    index < 1
                       ? styles.progressCompleted
-                      : index === 3
+                      : index === 1
                         ? styles.progressActive
                         : styles.progressUpcoming
                   }
@@ -802,35 +786,7 @@ useEffect(() => {
                         <span>Pilih satu atau lebih peserta</span>
                       </div>
 
-                      <div className={styles.participantChips}>
-                        {participants.map((participant) => {
-                          const selected = item.participantIds.includes(
-                            participant.id
-                          );
-
-                          return (
-                            <button
-                              key={participant.id}
-                              type="button"
-                              aria-pressed={selected}
-                              className={`${styles.participantChip} ${
-                                selected ? styles.chipSelected : ""
-                              }`}
-                              onClick={() =>
-                                handleParticipantToggle(
-                                  item.id,
-                                  participant.id
-                                )
-                              }
-                            >
-                              <span className={styles.chipCheck}>
-                                {selected ? "✓" : "+"}
-                              </span>
-                              {participant.name}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <Picker title={item.name} people={participants} selected={item.participantIds} save={ids=>{updateItem(item.id,x=>({...x,participantIds:ids}));setSplitEvenly(false)}}/>
                     </div>
                   </article>
                 );

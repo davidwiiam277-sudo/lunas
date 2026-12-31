@@ -467,11 +467,11 @@ function ParticipantPaymentContent() {
   const charges = bill.charges as BillCharges;
 
   return (
-    <main className={styles.page}>
-      <div className={styles.container}>
-        <header className={styles.header}>
-          <Link href={`/bill/${shareId}`} className={styles.backLink}>
-            ← Ganti Peserta
+    <main className={styles.page+" lb-page"}>
+      <div className={styles.container+" lb-container"}>
+        <header className={styles.header+" lb-header"}>
+          <Link href={`/bill/${shareId}`} className={styles.backLink+" flow-back"}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14 6-6 6 6 6"/></svg> Ganti Peserta
           </Link>
 
           <div className={styles.billHeader}>
@@ -488,7 +488,7 @@ function ParticipantPaymentContent() {
           </div>
         </header>
 
-        <section className={styles.identityCard}>
+        <section className={styles.identityCard+" lb-identityCard"}>
           <div className={styles.avatar}>
             {participantName.charAt(0).toUpperCase()}
           </div>
@@ -501,13 +501,13 @@ function ParticipantPaymentContent() {
           </div>
         </section>
 
-        <section className={styles.card}>
+        <section className={styles.card+" lb-card"}>
           <div className={styles.sectionHeader}>
-            <h2>Ringkasan Pembayaran</h2>
-            <span className={styles.mutedLabel}>Bagian kamu</span>
+            <h2>Bagian kamu</h2>
+
           </div>
 
-          <div className={styles.totalAmount}>
+          <div className={styles.totalAmount+" lb-totalAmount"}>
             {formatRupiah(paymentDetails.total)}
           </div>
 
@@ -675,7 +675,7 @@ function ParticipantPaymentContent() {
           </div>
         </section>
 
-        <section className={styles.card}>
+        <section className={styles.card+" lb-card"}>
           <div className={styles.sectionHeader}>
             <h2>Tujuan Pembayaran</h2>
           </div>
@@ -723,7 +723,7 @@ function ParticipantPaymentContent() {
           )}
         </section>
 
-        <section className={styles.card}>
+        <section className={styles.card+" lb-card"}>
           <div className={styles.sectionHeader}>
             <h2>Status Pembayaran</h2>
             <span

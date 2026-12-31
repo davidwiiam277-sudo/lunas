@@ -1,4 +1,6 @@
 "use client";
+import {usePeople,Team,type PeopleProps} from "@/components/People"
+import type {Participant} from "@/app/bill/components/ParticipantsScreen"
 
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -12,9 +14,9 @@ export interface BillInfoData {
   notes: string;
 }
 
-interface BillInfoScreenProps {
+interface BillInfoScreenProps extends PeopleProps {
   onBack: () => void;
-  onContinue: (data: BillInfoData) => void;
+  onContinue: (data: BillInfoData,participants:Participant[]) => void;
   initialData?: Partial<BillInfoData>;
   onChange: (data: BillInfoData) => void;
   onHomeClick: () => void;
@@ -32,7 +34,7 @@ function getLocalDateString() {
   return `${year}-${month}-${day}`;
 }
 
-export default function BillInfoScreen({
+export default function BillInfoScreen({initialPeople,accountName,
   onBack,
   onContinue,
   initialData,
@@ -41,7 +43,7 @@ export default function BillInfoScreen({
   onHistoryClick,
   onActivityClick,
   onProfileClick,
-}: BillInfoScreenProps) {
+}: BillInfoScreenProps) {const team=usePeople(initialPeople,accountName);
   const [date, setDate] = useState(
     initialData?.date || getLocalDateString()
   );
@@ -82,14 +84,14 @@ export default function BillInfoScreen({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!date) return;
+    if (!date||!team.valid()) return;
 
     onContinue({
       date,
       billTitle: billTitle.trim(),
       merchant: merchant.trim(),
       notes: notes.trim(),
-    });
+    },team.people);
   };
 
   return (
@@ -118,20 +120,20 @@ export default function BillInfoScreen({
           <section className={styles.progressSection+" flow-progress"}>
             <div className={styles.progressHeading}>
               <span>Informasi Tagihan</span>
-              <span className={styles.progressCount}>02 / 06</span>
+              <span className={styles.progressCount}>01 / 04</span>
             </div>
 
             <div
               className={styles.progressTrack}
-              aria-label="Langkah 2 dari 6"
+              aria-label="Langkah 1 dari 4"
             >
-              {Array.from({ length: 6 }).map((_, index) => (
+              {Array.from({ length: 4 }).map((_, index) => (
                 <span
                   key={index}
                   className={
-                    index < 1
+                    index < 0
                       ? styles.progressCompleted
-                      : index === 1
+                      : index === 0
                         ? styles.progressActive
                         : styles.progressUpcoming
                   }
@@ -141,7 +143,7 @@ export default function BillInfoScreen({
           </section>
 
           <section className={styles.intro+" flow-intro"}>
-            <h1>Buat tagihan baru</h1>
+            <h1>Tagihan dan peserta</h1>
 
             <p>
               Mulai dengan informasi dasar tagihanmu.
@@ -247,7 +249,7 @@ export default function BillInfoScreen({
 
               </div>
             </div>
-          </form>
+          <Team team={team}/></form>
 
           <div className={styles.actionBar}>
             <button
