@@ -10,7 +10,8 @@ const handleHomeNavigation = () => {
 };
 
 interface HomeScreenProps {
-  loginOpen:boolean;
+  displayName: string;
+  loginOpen: boolean;
   onGroups: () => void;
   onScanReceipt: () => void;
   onManualBill: () => void;
@@ -31,6 +32,7 @@ interface HomeScreenProps {
 }
 
 export default function HomeScreen({
+  displayName,
   loginOpen,
   onGroups,
   onScanReceipt,
@@ -47,6 +49,7 @@ export default function HomeScreen({
 }: HomeScreenProps) {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
 
+  const [unread, setUnread] = useState(0);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const handleReceiptSelected = (
@@ -68,6 +71,7 @@ export default function HomeScreen({
   return (
     <div className={styles.homeLayout}>
       <AppNavigation
+        onUnread={setUnread}
         activeItem="home"
         onHomeClick={handleHomeNavigation}
         onHistoryClick={onHistoryClick}
@@ -75,23 +79,54 @@ export default function HomeScreen({
         onProfileClick={onProfileClick}
       />
 
-      <main className={styles.home+" lunas-surface"}>
-        <header className={styles.header}>
-          <div className={styles.logo} aria-label="LUNAS">
-            <span className={styles.logoMark}>L</span>
-            <span>LUNAS</span>
-          </div>
-        </header>
-
+      <main className={styles.home + " lunas-surface"}>
+        <div className={styles.shortcuts}>
+          <button onClick={onProfileClick} aria-label="Buka profil">
+            <b>{displayName.charAt(0).toUpperCase()}</b>
+            <span>
+              Halo,<strong>{displayName}</strong>
+            </span>
+          </button>
+          <button
+            onClick={onActivityClick}
+            aria-label={unread ? "Notifikasi baru" : "Buka aktivitas"}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.8"
+            >
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+            </svg>
+            {unread > 0 && <i />}
+          </button>
+        </div>
         {!loginOpen && !isScanSourceOpen && <PwaInstallBanner />}
 
         <section className={styles.hero}>
           <div className={styles.heroContent}>
-            <span className="welcome-label">WELCOME TO LUNAS</span><h1>Split bills,<br/><span>without the hassle</span></h1>
+            <span className="welcome-label">WELCOME TO LUNAS</span>
+            <h1>
+              Split bills,
+              <br />
+              <span>without the hassle</span>
+            </h1>
+            <p>
+              Buat tagihan, bagi pengeluaran, dan pantau pembayaran bersama
+              dengan lebih mudah.
+            </p>
           </div>
 
           <div className={styles.featureSection}>
-            <div className={styles.sectionHeading}><h2>Mulai dari mana?</h2></div><div className={styles.featureGrid}>
+            <div className={styles.sectionHeading}>
+              <h2>Mulai dari mana?</h2>
+            </div>
+            <div className={styles.featureGrid}>
               <button
                 type="button"
                 className={`${styles.featureCard} ${styles.manualCard}`}
@@ -169,7 +204,6 @@ export default function HomeScreen({
                 <span className={styles.featureDescription}>
                   Catat pengeluaran dan hitung saldo grup.
                 </span>
-
               </button>
             </div>
           </div>

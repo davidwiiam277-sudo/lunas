@@ -90,10 +90,6 @@ function getBillTitle(item: HistoryItem): string {
   return item.name?.trim() || "Tagihan Tanpa Judul";
 }
 
-function getDraftMerchant(item: DraftHistoryItem): string {
-  return item.draft.billInfo.merchant?.trim() || "Merchant belum diisi";
-}
-
 function getDraftParticipantCount(item: DraftHistoryItem): number {
   return item.draft.participants.length;
 }
@@ -138,8 +134,6 @@ export default function HistoryScreen({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [search, find] = useState("");
-  const query = search.trim().toLowerCase();
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -229,15 +223,8 @@ export default function HistoryScreen({
 
   const filteredItems = useMemo(
     () =>
-      historyItems
-        .filter(
-          (item) =>
-            getBillTitle(item).toLowerCase().includes(query) ||
-            (item.type === "Draft" &&
-              getDraftMerchant(item).toLowerCase().includes(query)),
-        )
-        .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
-    [query, historyItems],
+      [...historyItems].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
+    [historyItems],
   );
   const selectableItems = filteredItems.filter(
     (item) => item.type === "Draft" || item.type === "Completed",
@@ -395,10 +382,18 @@ export default function HistoryScreen({
         onProfileClick={onProfileClick}
       />
       <main className={styles.historyMain + " lunas-surface"}>
-        <Heading
-          title="Riwayat"
-          description="Temukan kembali tagihan dan grupmu."
-        />
+        <div className="history-head">
+          <Heading title="Riwayat" description="" />
+          {!shared && selectableItems.length > 0 && (
+            <button
+              className="select-history"
+              disabled={isDeleting}
+              onClick={handleToggleSelectMode}
+            >
+              {isSelectMode ? "Batal" : "Pilih"}
+            </button>
+          )}
+        </div>
         <div className={styles.tools}>
           <div className={styles.switcher}>
             {["Tagihan", "Grup"].map((label, i) => (
@@ -408,7 +403,7 @@ export default function HistoryScreen({
                 aria-pressed={shared === !!i}
                 onClick={() => {
                   choose(!!i);
-                  find("");
+
                   setIsSelectMode(false);
                   setSelectedIds([]);
                 }}
@@ -417,31 +412,10 @@ export default function HistoryScreen({
               </button>
             ))}
           </div>
-          <label className={styles.search}>
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <circle cx="10" cy="10" r="7" />
-              <path d="M15 15l6 6" />
-            </svg>
-            <input
-              aria-label="Cari"
-              type="search"
-              placeholder={shared ? "Cari grup" : "Cari tagihan"}
-              value={search}
-              disabled={isSelectMode}
-              onChange={(e) => find(e.target.value)}
-            />
-          </label>
         </div>
         {shared ? (
           google ? (
-            <GroupHistory query={query} open={openGroup} />
+            <GroupHistory query="" open={openGroup} />
           ) : (
             <button
               className={styles.filterActive}
@@ -458,14 +432,12 @@ export default function HistoryScreen({
           </div>
         ) : !filteredItems.length ? (
           <section className={styles.emptyState}>
-            <h2>{query ? "Tagihan tidak ditemukan" : "Belum ada tagihan"}</h2>
-            <p>
-              {query ? "Coba nama lain." : "Buat tagihan pertama dari Beranda."}
-            </p>
+            <h2>Belum ada tagihan</h2>
+            <p>Mulai dari Beranda.</p>{" "}
           </section>
         ) : (
           <>
-            {selectableItems.length > 0 && (
+            {isSelectMode && (
               <div className={styles.manage}>
                 {isSelectMode && (
                   <>
@@ -480,9 +452,6 @@ export default function HistoryScreen({
                     </button>
                   </>
                 )}
-                <button onClick={handleToggleSelectMode}>
-                  {isSelectMode ? "Batal" : "Pilih"}
-                </button>
               </div>
             )}
             <div className={styles.list}>

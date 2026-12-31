@@ -1,4 +1,5 @@
 "use client";
+import { ProfileHeading } from "@/components/layout/Surface";
 
 import { useEffect, useState } from "react";
 import AppNavigation from "@/components/layout/AppNavigation";
@@ -76,7 +77,7 @@ const EMPTY_FORM: DestinationForm = {
 };
 
 function isStructured(
-  destination: PaymentDestination
+  destination: PaymentDestination,
 ): destination is StructuredPaymentDestination {
   return "type" in destination;
 }
@@ -93,17 +94,16 @@ export default function PaymentSettingsScreen({
   onActivityClick,
   onProfileClick,
 }: PaymentSettingsScreenProps) {
-  const [destinations, setDestinations] = useState<
-    PaymentDestination[]
-  >([]);
+  const [destinations, setDestinations] = useState<PaymentDestination[]>([]);
 
   const [formMode, setFormMode] = useState<FormMode>("add");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<DestinationForm>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
-  const [deleteTarget, setDeleteTarget] =
-    useState<PaymentDestination | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PaymentDestination | null>(
+    null,
+  );
   const [actionError, setActionError] = useState("");
 
   useEffect(() => {
@@ -193,7 +193,7 @@ export default function PaymentSettingsScreen({
 
     if (!saved) {
       setFormError(
-        "Data gagal disimpan. Periksa penyimpanan browser dan coba kembali."
+        "Data gagal disimpan. Periksa penyimpanan browser dan coba kembali.",
       );
       return;
     }
@@ -232,9 +232,7 @@ export default function PaymentSettingsScreen({
   };
 
   const providerOptions =
-    form.type === "Bank"
-      ? BANK_PROVIDERS
-      : EWALLET_PROVIDERS;
+    form.type === "Bank" ? BANK_PROVIDERS : EWALLET_PROVIDERS;
 
   return (
     <div className={styles.appShell}>
@@ -246,34 +244,9 @@ export default function PaymentSettingsScreen({
         onProfileClick={onProfileClick}
       />
 
-      <main className={styles.mainContent}>
-        <div className={styles.pageContainer}>
-          <button
-            type="button"
-            className={styles.textButton}
-            onClick={onProfileClick}
-          >
-            ← Kembali ke Profil
-          </button>
-
-          <header className={styles.pageHeader}>
-            <div>
-              <h1>Pengaturan Pembayaran</h1>
-              <p className={styles.pageDescription}>
-                Kelola rekening bank dan e-wallet untuk menerima pembayaran tagihan.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className={styles.primaryButton}
-              onClick={openAddForm}
-            >
-              <span aria-hidden="true">+</span>
-              Tambah
-            </button>
-          </header>
-
+      <main className="lunas-surface">
+        <div className={styles.pageContainer + " lunas-inner"}>
+          <ProfileHeading title="Pengaturan pembayaran" back={onProfileClick} />
           {actionError && (
             <div className={styles.errorBanner} role="alert">
               {actionError}
@@ -284,24 +257,22 @@ export default function PaymentSettingsScreen({
             <div className={styles.sectionHeading}>
               <div>
                 <h2>Rekening & E-Wallet</h2>
-                <p>
-                  Destination Default otomatis dipilih saat membuat tagihan.
-                </p>
+                <p>Rekening utama otomatis dipilih untuk tagihan baru.</p>
               </div>
-
-              <span className={styles.countLabel}>
-                {destinations.length} tersimpan
-              </span>
+              {destinations.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  onClick={openAddForm}
+                >
+                  + Tambah
+                </button>
+              )}
             </div>
-
             {destinations.length === 0 ? (
               <div className={styles.emptyState}>
                 <div className={styles.emptyIcon}>+</div>
                 <h3>Belum ada rekening atau e-wallet</h3>
-                <p>
-                  Tambahkan rekening bank atau e-wallet agar bisa digunakan
-                  pada tagihan.
-                </p>
                 <button
                   type="button"
                   className={styles.secondaryButton}
@@ -314,8 +285,7 @@ export default function PaymentSettingsScreen({
               <div className={styles.destinationList}>
                 {destinations.map((destination) => {
                   const structured = isStructured(destination);
-                  const isDefault =
-                    structured && destination.isDefault;
+                  const isDefault = structured && destination.isDefault;
 
                   return (
                     <article
@@ -350,9 +320,7 @@ export default function PaymentSettingsScreen({
                             </div>
 
                             <span className={styles.typeLabel}>
-                              {structured
-                                ? destination.type
-                                : "Format lama"}
+                              {structured ? destination.type : "Format lama"}
                             </span>
                           </div>
                         </div>
@@ -407,9 +375,7 @@ export default function PaymentSettingsScreen({
                           <button
                             type="button"
                             className={styles.setDefaultButton}
-                            onClick={() =>
-                              handleSetDefault(destination.id)
-                            }
+                            onClick={() => handleSetDefault(destination.id)}
                           >
                             Jadikan Default
                           </button>
@@ -466,12 +432,11 @@ export default function PaymentSettingsScreen({
 
             {formMode === "edit" &&
               destinations.some(
-                (item) =>
-                  item.id === editingId && !isStructured(item)
+                (item) => item.id === editingId && !isStructured(item),
               ) && (
                 <div className={styles.legacyNotice}>
-                  Data ini menggunakan format lama. Lengkapi seluruh
-                  informasi di bawah untuk memperbaruinya.
+                  Data ini menggunakan format lama. Lengkapi seluruh informasi
+                  di bawah untuk memperbaruinya.
                 </div>
               )}
 
@@ -618,8 +583,8 @@ export default function PaymentSettingsScreen({
             </p>
 
             <p className={styles.confirmWarning}>
-              Data akan dihapus permanen dari akun. Tagihan yang sudah
-              dibuat tidak akan terpengaruh.
+              Data akan dihapus permanen dari akun. Tagihan yang sudah dibuat
+              tidak akan terpengaruh.
               {isStructured(deleteTarget) &&
                 deleteTarget.isDefault &&
                 " Jika ini Default, rekening tersimpan paling awal berikutnya akan menjadi Default."}

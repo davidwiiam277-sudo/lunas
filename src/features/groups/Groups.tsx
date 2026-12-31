@@ -1,5 +1,5 @@
 "use client";
-import {Skeleton} from "@/components/layout/Surface";
+import { Skeleton } from "@/components/layout/Surface";
 import {
   useState,
   useEffect,
@@ -7,6 +7,8 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { seen, mark } from "@/features/activity/read";
+import InstallPopup from "@/components/pwa/PwaInstallBanner";
 import Invite from "./Invite";
 import AppNavigation from "@/components/layout/AppNavigation";
 import layout from "@/features/history/components/HistoryScreen.module.css";
@@ -61,7 +63,7 @@ function useGroups() {
       {error} <button onClick={load}>Coba lagi</button>
     </p>
   ) : !data ? (
-    <Skeleton rows={2}/>
+    <Skeleton rows={2} />
   ) : null;
   return { data, load, status };
 }
@@ -86,17 +88,39 @@ function List({ data, open }: { data: Snapshot; open: Open }) {
     </>
   );
 }
-export function GroupHistory({ open,query }: { open: Open;query:string }) {
+export function GroupHistory({ open, query }: { open: Open; query: string }) {
   const { data, status } = useGroups();
   return (
     <div className={s.panel}>
       {status}
-{data&&data.groups.filter(r=>r.document.name.toLowerCase().includes(query)).map(({id,document:g,updated_at})=>{
-const index=g.members.findIndex(m=>m.id===data.me)
-const net=balance(g).rows[index]?.net??0
-return <button className={s.row} key={id} onClick={()=>open(id)}><span><strong>{g.name}</strong><small>{g.people.length} anggota · {g.expenses.length} pengeluaran · {when(updated_at)}</small>{net>0?"Kamu akan menerima":net<0?"Kamu perlu bayar":"Saldo kamu impas"}</span><b>{currency(Math.abs(net))} ›</b></button>
-})}
-{data&&!data.groups.some(r=>r.document.name.toLowerCase().includes(query))&&<p>{query?"Grup tidak ditemukan.":"Belum ada grup."}</p>}
+      {data &&
+        data.groups
+          .filter((r) => r.document.name.toLowerCase().includes(query))
+          .map(({ id, document: g, updated_at }) => {
+            const index = g.members.findIndex((m) => m.id === data.me);
+            const net = balance(g).rows[index]?.net ?? 0;
+            return (
+              <button className={s.row} key={id} onClick={() => open(id)}>
+                <span>
+                  <strong>{g.name}</strong>
+                  <small>
+                    {g.people.length} anggota · {g.expenses.length} pengeluaran
+                    · {when(updated_at)}
+                  </small>
+                  {net > 0
+                    ? "Kamu akan menerima"
+                    : net < 0
+                      ? "Kamu perlu bayar"
+                      : "Saldo kamu impas"}
+                </span>
+                <b>{currency(Math.abs(net))} ›</b>
+              </button>
+            );
+          })}
+      {data &&
+        !data.groups.some((r) =>
+          r.document.name.toLowerCase().includes(query),
+        ) && <p>{query ? "Grup tidak ditemukan." : "Belum ada grup."}</p>}
       <button onClick={() => open("")}>Kelola grup</button>
     </div>
   );
@@ -115,9 +139,24 @@ async function send(body: Command) {
 export function Timeline({ open, bill }: { open: Open; bill: Open }) {
   const { data, status } = useGroups();
   const [limit, more] = useState(6);
+  useEffect(() => {
+    if (!data) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const ids = entries
+          .filter((e) => e.isIntersecting && e.intersectionRatio >= 0.5)
+          .map((e) => Number(e.target.getAttribute("data-notice")));
+        if (!document.hidden && ids.length) mark(data.me, ids);
+      },
+      { threshold: 0.5, rootMargin: "0px 0px -68px 0px" },
+    );
+    document
+      .querySelectorAll("[data-notice]")
+      .forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [data, limit]);
   return (
     <section className={s.panel}>
-      <h2>Notifikasi</h2>
       {status}
       {data && !data.events.length && <p>Belum ada notifikasi baru.</p>}
       {data?.events.slice(0, limit).map((e) => {
@@ -125,7 +164,8 @@ export function Timeline({ open, bill }: { open: Open; bill: Open }) {
         return (
           <button
             key={e.id}
-            className={s.row}
+            data-notice={e.id}
+            className={s.row + (seen(data.me).includes(e.id) ? "" : " unseen")}
             disabled={!group && !e.bill_id}
             onClick={() =>
               group ? open(group.id) : e.bill_id && bill(e.bill_id)
@@ -169,6 +209,7 @@ export default function Groups({
   ...nav
 }: Nav & { initial: string; invite: string }) {
   const { data, status, load } = useGroups();
+  const [created, createdNow] = useState(false);
   const [id, open] = useState(initial);
   const [mode, show] = useState(invite ? "join" : "");
   const [msg, info] = useState("");
@@ -192,6 +233,7 @@ export default function Groups({
       window.dispatchEvent(new Event("lunas:actions"));
       await load();
       select(result.id || "");
+      if (body.action === "create") createdNow(true);
       info(result.message);
     } catch (e) {
       info(e instanceof Error ? e.message : "Gagal menyimpan.");
@@ -202,6 +244,7 @@ export default function Groups({
   }
   return (
     <div className={layout.historyLayout}>
+      {created && <InstallPopup afterShare />}
       <AppNavigation activeItem="home" {...nav} />
       <main className={layout.historyMain}>
         <section className={layout.pageHeading}>
@@ -571,5 +614,33 @@ function Expense({
         </button>
       </div>
     </form>
+  );
+}
+export function GroupPayments({ open }: { open: Open }) {
+  const { data, status } = useGroups();
+  const rows = data?.groups.flatMap(({ id, document: g }) => {
+    const i = g.members.findIndex((m) => m.id === data.me);
+    return g.due
+      .filter((t) => t.from === i || t.to === i)
+      .map((t, k) => (
+        <button key={id + k} className={s.row} onClick={() => open(id)}>
+          <span>
+            <strong>{g.name}</strong>
+            {g.people[t.from]} → {g.people[t.to]}
+            <small>
+              {t.state === "pending" ? "Menunggu konfirmasi" : "Belum lunas"}
+            </small>
+          </span>
+          <b>{currency(t.amount)} ›</b>
+        </button>
+      ));
+  });
+  return (
+    <section className={s.panel}>
+      <h2>Grup</h2>
+      {status}
+      {rows}
+      {rows?.length === 0 && <p>Tidak ada transfer grup tertunda.</p>}
+    </section>
   );
 }

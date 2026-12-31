@@ -1,16 +1,15 @@
-
 "use client";
-import {Heading,Skeleton} from "@/components/layout/Surface";
+import { Heading, Skeleton } from "@/components/layout/Surface";
 
 import { useCallback, useEffect, useState } from "react";
 
-import {Timeline} from "@/features/groups/Groups";
+import { GroupPayments, Timeline } from "@/features/groups/Groups";
 import AppNavigation from "@/components/layout/AppNavigation";
 
 import styles from "./ActivityScreen.module.css";
 
 interface ActivityScreenProps {
-  openGroup:(id:string)=>void;
+  openGroup: (id: string) => void;
   onHomeClick: () => void;
   onHistoryClick: () => void;
   onOpenBill: (billId: string) => void;
@@ -70,14 +69,13 @@ export default function ActivityScreen({
   onOpenBill,
   onProfileClick,
 }: ActivityScreenProps) {
+  const [payments, tab] = useState(false);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [processingKey, setProcessingKey] = useState("");
 
   const loadActivity = useCallback(async () => {
-
-
     try {
       const response = await fetch("/api/organizer/activity", {
         method: "GET",
@@ -87,9 +85,7 @@ export default function ActivityScreen({
       const result = (await response.json()) as ActivityResponse;
 
       if (!response.ok || !result.success || !result.data) {
-        throw new Error(
-          result.error?.message || "Aktivitas gagal dimuat."
-        );
+        throw new Error(result.error?.message || "Aktivitas gagal dimuat.");
       }
 
       setActivities(result.data.activities);
@@ -98,7 +94,7 @@ export default function ActivityScreen({
       setError(
         err instanceof Error
           ? err.message
-          : "Aktivitas gagal dimuat. Silakan coba kembali."
+          : "Aktivitas gagal dimuat. Silakan coba kembali.",
       );
     } finally {
       setIsLoading(false);
@@ -106,9 +102,11 @@ export default function ActivityScreen({
   }, []);
 
   useEffect(() => {
-    const timer=setTimeout(loadActivity,0);
+    const timer = setTimeout(loadActivity, 0);
 
-    const refresh=setInterval(()=>{if(!document.hidden)void loadActivity()},30000);
+    const refresh = setInterval(() => {
+      if (!document.hidden) void loadActivity();
+    }, 30000);
     const handleFocus = () => {
       void loadActivity();
     };
@@ -116,7 +114,8 @@ export default function ActivityScreen({
     window.addEventListener("focus", handleFocus);
 
     return () => {
-      clearTimeout(timer);clearInterval(refresh);
+      clearTimeout(timer);
+      clearInterval(refresh);
       window.removeEventListener("focus", handleFocus);
     };
   }, [loadActivity]);
@@ -127,7 +126,7 @@ export default function ActivityScreen({
 
   const handleReviewConfirmation = async (
     activity: ActivityItem,
-    decision: PaymentDecision
+    decision: PaymentDecision,
   ) => {
     const key = `${activity.billId}:${activity.participantId}`;
 
@@ -135,7 +134,7 @@ export default function ActivityScreen({
 
     if (decision === "reject") {
       const confirmed = window.confirm(
-        `Tolak konfirmasi pembayaran dari ${activity.participantName}? Status pembayaran peserta akan dikembalikan menjadi Unpaid.`
+        `Tolak konfirmasi pembayaran dari ${activity.participantName}? Status pembayaran peserta akan dikembalikan menjadi Unpaid.`,
       );
 
       if (!confirmed) return;
@@ -152,7 +151,7 @@ export default function ActivityScreen({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ decision }),
-        }
+        },
       );
 
       const result = await response.json();
@@ -162,7 +161,7 @@ export default function ActivityScreen({
           result.error?.message ||
             (decision === "accept"
               ? "Konfirmasi pembayaran gagal diterima."
-              : "Konfirmasi pembayaran gagal ditolak.")
+              : "Konfirmasi pembayaran gagal ditolak."),
         );
       }
 
@@ -172,7 +171,7 @@ export default function ActivityScreen({
       window.alert(
         err instanceof Error
           ? err.message
-          : "Terjadi kesalahan saat memproses konfirmasi pembayaran."
+          : "Terjadi kesalahan saat memproses konfirmasi pembayaran.",
       );
     } finally {
       setProcessingKey("");
@@ -185,7 +184,7 @@ export default function ActivityScreen({
     if (processingKey === key) return;
 
     const confirmed = window.confirm(
-      `Tandai pembayaran ${activity.participantName} sebagai Paid?`
+      `Tandai pembayaran ${activity.participantName} sebagai Paid?`,
     );
 
     if (!confirmed) return;
@@ -203,26 +202,21 @@ export default function ActivityScreen({
           body: JSON.stringify({
             participantId: activity.participantId,
           }),
-        }
+        },
       );
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
         throw new Error(
-          result.error?.message ||
-            "Gagal memperbarui status pembayaran."
+          result.error?.message || "Gagal memperbarui status pembayaran.",
         );
       }
 
       await loadActivity();
       window.dispatchEvent(new Event("lunas:refresh"));
     } catch (err) {
-      window.alert(
-        err instanceof Error
-          ? err.message
-          : "Operasi gagal."
-      );
+      window.alert(err instanceof Error ? err.message : "Operasi gagal.");
     } finally {
       setProcessingKey("");
     }
@@ -234,7 +228,7 @@ export default function ActivityScreen({
       existing.push(activity);
       map.set(activity.billId, existing);
       return map;
-    }, new Map<string, ActivityItem[]>())
+    }, new Map<string, ActivityItem[]>()),
   );
 
   return (
@@ -242,171 +236,192 @@ export default function ActivityScreen({
       <AppNavigation
         activeItem="activity"
         onHomeClick={onHomeClick}
-        onActivityClick={() => {void loadActivity(); window.dispatchEvent(new Event("lunas:refresh"));}}
+        onActivityClick={() => {
+          void loadActivity();
+          window.dispatchEvent(new Event("lunas:refresh"));
+        }}
         onHistoryClick={onHistoryClick}
         onProfileClick={onProfileClick}
       />
 
-      <main className={styles.activityMain+" lunas-surface"}>
-        <Heading title="Aktivitas" description="Pantau pembayaran dan kabar terbaru dari grupmu."/>
-<div style={{marginTop:18}}><Timeline open={openGroup} bill={onOpenBill}/></div>
-        <h2 style={{fontSize:18,marginBottom:16}}>Pembayaran Split Bill</h2>
-        {isLoading ? (<Skeleton rows={2}/>        ) : error ? (
-          <section className={styles.stateCard}>
-            <div className={styles.stateIcon}>!</div>
-            <h2>Aktivitas gagal dimuat</h2>
-            <p>{error}</p>
+      <main className={styles.activityMain + " lunas-surface"}>
+        <Heading
+          title="Aktivitas"
+          description="Pantau pembayaran dan kabar terbaru dari grupmu."
+        />
+        <div className="lunas-tabs">
+          {["Notifikasi", "Pembayaran"].map((title, i) => (
             <button
-              type="button"
-              className={styles.primaryButton}
-              onClick={() => void loadActivity()}
+              key={title}
+              aria-pressed={payments === !!i}
+              onClick={() => tab(!!i)}
             >
-              Coba Lagi
+              {title}
             </button>
-          </section>
-        ) : groupedActivities.length === 0 ? (
-          <section className={styles.emptyState}>
-            <div className={styles.emptyIcon}>✓</div>
-            <h2>Tidak ada tagihan Split Bill tertunda</h2>
-            <p>
-              Belum ada peserta yang perlu dikonfirmasi atau ditandai
-              pembayarannya.
-            </p>
-          </section>
+          ))}
+        </div>
+        {!payments ? (
+          <Timeline open={openGroup} bill={onOpenBill} />
         ) : (
-          <section className={styles.billList}>
-            {groupedActivities.map(([billId, billActivities]) => {
-              const first = billActivities[0];
+          <>
+            <GroupPayments open={openGroup} />
+            <h2 style={{ fontSize: 18, marginBottom: 16 }}>Split Bill</h2>
+            {isLoading ? (
+              <Skeleton rows={2} />
+            ) : error ? (
+              <section className={styles.stateCard}>
+                <div className={styles.stateIcon}>!</div>
+                <h2>Aktivitas gagal dimuat</h2>
+                <p>{error}</p>
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  onClick={() => void loadActivity()}
+                >
+                  Coba Lagi
+                </button>
+              </section>
+            ) : groupedActivities.length === 0 ? (
+              <section className={styles.emptyState}>
+                <div className={styles.emptyIcon}>✓</div>
+                <h2>Tidak ada tagihan Split Bill tertunda</h2>
+                <p>Semua pembayaran sudah ditinjau.</p>
+              </section>
+            ) : (
+              <section className={styles.billList}>
+                {groupedActivities.map(([billId, billActivities]) => {
+                  const first = billActivities[0];
 
-              return (
-                <article className={styles.billCard} key={billId}>
-                  <div className={styles.billHeader}>
-                    <div className={styles.billHeading}>
-                      <span className={styles.billEyebrow}>TAGIHAN</span>
-                      <h2>{first.billTitle || "Tagihan Bersama"}</h2>
-                    </div>
+                  return (
+                    <article className={styles.billCard} key={billId}>
+                      <div className={styles.billHeader}>
+                        <div className={styles.billHeading}>
+                          <span className={styles.billEyebrow}>TAGIHAN</span>
+                          <h2>{first.billTitle || "Tagihan Bersama"}</h2>
+                        </div>
 
-                    <span className={styles.createdDate}>
-                      Dibuat {formatDate(first.createdAt)}
-                    </span>
+                        <span className={styles.createdDate}>
+                          Dibuat {formatDate(first.createdAt)}
+                        </span>
 
-                    <button
-                      type="button"
-                      className={styles.detailButton}
-                      onClick={() => handleOpenActivityBill(first)}
-                    >
-                      Lihat Detail
-                      <span aria-hidden="true"> →</span>
-                    </button>
-                  </div>
-
-                  <div className={styles.participantList}>
-                    {billActivities.map((activity) => {
-                      const key =
-                        `${activity.billId}:${activity.participantId}`;
-
-                      const isProcessing = processingKey === key;
-
-                      return (
-                        <div
-                          className={styles.participantRow}
-                          key={activity.participantId}
+                        <button
+                          type="button"
+                          className={styles.detailButton}
+                          onClick={() => handleOpenActivityBill(first)}
                         >
-                          <div className={styles.participantInfo}>
-                            <div className={styles.avatar}>
-                              {activity.participantName
-                                .trim()
-                                .charAt(0)
-                                .toUpperCase() || "?"}
-                            </div>
+                          Lihat Detail
+                          <span aria-hidden="true"> →</span>
+                        </button>
+                      </div>
 
-                            <div className={styles.participantText}>
-                              <strong>{activity.participantName}</strong>
+                      <div className={styles.participantList}>
+                        {billActivities.map((activity) => {
+                          const key = `${activity.billId}:${activity.participantId}`;
 
-                              <span
-                                className={
-                                  activity.paymentStatus ===
-                                  "Waiting Confirmation"
-                                    ? styles.waitingStatus
-                                    : styles.unpaidStatus
-                                }
-                              >
-                                <span className={styles.statusDot} />
-                                {activity.paymentStatus==="Unpaid"?"Belum lunas":"Menunggu konfirmasi"}
-                              </span>
-                            </div>
-                          </div>
+                          const isProcessing = processingKey === key;
 
-                          <div className={styles.participantActions}>
-                            {activity.paymentStatus ===
-                              "Waiting Confirmation" && (
-                              <>
-                                {activity.proof && (
-                                  <a
-                                    className={styles.proofLink}
-                                    href={activity.proof.fileUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
+                          return (
+                            <div
+                              className={styles.participantRow}
+                              key={activity.participantId}
+                            >
+                              <div className={styles.participantInfo}>
+                                <div className={styles.avatar}>
+                                  {activity.participantName
+                                    .trim()
+                                    .charAt(0)
+                                    .toUpperCase() || "?"}
+                                </div>
+
+                                <div className={styles.participantText}>
+                                  <strong>{activity.participantName}</strong>
+
+                                  <span
+                                    className={
+                                      activity.paymentStatus ===
+                                      "Waiting Confirmation"
+                                        ? styles.waitingStatus
+                                        : styles.unpaidStatus
+                                    }
                                   >
-                                    <span aria-hidden="true">↗</span>
-                                    Lihat Bukti
-                                  </a>
+                                    <span className={styles.statusDot} />
+                                    {activity.paymentStatus === "Unpaid"
+                                      ? "Belum lunas"
+                                      : "Menunggu konfirmasi"}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className={styles.participantActions}>
+                                {activity.paymentStatus ===
+                                  "Waiting Confirmation" && (
+                                  <>
+                                    {activity.proof && (
+                                      <a
+                                        className={styles.proofLink}
+                                        href={activity.proof.fileUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                      >
+                                        <span aria-hidden="true">↗</span>
+                                        Lihat Bukti
+                                      </a>
+                                    )}
+
+                                    <button
+                                      type="button"
+                                      className={styles.acceptButton}
+                                      disabled={isProcessing}
+                                      onClick={() =>
+                                        void handleReviewConfirmation(
+                                          activity,
+                                          "accept",
+                                        )
+                                      }
+                                    >
+                                      {isProcessing ? "Memproses..." : "Terima"}
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      className={styles.rejectButton}
+                                      disabled={isProcessing}
+                                      onClick={() =>
+                                        void handleReviewConfirmation(
+                                          activity,
+                                          "reject",
+                                        )
+                                      }
+                                    >
+                                      Tolak
+                                    </button>
+                                  </>
                                 )}
 
-                                <button
-                                  type="button"
-                                  className={styles.acceptButton}
-                                  disabled={isProcessing}
-                                  onClick={() =>
-                                    void handleReviewConfirmation(
-                                      activity,
-                                      "accept"
-                                    )
-                                  }
-                                >
-                                  {isProcessing ? "Memproses..." : "Terima"}
-                                </button>
-
-                                <button
-                                  type="button"
-                                  className={styles.rejectButton}
-                                  disabled={isProcessing}
-                                  onClick={() =>
-                                    void handleReviewConfirmation(
-                                      activity,
-                                      "reject"
-                                    )
-                                  }
-                                >
-                                  Tolak
-                                </button>
-                              </>
-                            )}
-
-                            {activity.paymentStatus === "Unpaid" && (
-                              <button
-                                type="button"
-                                className={styles.setPaidButton}
-                                disabled={isProcessing}
-                                onClick={() =>
-                                  void handleSetPaid(activity)
-                                }
-                              >
-                                {isProcessing
-                                  ? "Memproses..."
-                                  : "Tandai lunas"}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-        )}
+                                {activity.paymentStatus === "Unpaid" && (
+                                  <button
+                                    type="button"
+                                    className={styles.setPaidButton}
+                                    disabled={isProcessing}
+                                    onClick={() => void handleSetPaid(activity)}
+                                  >
+                                    {isProcessing
+                                      ? "Memproses..."
+                                      : "Tandai lunas"}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </article>
+                  );
+                })}
+              </section>
+            )}
+          </>
+        )}{" "}
       </main>
     </div>
   );

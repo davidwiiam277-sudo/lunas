@@ -7,7 +7,7 @@ import { useOrganizerAuth } from "@/features/auth/hooks/useOrganizerAuth";
 
 import Groups from "@/features/groups/Groups";
 import {Skeleton} from "@/components/layout/Surface";
-import InstallPopup from "@/components/pwa/PwaInstallBanner";
+
 import HomeScreen from "@/features/home/components/HomeScreen";
 import AuthScreen from "@/features/auth/components/AuthScreen";
 import ActivityScreen from "@/features/activity/components/ActivityScreen";
@@ -1488,15 +1488,15 @@ export default function App() {
   };
 
   const handleProfileClick = () => {
-    setScreen("account");
+    window.scrollTo(0,0);setScreen("account");
   };
 
   const handlePaymentSettingsClick = () => {
-    setScreen("payment-settings");
+    window.scrollTo(0,0);setScreen("payment-settings");
   };
 
   const handleHelpSupportClick = () => {
-    setScreen("help-support");
+    window.scrollTo(0,0);setScreen("help-support");
   };
 
   const handleOpenBill = (
@@ -1554,6 +1554,7 @@ if (organizerAuthStatus === "error") {
       {/* HOME */}
       {screen === "home" && (
         <HomeScreen
+          displayName={isGoogleAuthenticated?googleUserName:"Tamu"}
           loginOpen={loginOpen}
           onGroups={()=>openGroup("")}
           onScanReceipt={handleScanReceipt}
@@ -1839,7 +1840,7 @@ if (organizerAuthStatus === "error") {
       {screen === "bill-share" &&
         billShareLink && (
           <>
-          <InstallPopup afterShare/>
+
           <BillShareScreen
             billLink={billShareLink}
             onHomeClick={handleHomeClick}

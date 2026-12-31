@@ -1,6 +1,5 @@
-
 "use client";
-import {Heading} from "@/components/layout/Surface";
+import { Heading, Skeleton } from "@/components/layout/Surface";
 
 import { useEffect, useState } from "react";
 import AppNavigation from "@/components/layout/AppNavigation";
@@ -119,18 +118,18 @@ export default function AccountScreen({
         onProfileClick={() => {}}
       />
 
-      <main className={styles.mainContent+" lunas-surface"}>
-        <div className={styles.pageContainer+" lunas-inner"}>
-          <Heading title="Profil" description="Kelola akun, notifikasi, dan pengaturan pembayaran."/>
-<section className={styles.profileCard}>
+      <main className={styles.mainContent + " lunas-surface"}>
+        <div className={styles.pageContainer + " lunas-inner"}>
+          <Heading title="Profil" description="" />
+          <section className={styles.profileCard}>
             <div className={styles.avatar}>{initials || "L"}</div>
 
             <div className={styles.profileIdentity}>
               <h2>{displayName}</h2>
               <p>
                 {isGoogleAuthenticated
-                  ? "Akun Google terhubung"
-                  : "Menggunakan LUNAS sebagai tamu"}
+                  ? userEmail
+                  : "Masuk untuk menyimpan akunmu"}
               </p>
             </div>
 
@@ -145,75 +144,52 @@ export default function AccountScreen({
 
           <section className={styles.section}>
             <div className={styles.sectionHeading}>
-              <h2>Informasi Akun</h2>
-              <p>Informasi dasar akun yang sedang digunakan.</p>
-            </div>
-
-            <div className={styles.informationCard}>
-              <div className={styles.informationRow}>
-                <span>Nama</span>
-                <strong>{displayName}</strong>
-              </div>
-
-              <div className={styles.informationDivider} />
-
-              <div className={styles.informationRow}>
-                <span>Email</span>
-                <strong className={userEmail ? "" : styles.mutedValue}>
-                  {userEmail || "Belum tersedia"}
-                </strong>
-              </div>
-            </div>
-
-            <p className={styles.helperText}>
-              {isGoogleAuthenticated
-                ? "Informasi akun berasal dari akun Google yang terhubung."
-                : "Login dengan Google untuk menghubungkan akun dan menampilkan alamat email."}
-            </p>
-          </section>
-
-          <section className={styles.section}>
-            <div className={styles.sectionHeading}>
+              {" "}
               <h2>Pengaturan Akun</h2>
-              <p>Atur preferensi dan informasi akun LUNAS.</p>
             </div>
 
             <div className={styles.settingList}>
-              <div className={styles.settingItem}>
-                <span className={styles.settingIcon} aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                    <path d="M10 21h4" />
-                  </svg>
-                </span>
+              {isNotificationLoading ? (
+                <Skeleton rows={1} />
+              ) : (
+                <div className={styles.settingItem}>
+                  <span className={styles.settingIcon} aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                      <path d="M10 21h4" />
+                    </svg>
+                  </span>
 
-                <span className={styles.settingText}>
-                  <strong>Notifikasi</strong>
-                  <small>
-                    {isNotificationLoading
-                      ? "Memeriksa status notifikasi..."
-                      : notificationsEnabled
-                        ? "Notifikasi aktif pada perangkat ini"
-                        : "Aktifkan untuk menerima notifikasi aktivitas LUNAS"}
-                  </small>
-                </span>
+                  <span className={styles.settingText}>
+                    <strong>Notifikasi</strong>
+                    <small>
+                      {isNotificationLoading
+                        ? "Memeriksa status notifikasi..."
+                        : notificationsEnabled
+                          ? "Aktif di perangkat ini"
+                          : "Nonaktif di perangkat ini"}
+                    </small>
+                  </span>
 
-                <button
-                  type="button"
-                  className={`${styles.toggle} ${
-                    notificationsEnabled ? styles.toggleActive : ""
-                  }`}
-                  role="switch"
-                  aria-checked={notificationsEnabled}
-                  aria-label="Aktifkan notifikasi"
-                  disabled={isNotificationLoading || isNotificationBusy}
-                  aria-busy={isNotificationBusy}
-                  onClick={handleNotificationToggle}
-                >
-                  <span className={styles.toggleThumb} />
-                </button>
-              </div>
-              {notificationMessage&&<p role="status">{notificationMessage}</p>}
+                  <button
+                    type="button"
+                    className={`${styles.toggle} ${
+                      notificationsEnabled ? styles.toggleActive : ""
+                    }`}
+                    role="switch"
+                    aria-checked={notificationsEnabled}
+                    aria-label="Aktifkan notifikasi"
+                    disabled={isNotificationLoading || isNotificationBusy}
+                    aria-busy={isNotificationBusy}
+                    onClick={handleNotificationToggle}
+                  >
+                    <span className={styles.toggleThumb} />
+                  </button>
+                </div>
+              )}
+              {notificationMessage && (
+                <p role="status">{notificationMessage}</p>
+              )}
               <PwaInstallSetting />
               <button
                 type="button"
@@ -251,8 +227,8 @@ export default function AccountScreen({
                 </span>
 
                 <span className={styles.settingText}>
-                  <strong>Bantuan & Dukungan</strong>
-                  <small>Temukan panduan dan bantuan penggunaan LUNAS</small>
+                  <strong>Pusat bantuan</strong>
+                  <small>Tagihan, pembayaran, grup, dan akun</small>
                 </span>
 
                 <span className={styles.chevron} aria-hidden="true">

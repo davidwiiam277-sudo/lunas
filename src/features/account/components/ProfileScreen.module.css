@@ -177,7 +177,9 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
 }
 
 .settingItem:hover {
@@ -288,7 +290,6 @@
   }
 }
 
-
 .settingList {
   display: flex;
   flex-direction: column;
@@ -323,7 +324,7 @@
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: #FFFFFF;
+  background: #ffffff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
   transition: transform 150ms ease;
 }
@@ -363,7 +364,6 @@
 .textButton:hover {
   text-decoration: underline;
 }
-
 
 /* ========================================
    FAQ - HELP & SUPPORT
@@ -480,5 +480,78 @@
 
   .faqAnswer p {
     font-size: 11px;
+  }
+}
+.topics {
+  display: grid;
+  gap: 12px;
+}
+.topics > details {
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  padding: 0 18px;
+  background: white;
+}
+.topics summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  font-weight: 650;
+  list-style: none;
+  padding: 21px 0;
+}
+.topics summary::-webkit-details-marker {
+  display: none;
+}
+.topics summary:after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+  flex: none;
+  margin-right: 6px;
+}
+.topics details[open] > summary {
+  color: var(--color-primary);
+}
+.topics details[open] > summary:after {
+  transform: rotate(225deg);
+}
+.topics details details {
+  border-top: 1px solid var(--color-border);
+}
+.topics details details summary {
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 16px 0;
+  font-weight: 550;
+}
+.topics p {
+  margin: 0 14px 18px 0;
+  line-height: 1.6;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.appShell .profileCard {
+  border-radius: 18px;
+  background: linear-gradient(120deg, #e6f8ef, #fff);
+}
+.appShell .profileIdentity p {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.appShell .settingList {
+  border-radius: 18px;
+}
+.appShell .settingItem {
+  min-height: 70px;
+}
+@media (max-width: 500px) {
+  .appShell .accountStatus {
+    display: none;
   }
 }

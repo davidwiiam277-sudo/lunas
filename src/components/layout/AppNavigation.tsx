@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { seen } from "@/features/activity/read";
 import styles from "./AppNavigation.module.css";
 
 type NavigationItem = "home" | "history" | "activity" | "profile";
 
 interface AppNavigationProps {
+  onUnread?: (count: number) => void;
   activeItem?: NavigationItem;
   onHomeClick: () => void;
   onHistoryClick?: () => void;
@@ -46,7 +48,7 @@ function NavigationIcon({ name }: { name: string }) {
   if (name === "activity") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 12h4l3-8 4 16 3-8h4" />
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
       </svg>
     );
   }
@@ -61,6 +63,7 @@ function NavigationIcon({ name }: { name: string }) {
 
 export default function AppNavigation({
   activeItem = "home",
+  onUnread,
   onHomeClick,
   onHistoryClick,
   onActivityClick,
@@ -71,6 +74,17 @@ export default function AppNavigation({
   useEffect(() => {
     if (!enabled) return;
     let pending: AbortController | undefined;
+    let snapshot: { me: string; ids: number[] } | undefined;
+    const sync = () => {
+      if (snapshot) {
+        const read = seen(snapshot.me);
+        const n = snapshot.ids.filter((id) => !read.includes(id)).length;
+        setCount(n);
+        onUnread?.(n);
+      }
+    };
+    window.addEventListener("lunas:read", sync);
+    window.addEventListener("storage", sync);
     const refresh = async () => {
       if (document.hidden) return;
       pending?.abort();
@@ -83,7 +97,10 @@ export default function AppNavigation({
         });
         if (res.ok) {
           const data = await res.json();
-          if (!controller.signal.aborted) setCount(data.count);
+          if (!controller.signal.aborted) {
+            snapshot = data;
+            sync();
+          }
         }
       } catch {
         /* Keep last successful count while offline. */
@@ -94,12 +111,14 @@ export default function AppNavigation({
     const events = ["focus", "lunas:actions", "lunas:refresh"];
     events.forEach((e) => window.addEventListener(e, refresh));
     return () => {
+      window.removeEventListener("lunas:read", sync);
+      window.removeEventListener("storage", sync);
       clearTimeout(start);
       clearInterval(timer);
       pending?.abort();
       events.forEach((e) => window.removeEventListener(e, refresh));
     };
-  }, [enabled]);
+  }, [enabled, onUnread]);
   const handleNavigation = (id: NavigationItem) => {
     if (id === "home") onHomeClick();
     if (id === "history") onHistoryClick?.();
@@ -139,7 +158,7 @@ export default function AppNavigation({
               {item.id === "activity" && count > 0 && (
                 <b
                   className={styles.badge}
-                  aria-label={count + " perlu ditindaklanjuti"}
+                  aria-label={count + " belum dibaca"}
                 >
                   {count > 99 ? "99+" : count}
                 </b>
@@ -168,10 +187,7 @@ export default function AppNavigation({
             <NavigationIcon name={item.icon} />
             <span>{item.label}</span>
             {item.id === "activity" && count > 0 && (
-              <b
-                className={styles.badge}
-                aria-label={count + " perlu ditindaklanjuti"}
-              >
+              <b className={styles.badge} aria-label={count + " belum dibaca"}>
                 {count > 99 ? "99+" : count}
               </b>
             )}

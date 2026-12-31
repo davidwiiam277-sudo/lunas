@@ -1,4 +1,6 @@
 "use client";
+import Image from "next/image";
+import { reserveOffer } from "./policy.mjs";
 import { useEffect, useRef } from "react";
 import { usePwaInstall } from "@/features/pwa/hooks/usePwaInstall";
 import PwaInstallGuide from "./PwaInstallGuide";
@@ -9,7 +11,6 @@ export default function InstallPopup({
   afterShare?: boolean;
 }) {
   const {
-    showHomeBanner,
     canInstall,
     isIOS,
     isIOSGuideOpen,
@@ -18,24 +19,29 @@ export default function InstallPopup({
     openIOSGuide,
     closeIOSGuide,
   } = usePwaInstall();
-  const eligible = afterShare ? canInstall : showHomeBanner;
+  const eligible = canInstall;
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current;
-    if (
-      !eligible ||
-      !el ||
-      (afterShare && sessionStorage.getItem("lunas:install-shared"))
-    )
-      return;
-    const timer = setTimeout(
-      () => {
-        if (afterShare) sessionStorage.setItem("lunas:install-shared", "1");
-        el.showModal();
-      },
-      afterShare ? 2500 : 1500,
-    );
+    if (!eligible || !el) return;
+    let timer: number;
+    const offer = () => {
+      if (
+        document.hidden ||
+        document.querySelector("dialog[open],[aria-modal=true]") ||
+        document.activeElement?.matches("input,textarea,select")
+      )
+        return;
+      if (reserveOffer(afterShare)) el.showModal();
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(offer, afterShare ? 2200 : 3000);
+    };
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
     return () => {
+      document.removeEventListener("visibilitychange", schedule);
       clearTimeout(timer);
       el.close();
     };
@@ -49,11 +55,17 @@ export default function InstallPopup({
           aria-labelledby="install-title"
           onCancel={dismissBanner}
         >
-          <div className={s.icon}>L</div>
-          <h2 id="install-title">Instal LUNAS</h2>
+          <Image
+            src="/icon/lunas-icon-192.png"
+            alt=""
+            width={60}
+            height={60}
+            className={s.icon}
+          />
+          <h2 id="install-title">Patungan makin praktis.</h2>
           <p>
             {afterShare
-              ? "Tagihan berhasil dibuat. Instal LUNAS untuk memantau pembayaran dari layar utama."
+              ? "Pantau pembayaran dan pengeluaran bersama langsung dari layar utama."
               : "Buka tagihan dan grup langsung dari layar utama perangkat kamu."}
           </p>
           <button
@@ -65,7 +77,7 @@ export default function InstallPopup({
               else void installApp();
             }}
           >
-            Instal aplikasi
+            Instal LUNAS
           </button>
           <button
             className={s.later}
