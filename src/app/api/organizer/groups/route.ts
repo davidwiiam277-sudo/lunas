@@ -1,0 +1,126 @@
+import { after } from "next/server";
+import { requireOrganizer } from "@/server/auth/require-organizer";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sendWebPush } from "@/server/notifications/web-push";
+import { change, Invalid, type RecordRow } from "@/features/groups/model";
+const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+const reply = (body: unknown, status = 200) =>
+  Response.json(body, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+const unavailable = () =>
+  reply({ message: "Grup belum bisa dimuat. Coba lagi nanti." }, 503);
+const stale = () =>
+  reply(
+    { message: "Grup berubah. Periksa data terbaru sebelum mencoba lagi." },
+    409,
+  );
+export async function GET() {
+  const auth = await requireOrganizer();
+  if (!auth.ok) return auth.response;
+  const me = auth.context.user.id;
+  try {
+    const db = createAdminClient();
+    const [groups, events] = await Promise.all([
+      db
+        .from("expense_groups")
+        .select("id,revision,document,updated_at")
+        .contains("members", [me])
+        .order("updated_at", { ascending: false }),
+      db
+        .from("lunas_events")
+        .select("id,group_id,bill_id,title,message,created_at")
+        .contains("recipients", [me])
+        .order("id", { ascending: false })
+        .limit(100),
+    ]);
+    if (groups.error || events.error) return unavailable();
+    return reply({
+      me,
+      events: events.data,
+      groups: (groups.data as unknown as RecordRow[]).map((row) => {
+        const g = row.document;
+        if (g.members[0].id !== me) {
+          g.invite = "";
+          g.requests = [];
+        }
+        return row;
+      }),
+    });
+  } catch {
+    return unavailable();
+  }
+}
+export async function POST(req: Request) {
+  if (
+    !req.headers.get("content-type")?.startsWith("application/json") ||
+    req.headers.get("sec-fetch-site") === "cross-site"
+  )
+    return reply({}, 403);
+  const auth = await requireOrganizer();
+  if (!auth.ok) return auth.response;
+  const me = auth.context.user.id;
+  try {
+    const body = await req.json();
+    if (!body || typeof body !== "object") return reply({}, 400);
+    const db = createAdminClient();
+    const join = body.action === "join";
+    let row: RecordRow | null = null;
+    if (body.action !== "create") {
+      const value = join ? body.code : body.id;
+      if (typeof value !== "string" || !uuid.test(value))
+        throw new Invalid("Kode atau grup tidak valid.");
+      const result = await db
+        .from("expense_groups")
+        .select("id,revision,document")
+        .eq(join ? "document->>invite" : "id", value)
+        .maybeSingle();
+      if (result.error) return unavailable();
+      row = result.data as unknown as RecordRow | null;
+      if (!row || (!join && !row.document.members.some((m) => m.id === me)))
+        throw new Invalid("Grup tidak ditemukan.");
+      if (!join && row.revision !== body.revision) return stale();
+    }
+    const { group, note, audience } = change(row?.document ?? null, me, body);
+    const gid = row?.id ?? crypto.randomUUID();
+    const { error } = await db.rpc("save_expense_group", {
+      gid,
+      expected: row?.revision ?? 0,
+      doc: group,
+      audience,
+      note,
+    });
+    if (error) return error.code === "40001" ? stale() : unavailable();
+    const recipients = audience.filter((id) => id !== me);
+    if (recipients.length)
+      after(async () => {
+        const { data } = await db
+          .from("push_subscriptions")
+          .select("endpoint,p256dh,auth")
+          .in("user_id", recipients);
+        await Promise.allSettled(
+          (data ?? []).map((sub) =>
+            sendWebPush(
+              sub as { endpoint: string; p256dh: string; auth: string },
+              {
+                title: "LUNAS · Shared Expenses",
+                body: "Ada aktivitas grup baru. Ketuk untuk melihat detail.",
+                url: "/?activity=1",
+              },
+            ),
+          ),
+        );
+      });
+    return reply({
+      id: join ? null : gid,
+      message: join
+        ? "Permintaan terkirim. Cek Aktivitas untuk hasilnya."
+        : note,
+    });
+  } catch (e) {
+    return e instanceof Invalid
+      ? reply({ message: e.message }, 400)
+      : unavailable();
+  }
+}

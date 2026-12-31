@@ -221,6 +221,7 @@ export default function AccountScreen({
                   <span className={styles.toggleThumb} />
                 </button>
               </div>
+              {notificationMessage&&<p role="status">{notificationMessage}</p>}
               <PwaInstallSetting />
               <button
                 type="button"

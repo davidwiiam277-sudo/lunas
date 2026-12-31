@@ -1,5 +1,6 @@
 
 "use client";
+import {useRouter} from "next/navigation";
 
 import { useState } from "react";
 import {
@@ -17,6 +18,7 @@ export default function ParticipantIdentityScreen({
   shareId,
   bill,
 }: ParticipantIdentityScreenProps) {
+  const router=useRouter();
   const [selectedParticipantId, setSelectedParticipantId] =
     useState("");
 
@@ -41,7 +43,7 @@ export default function ParticipantIdentityScreen({
         selectedParticipantId
       );
 
-      window.location.href = `/bill/${shareId}/payment`;
+      router.push(`/bill/${shareId}/payment`);
     } catch (error) {
       console.error("Failed to save participant selection:", error);
       window.alert("Pilihan peserta gagal disimpan. Silakan coba kembali.");

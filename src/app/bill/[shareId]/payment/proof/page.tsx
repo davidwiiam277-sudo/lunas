@@ -1,5 +1,8 @@
 
 "use client";
+import NextImage from "next/image";
+import {useRouter} from "next/navigation";
+import {useFileUrl} from "@/features/scan/useFileUrl";
 
 import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -51,6 +54,7 @@ type ApiResponse = {
 };
 
 function ParticipantPaymentProofContent() {
+  const router=useRouter();
   const params = useParams<{ shareId: string }>();
   const shareId = params.shareId;
 
@@ -61,7 +65,7 @@ function ParticipantPaymentProofContent() {
     useState<PaymentStatus>("Unpaid");
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState("");
+  const previewUrl=useFileUrl(selectedFile);
 
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -80,7 +84,7 @@ function ParticipantPaymentProofContent() {
       );
 
       if (!selectedId) {
-        window.location.href = `/bill/${shareId}`;
+        router.push(`/bill/${shareId}`);
         return;
       }
 
@@ -126,7 +130,7 @@ try {
         }
 
         if (!data.proofRequired) {
-          window.location.href = `/bill/${shareId}/payment`;
+          router.push(`/bill/${shareId}/payment`);
           return;
         }
 
@@ -141,7 +145,7 @@ try {
         }
 
         if (participant.isOrganizer) {
-          window.location.href = `/bill/${shareId}`;
+          router.push(`/bill/${shareId}`);
           return;
         }
 
@@ -182,19 +186,7 @@ try {
     if (shareId) void loadBill();
 
     return () => controller.abort();
-  }, [shareId]);
-
-  useEffect(() => {
-    if (!selectedFile) {
-      setPreviewUrl("");
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(selectedFile);
-    setPreviewUrl(objectUrl);
-
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [selectedFile]);
+  }, [shareId, router]);
 
   const handleFileChange = (file: File | undefined) => {
     if (!file) return;
@@ -449,7 +441,7 @@ try {
                   />
                 ) : null
               ) : previewUrl ? (
-                <img
+                <NextImage unoptimized width={1024} height={1024} style={{height:"auto"}}
                   src={previewUrl}
                   alt="Preview bukti pembayaran"
                   className={styles.imagePreview}

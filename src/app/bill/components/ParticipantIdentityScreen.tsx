@@ -1,5 +1,7 @@
 
 "use client";
+import {useRouter} from "next/navigation";
+import Link from "next/link";
 
 import { useState } from "react";
 
@@ -32,6 +34,7 @@ export default function ParticipantIdentityScreen({
   shareId,
   bill,
 }: ParticipantIdentityScreenProps) {
+  const router=useRouter();
   const [selectedParticipantId, setSelectedParticipantId] =
     useState("");
 
@@ -85,7 +88,7 @@ export default function ParticipantIdentityScreen({
         selectedParticipantId
       );
 
-      window.location.href = `/bill/${shareId}/payment`;
+      router.push(`/bill/${shareId}/payment`);
     } catch {
       setError("Identitas gagal disimpan. Silakan coba kembali.");
     }
@@ -95,10 +98,10 @@ export default function ParticipantIdentityScreen({
     <main className={styles.page}>
       <div className={styles.container}>
         <header className={styles.header}>
-          <a href="/" className={styles.brand}>
+          <Link href="/" className={styles.brand}>
             <span className={styles.brandMark}>L</span>
             <span>LUNAS</span>
-          </a>
+          </Link>
 
           <span className={styles.headerLabel}>Tagihan Bersama</span>
         </header>

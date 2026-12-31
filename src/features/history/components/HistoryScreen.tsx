@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import {GroupHistory} from "@/features/groups/Groups";
 import AppNavigation from "@/components/layout/AppNavigation";
 
 import {
@@ -35,6 +36,7 @@ type PublishedHistoryItem = {
 type HistoryItem = DraftHistoryItem | PublishedHistoryItem;
 
 interface HistoryScreenProps {
+  openGroup:(id:string)=>void;
   onHomeClick: () => void;
   onActivityClick: () => void;
   onOpenDraft: (draft: DraftBillPayload) => void;
@@ -121,12 +123,14 @@ async function readApiError(response: Response): Promise<string> {
 }
 
 export default function HistoryScreen({
+  openGroup,
   onHomeClick,
   onActivityClick,
   onOpenDraft,
   onOpenBill,
   onProfileClick,
 }: HistoryScreenProps) {
+  const [shared,choose]=useState(false);
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -212,7 +216,7 @@ export default function HistoryScreen({
   }, []);
 
   useEffect(() => {
-    void loadHistory();
+    const timer=setTimeout(loadHistory,0);
 
     const handleFocus = () => {
       void loadHistory();
@@ -221,6 +225,7 @@ export default function HistoryScreen({
     window.addEventListener("focus", handleFocus);
 
     return () => {
+      clearTimeout(timer);
       window.removeEventListener("focus", handleFocus);
     };
   }, [loadHistory]);
@@ -465,11 +470,16 @@ export default function HistoryScreen({
           <div>
             <h1>Riwayat</h1>
             <p>
-              Kelola Draft dan lihat seluruh tagihan yang pernah kamu buat.
+              {shared?"Lihat pengeluaran dan pelunasan tiap grup.":"Kelola draft dan tagihan manual atau hasil scan struk."}
             </p>
           </div>
         </section>
 
+        <div className={styles.switcher}>
+          <button aria-pressed={!shared} onClick={()=>choose(false)}>Split Bill · Manual/OCR</button>
+          <button aria-pressed={shared} onClick={()=>choose(true)}>Shared Expenses</button>
+        </div>
+        {shared?<GroupHistory open={openGroup}/>:<>
         <section className={styles.toolbar}>
           <div className={styles.filters}>
             {(
@@ -686,6 +696,7 @@ export default function HistoryScreen({
             })}
           </section>
         )}
+        </>}
       </main>
     </div>
   );

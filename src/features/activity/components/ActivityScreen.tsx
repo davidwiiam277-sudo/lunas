@@ -3,11 +3,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import {Timeline} from "@/features/groups/Groups";
 import AppNavigation from "@/components/layout/AppNavigation";
 
 import styles from "./ActivityScreen.module.css";
 
 interface ActivityScreenProps {
+  openGroup:(id:string)=>void;
   onHomeClick: () => void;
   onHistoryClick: () => void;
   onOpenBill: (billId: string) => void;
@@ -61,6 +63,7 @@ function formatDate(value: string): string {
 }
 
 export default function ActivityScreen({
+  openGroup,
   onHomeClick,
   onHistoryClick,
   onOpenBill,
@@ -72,7 +75,7 @@ export default function ActivityScreen({
   const [processingKey, setProcessingKey] = useState("");
 
   const loadActivity = useCallback(async () => {
-    setIsLoading(true);
+
 
     try {
       const response = await fetch("/api/organizer/activity", {
@@ -102,8 +105,9 @@ export default function ActivityScreen({
   }, []);
 
   useEffect(() => {
-    void loadActivity();
+    const timer=setTimeout(loadActivity,0);
 
+    const refresh=setInterval(()=>{if(!document.hidden)void loadActivity()},30000);
     const handleFocus = () => {
       void loadActivity();
     };
@@ -111,6 +115,7 @@ export default function ActivityScreen({
     window.addEventListener("focus", handleFocus);
 
     return () => {
+      clearTimeout(timer);clearInterval(refresh);
       window.removeEventListener("focus", handleFocus);
     };
   }, [loadActivity]);
@@ -161,6 +166,7 @@ export default function ActivityScreen({
       }
 
       await loadActivity();
+      window.dispatchEvent(new Event("lunas:refresh"));
     } catch (err) {
       window.alert(
         err instanceof Error
@@ -209,6 +215,7 @@ export default function ActivityScreen({
       }
 
       await loadActivity();
+      window.dispatchEvent(new Event("lunas:refresh"));
     } catch (err) {
       window.alert(
         err instanceof Error
@@ -234,7 +241,7 @@ export default function ActivityScreen({
       <AppNavigation
         activeItem="activity"
         onHomeClick={onHomeClick}
-        onActivityClick={() => void loadActivity()}
+        onActivityClick={() => {void loadActivity(); window.dispatchEvent(new Event("lunas:refresh"));}}
         onHistoryClick={onHistoryClick}
         onProfileClick={onProfileClick}
       />
@@ -244,11 +251,13 @@ export default function ActivityScreen({
           <div>
             <h1>Aktivitas</h1>
             <p>
-              Pantau pembayaran peserta dari tagihan yang kamu buat.
+              Pantau pembayaran, permintaan bergabung, dan perubahan pengeluaran.
             </p>
           </div>
         </section>
 
+        <div style={{marginTop:18}}><Timeline open={openGroup} bill={onOpenBill}/></div>
+        <h2 style={{fontSize:18,marginBottom:16}}>Pembayaran Split Bill</h2>
         {isLoading ? (
           <section className={styles.stateCard}>
             <div className={styles.loadingSpinner} />
@@ -270,7 +279,7 @@ export default function ActivityScreen({
         ) : groupedActivities.length === 0 ? (
           <section className={styles.emptyState}>
             <div className={styles.emptyIcon}>✓</div>
-            <h2>Semua pembayaran sudah beres</h2>
+            <h2>Tidak ada tagihan Split Bill tertunda</h2>
             <p>
               Belum ada peserta yang perlu dikonfirmasi atau ditandai
               pembayarannya.
@@ -335,7 +344,7 @@ export default function ActivityScreen({
                                 }
                               >
                                 <span className={styles.statusDot} />
-                                {activity.paymentStatus}
+                                {activity.paymentStatus==="Unpaid"?"Belum lunas":"Menunggu konfirmasi"}
                               </span>
                             </div>
                           </div>
@@ -367,7 +376,7 @@ export default function ActivityScreen({
                                     )
                                   }
                                 >
-                                  {isProcessing ? "Memproses..." : "Accept"}
+                                  {isProcessing ? "Memproses..." : "Terima"}
                                 </button>
 
                                 <button
@@ -381,7 +390,7 @@ export default function ActivityScreen({
                                     )
                                   }
                                 >
-                                  Reject
+                                  Tolak
                                 </button>
                               </>
                             )}
@@ -397,7 +406,7 @@ export default function ActivityScreen({
                               >
                                 {isProcessing
                                   ? "Memproses..."
-                                  : "Set as Paid"}
+                                  : "Tandai lunas"}
                               </button>
                             )}
                           </div>

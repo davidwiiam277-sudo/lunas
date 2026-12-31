@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import api from "../public/shared-expenses/ledger.js";
+import api from "../src/features/groups/ledger.js";
 const {
   ledger,
   split,

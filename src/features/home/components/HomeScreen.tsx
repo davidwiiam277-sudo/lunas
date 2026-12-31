@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import styles from "./HomeScreen.module.css";
 import AppNavigation from "@/components/layout/AppNavigation";
 import CameraCaptureModal from "./CameraCaptureModal";
@@ -10,6 +10,7 @@ const handleHomeNavigation = () => {
 };
 
 interface HomeScreenProps {
+  onGroups: () => void;
   onScanReceipt: () => void;
   onManualBill: () => void;
   isScanSourceOpen: boolean;
@@ -29,6 +30,7 @@ interface HomeScreenProps {
 }
 
 export default function HomeScreen({
+  onGroups,
   onScanReceipt,
   onManualBill,
   isScanSourceOpen,
@@ -41,21 +43,6 @@ export default function HomeScreen({
   isOcrQuotaLoading,
   isOcrQuotaError,
 }: HomeScreenProps) {
-  const [showGroups, setShowGroups] = useState(false);
-  const preview = useRef<HTMLIFrameElement>(null);
-  useEffect(() => {
-    if (!showGroups) return;
-    const backToHome = (event: MessageEvent) => {
-      if (
-        event.origin === window.location.origin &&
-        event.source === preview.current?.contentWindow &&
-        event.data === "lunas:close-group-preview"
-      )
-        setShowGroups(false);
-    };
-    window.addEventListener("message", backToHome);
-    return () => window.removeEventListener("message", backToHome);
-  }, [showGroups]);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
 
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -76,17 +63,6 @@ export default function HomeScreen({
     event.target.value = "";
   };
 
-  if (showGroups) {
-    return (
-      <iframe
-        ref={preview}
-        title="Shared Expenses — simulasi lokal"
-        src="/shared-expenses/index.html?lunas-home"
-        className={styles.groupPreview}
-      />
-    );
-  }
-
   return (
     <div className={styles.homeLayout}>
       <AppNavigation
@@ -105,7 +81,7 @@ export default function HomeScreen({
           </div>
         </header>
 
-        <PwaInstallBanner />
+        {!isScanSourceOpen && <PwaInstallBanner />}
 
         <section className={styles.hero}>
           <div className={styles.heroContent}>
@@ -169,7 +145,7 @@ export default function HomeScreen({
               <button
                 type="button"
                 className={`${styles.featureCard} ${styles.sharedCard}`}
-                onClick={() => setShowGroups(true)}
+                onClick={onGroups}
               >
                 <span className={styles.featureIcon}>
                   <svg
@@ -191,7 +167,7 @@ export default function HomeScreen({
                 <span className={styles.featureDescription}>
                   Catat pengeluaran dan hitung saldo grup.
                 </span>
-                <span className={styles.previewLabel}>Preview lokal</span>
+
               </button>
             </div>
           </div>

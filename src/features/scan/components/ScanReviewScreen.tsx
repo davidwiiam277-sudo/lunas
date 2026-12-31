@@ -1,5 +1,7 @@
 
 "use client";
+import NextImage from "next/image";
+import {useFileUrl} from "../useFileUrl";
 
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -113,12 +115,6 @@ function normalizeReceipt(value: unknown): DraftParsedReceipt {
       })
     : [];
 
-  const itemSubtotal = items.reduce(
-    (total, item) =>
-      total + item.unitPrice * item.quantity,
-    0,
-  );
-
   const tax = normalizeCharge(data.tax);
   const serviceCharge = normalizeCharge(data.serviceCharge);
   const discount = normalizeCharge(data.discount);
@@ -179,7 +175,7 @@ export default function ScanReviewScreen({
   onProfileClick,
   onParsedReceipt,
 }: ScanReviewScreenProps) {
-  const [receiptPreview, setReceiptPreview] = useState("");
+  const receiptPreview = useFileUrl(receiptFile);
 
   const [processingStatus, setProcessingStatus] =
     useState<ProcessingStatus>(
@@ -200,13 +196,6 @@ export default function ScanReviewScreen({
   const [rawText, setRawText] = useState(
     initialParsedReceipt?.rawText ?? "",
   );
-
-  useEffect(() => {
-    const previewUrl = URL.createObjectURL(receiptFile);
-    setReceiptPreview(previewUrl);
-
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [receiptFile]);
 
   useEffect(() => {
     if (initialParsedReceipt) return;
@@ -466,7 +455,7 @@ export default function ScanReviewScreen({
 
         <div className={styles.processingCard}>
           {receiptPreview && (
-            <img
+            <NextImage unoptimized width={1024} height={1024}
               src={receiptPreview}
               alt="Preview struk"
               className={styles.processingImage}
@@ -694,7 +683,7 @@ export default function ScanReviewScreen({
 
             <div className={styles.receiptImageFrame}>
               {receiptPreview && (
-                <img
+                <NextImage unoptimized width={1024} height={1024}
                   src={receiptPreview}
                   alt="Foto struk"
                   className={styles.receiptImage}

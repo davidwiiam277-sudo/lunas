@@ -1,7 +1,9 @@
 
 "use client";
+import NextImage from "next/image";
 
-import { useEffect, useState } from "react";
+import {useFileUrl} from "../useFileUrl";
+import { useState } from "react";
 import AppNavigation from "@/components/layout/AppNavigation";
 import styles from "./ImagePreviewScreen.module.css";
 
@@ -26,28 +28,12 @@ export default function ImagePreviewScreen({
   onActivityClick,
   onProfileClick,
 }: ImagePreviewScreenProps) {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  const previewUrl=useFileUrl(receiptFile);
+  const [loaded,setLoaded]=useState("");
+  const [failed,setFailed]=useState("");
+  const imageLoaded=!!previewUrl&&loaded===previewUrl;
+  const imageError=!receiptFile?.type.startsWith("image/")||!!previewUrl&&failed===previewUrl;
 
-  useEffect(() => {
-    if (!receiptFile || !receiptFile.type.startsWith("image/")) {
-      setPreviewUrl(null);
-      setImageLoaded(false);
-      setImageError(true);
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(receiptFile);
-
-    setPreviewUrl(objectUrl);
-    setImageLoaded(false);
-    setImageError(false);
-
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [receiptFile]);
 
   const formatFileSize = (size: number) => {
     if (size < 1024 * 1024) {
@@ -131,15 +117,15 @@ export default function ImagePreviewScreen({
 
             <div className={styles.imageContainer}>
               {previewUrl && !imageError && (
-                <img
+                <NextImage unoptimized width={1024} height={1024}
                   key={previewUrl}
                   src={previewUrl}
                   alt="Preview foto struk yang dipilih"
                   className={styles.previewImage}
-                  onLoad={() => setImageLoaded(true)}
+                  onLoad={() => setLoaded(previewUrl)}
                   onError={() => {
-                    setImageLoaded(false);
-                    setImageError(true);
+                    setLoaded("");
+                    setFailed(previewUrl);
                   }}
                   style={{
                     display: imageLoaded ? "block" : "none",

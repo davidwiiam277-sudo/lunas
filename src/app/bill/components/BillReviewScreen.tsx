@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import AppNavigation from "@/components/layout/AppNavigation";
 
@@ -191,12 +191,12 @@ export default function BillReviewScreen({
 }: BillReviewScreenProps) {
   const [destination, setDestination] =
     useState<PaymentDestination | null>(
-      initialPaymentSettings?.destination ?? null
+      () => initialPaymentSettings?.destination ?? (initialPaymentSettings?.destinationSelectionInitialized ? null : getDefaultPaymentDestination())
     );
 
   const [destinationSelectionInitialized, setDestinationSelectionInitialized] =
     useState(
-      initialPaymentSettings?.destinationSelectionInitialized ?? false
+      true
     );
 
   const [accountDestinations, setAccountDestinations] =
@@ -223,7 +223,7 @@ export default function BillReviewScreen({
   const [accountHolderName, setAccountHolderName] =
     useState("");
 
-  const defaultDestinationInitialized = useRef(false);
+
 
   const [requirePaymentProof, setRequirePaymentProof] =
     useState(
@@ -232,48 +232,7 @@ export default function BillReviewScreen({
 
   const [formError, setFormError] = useState("");
 
-  type TaxTreatment = NonNullable<BillCharges["taxTreatment"]>;
-
-  const [taxTreatment, setTaxTreatment] = useState<TaxTreatment>(
-    charges.taxTreatment ?? "unknown"
-  );
-
-  useEffect(() => {
-    setTaxTreatment(charges.taxTreatment ?? "unknown");
-  }, [charges.taxTreatment]);
-
-  useEffect(() => {
-    if (defaultDestinationInitialized.current) return;
-
-    // Jika draft sudah memiliki pilihan tujuan pembayaran,
-    // pertahankan pilihan tersebut.
-    if (
-      destinationSelectionInitialized ||
-      destination !== null
-    ) {
-      defaultDestinationInitialized.current = true;
-
-      if (!destinationSelectionInitialized) {
-        setDestinationSelectionInitialized(true);
-      }
-
-      return;
-    }
-
-    defaultDestinationInitialized.current = true;
-
-    // Default dapat dibaca oleh Guest maupun Organizer.
-    const defaultDestination = getDefaultPaymentDestination();
-
-    if (defaultDestination) {
-      setDestination(defaultDestination);
-    }
-
-    setDestinationSelectionInitialized(true);
-  }, [
-    destination,
-    destinationSelectionInitialized,
-  ]);
+  const taxTreatment = charges.taxTreatment ?? "unknown";
 
   useEffect(() => {
     onPaymentSettingsChange({
@@ -376,7 +335,7 @@ export default function BillReviewScreen({
           discount,
       };
     });
-  }, [participants, items, charges, taxTreatment]);
+  }, [participants, items, charges, shouldAddTax]);
 
   // Total keseluruhan dari rincian akhir setiap peserta.
   const participantGrandTotal = useMemo(

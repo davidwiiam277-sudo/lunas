@@ -1,5 +1,6 @@
 
 "use client";
+import {useRouter} from "next/navigation";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
@@ -191,6 +192,7 @@ function getParticipantPaymentDetails(
 }
 
 function ParticipantPaymentContent() {
+  const router=useRouter();
   const params = useParams<{ shareId: string }>();
   const shareId = params.shareId;
 
@@ -224,7 +226,7 @@ function ParticipantPaymentContent() {
       );
 
       if (!selectedId) {
-        window.location.href = `/bill/${shareId}`;
+        router.push(`/bill/${shareId}`);
         return;
       }
 
@@ -328,7 +330,7 @@ function ParticipantPaymentContent() {
     if (shareId) void loadBill();
 
     return () => controller.abort();
-  }, [shareId]);
+  }, [shareId, router]);
 
   const paymentDetails = useMemo(() => {
     if (!bill || !participantId) return null;
@@ -391,7 +393,7 @@ function ParticipantPaymentContent() {
     if (paymentStatus !== "Unpaid") return;
 
     if (bill.paymentSettings?.requirePaymentProof) {
-      window.location.href = `/bill/${shareId}/payment/proof`;
+      router.push(`/bill/${shareId}/payment/proof`);
       return;
     }
 

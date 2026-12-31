@@ -1560,7 +1560,7 @@ async function parseWithModel(
       throw new GeminiParserError("GEMINI_PROVIDER_ERROR");
     }
 
-    let result: Record<string, any>;
+    let result: {candidates?: {content?:{parts?: {text?: string}[]}}[]};
 
     try {
       result = await response.json();

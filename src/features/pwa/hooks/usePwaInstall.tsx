@@ -93,13 +93,14 @@ export function PwaInstallProvider({
       setInstallPrompt(null);
     }
 
-    checkInstalled();
+    const timer=setTimeout(()=>{checkInstalled();
     checkIOS();
 
     setIsBannerDismissed(
       sessionStorage.getItem(DISMISS_KEY) === "true"
     );
 
+    },0);
     window.addEventListener(
       "beforeinstallprompt",
       handleBeforeInstallPrompt
@@ -113,6 +114,7 @@ export function PwaInstallProvider({
     standaloneMedia.addEventListener("change", checkInstalled);
 
     return () => {
+      clearTimeout(timer);
       window.removeEventListener(
         "beforeinstallprompt",
         handleBeforeInstallPrompt

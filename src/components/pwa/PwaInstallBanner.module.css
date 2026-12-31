@@ -1,98 +1,51 @@
-.banner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 22px 0 4px;
-  padding: 16px 48px 16px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface-secondary);
+.popup {
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  width: min(370px, 90vw);
+  border: none;
+  border-radius: 24px;
+  padding: 28px;
+  text-align: center;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
 }
-
+.popup::backdrop {
+  background: #08242588;
+  backdrop-filter: blur(4px);
+}
+.popup p {
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin: 10px 0 22px;
+  font-size: 15px;
+}
+.popup button {
+  width: 100%;
+  padding: 13px;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 12px;
+  cursor: pointer;
+}
 .icon {
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: var(--color-primary);
-  color: white;
-  font-size: 19px;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  font-size: 24px;
   font-weight: 800;
+  margin: 0 auto 18px;
 }
-
-.content {
-  min-width: 0;
-  flex: 1;
-}
-
-.content strong {
-  display: block;
-  color: var(--color-text-primary);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.content p {
-  margin-top: 4px;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  line-height: 1.5;
-}
-
+.icon,
 .installButton {
-  min-height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 8px;
   background: var(--color-primary);
   color: white;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
 }
-
-.dismissButton {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: 50%;
+.later {
+  color: var(--color-primary);
   background: transparent;
-  color: var(--color-text-muted);
-  font-size: 19px;
-  cursor: pointer;
-}
-
-@media (max-width: 600px) {
-  .banner {
-    align-items: flex-start;
-    gap: 10px;
-    padding: 14px 38px 14px 12px;
-  }
-
-  .icon {
-    width: 36px;
-    height: 36px;
-    font-size: 16px;
-  }
-
-  .content strong {
-    font-size: 12px;
-  }
-
-  .content p {
-    font-size: 10px;
-  }
-
-  .installButton {
-    align-self: center;
-    min-height: 33px;
-    padding: 0 12px;
-    font-size: 11px;
-  }
+  margin-top: 6px;
 }

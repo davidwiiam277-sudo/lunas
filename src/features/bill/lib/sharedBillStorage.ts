@@ -140,9 +140,6 @@ export interface DraftBillPayload {
 
 const STORAGE_PREFIX = "lunas:shared-bill:";
 const DRAFT_STORAGE_PREFIX = "lunas:bill-draft:";
-const ACCOUNT_PAYMENT_DESTINATIONS_KEY =
-  "lunas:account:payment-destinations";
-
 const ACTIVE_DRAFT_STORAGE_KEY = "lunas:active-bill-draft";
 const DRAFT_RECEIPT_DB_NAME = "lunas-draft-receipts";
 const DRAFT_RECEIPT_STORE_NAME = "receipts";
@@ -341,7 +338,7 @@ export function completeGuestDraftMigration(
     return false;
   }
 
-  let changes: Array<{
+  const changes: Array<{
     key: string;
     previousValue: string;
     nextValue: string;

@@ -65,11 +65,6 @@ function normalizeItems(
       (id) => validParticipantIds.has(id)
     );
 
-    const allocations = (item.allocations ?? []).filter(
-      (allocation) =>
-        participantIds.includes(allocation.participantId)
-    );
-
     return {
       ...item,
       participantIds,
@@ -107,66 +102,13 @@ export default function OcrItemsAllocationScreen({
 
   const [validationError, setValidationError] = useState("");
 
-  // Sinkronkan ulang jika sumber data OCR berubah.
-  // Alokasi dari initialItems tetap dipertahankan ketika draft dipulihkan.
-  useEffect(() => {
-    setItems((currentItems) => {
-      const normalizedItems = normalizeItems(
-        currentItems,
-        participants
-      );
+  const source = JSON.stringify([initialItems.map(({id,name,unitPrice,quantity})=>[id,name,unitPrice,quantity]),participants.map(p=>p.id)]);
+  const [previous,setPrevious]=useState(source);
+  if(source!==previous){
+    setPrevious(source);
+    setItems(normalizeItems(initialItems,participants));
+  }
 
-      const sourceDataChanged =
-        initialItems.length !== currentItems.length ||
-        initialItems.some((incomingItem, index) => {
-          const currentItem = currentItems[index];
-
-          return (
-            !currentItem ||
-            incomingItem.id !== currentItem.id ||
-            incomingItem.name !== currentItem.name ||
-            incomingItem.unitPrice !== currentItem.unitPrice ||
-            incomingItem.quantity !== currentItem.quantity
-          );
-        });
-
-      if (sourceDataChanged) {
-        return normalizeItems(initialItems, participants);
-      }
-
-      const allocationChanged = normalizedItems.some(
-        (item, index) => {
-          const currentItem = currentItems[index];
-
-          return (
-            item.participantIds.length !==
-              currentItem.participantIds.length ||
-            item.participantIds.some(
-              (id, participantIndex) =>
-                id !== currentItem.participantIds[participantIndex]
-            ) ||
-            item.allocations.length !==
-              currentItem.allocations.length ||
-            item.allocations.some((allocation, allocationIndex) => {
-              const currentAllocation =
-                currentItem.allocations[allocationIndex];
-
-              return (
-                !currentAllocation ||
-                allocation.participantId !==
-                  currentAllocation.participantId ||
-                allocation.amount !== currentAllocation.amount
-              );
-            })
-          );
-        }
-      );
-
-      return allocationChanged
-        ? normalizedItems
-        : currentItems;
-    });
-  }, [initialItems, participants]);
 
   const subtotal = useMemo(
     () =>

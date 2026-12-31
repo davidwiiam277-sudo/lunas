@@ -1,5 +1,6 @@
 
 "use client";
+import NextImage from "next/image";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "./OrganizerBillDetailScreen.module.css";
@@ -244,7 +245,8 @@ export default function OrganizerBillDetailScreen({
   }, [loadBill, loadShareLink]);
 
   useEffect(() => {
-    void refreshBill();
+    const timer=setTimeout(refreshBill,0);
+    return ()=>clearTimeout(timer);
   }, [refreshBill]);
 
   const bill = data?.bill ?? null;
@@ -1058,7 +1060,7 @@ export default function OrganizerBillDetailScreen({
                 title={`Bukti pembayaran ${selectedProof.participantName}`}
               />
             ) : (
-              <img
+              <NextImage unoptimized width={1024} height={1024} style={{height:"auto"}}
                 className={styles.imagePreview}
                 src={selectedProof.fileUrl}
                 alt={`Bukti pembayaran ${selectedProof.participantName}`}

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useOrganizerAuth } from "@/features/auth/hooks/useOrganizerAuth";
 
+import Groups from "@/features/groups/Groups";
 import HomeScreen from "@/features/home/components/HomeScreen";
 import AuthScreen from "@/features/auth/components/AuthScreen";
 import ActivityScreen from "@/features/activity/components/ActivityScreen";
@@ -42,7 +43,6 @@ import {
   clearActiveDraftId,
   getDraftReceiptFile,
   saveDraftReceiptFile,
-  deleteDraftReceiptFile,
   setDraftOwnerId,
   claimLegacyDraftsForOwner,
   prepareGuestDraftMigration,
@@ -63,6 +63,7 @@ import OrganizerBillDetailScreen from "@/app/bill/components/OrganizerBillDetail
 import homeStyles from "@/features/home/components/HomeScreen.module.css";
 
 type Screen =
+  | "groups"
   | "home"
   | "auth"
   | "activity"
@@ -128,7 +129,7 @@ export default function App() {
     }
   }, [organizerAuthStatus, organizerUserId]);
 
-  const handleRetryGuestMigration = async () => {
+  const handleRetryGuestMigration = useCallback(async () => {
       if (!organizerUserId || isGuestOrganizer) {
           window.alert("Silakan login menggunakan Google terlebih dahulu.");
           return;
@@ -178,8 +179,11 @@ export default function App() {
               "Tidak dapat menghubungi server. Periksa koneksi internet dan coba kembali.",
           );
       }
-  };
+  }, [organizerUserId,isGuestOrganizer]);
 
+  const [skipDraft] = useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("activity")==="1");
+  const [groupId, setGroupId] = useState("");
+  const openGroup = (id:string) => {setGroupId(id);setScreen("groups");window.scrollTo(0,0)};
   const [screen, setScreen] = useState<Screen>("home");
 
   const [billDraft, setBillDraft] =
@@ -228,7 +232,6 @@ export default function App() {
   const [billShareLink, setBillShareLink] =
     useState("");
 
-  const [selectedShareId, setSelectedShareId] = useState<string | null>(null);
 
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
 
@@ -248,6 +251,12 @@ export default function App() {
       }
 
       const url = new URL(window.location.href);
+      if (url.searchParams.get("activity")==="1") {
+        url.searchParams.delete("activity");
+        window.history.replaceState({}, "",url.href);
+        queueMicrotask(()=>setScreen("activity"));
+        return;
+      }
       const billId = url.searchParams.get("billId");
 
       if (!billId) {
@@ -269,9 +278,11 @@ export default function App() {
           return;
       }
 
-      setSelectedBillId(billId);
-      setBillDetailOrigin("history");
-      setScreen("bill-detail");
+      queueMicrotask(()=>{
+        setSelectedBillId(billId);
+        setBillDetailOrigin("history");
+        setScreen("bill-detail");
+      });
 
       // Bersihkan parameter setelah diproses.
       url.searchParams.delete("billId");
@@ -371,9 +382,7 @@ export default function App() {
         // Jangan hapus marker lokal atau migration ticket.
         // Pengguna masih bisa mencoba migrasi kembali.
 
-        window.alert(
-          "Login Google berhasil, tetapi migrasi tagihan di server belum berhasil. Draft lokal tetap tersimpan. Silakan coba migrasi kembali."
-        );
+        if(window.confirm("Login berhasil, tetapi tagihan tamu belum dipindahkan. Coba pindahkan lagi?")) void handleRetryGuestMigration();
       }
 
       // Bersihkan parameter callback yang sudah diproses.
@@ -392,7 +401,7 @@ export default function App() {
 
       const activeDraftId = getActiveDraftId();
 
-      if (!activeDraftId) return;
+      if (!activeDraftId || skipDraft) return;
 
       const draft = getDraftBill(activeDraftId);
 
@@ -439,28 +448,13 @@ export default function App() {
     organizerAuthStatus,
     organizerUserId,
     isGuestOrganizer,
+    handleRetryGuestMigration,
+    skipDraft,
   ]);
 
   // =====================================================
   // DRAFT STEP MANAGEMENT
   // =====================================================
-
-  const saveDraftStep = useCallback(
-    (step: DraftBillStep) => {
-      const draftId = billDraft?.draftId;
-
-      if (!draftId) return;
-
-      const saved = updateDraftBill(draftId, {
-        lastStep: step,
-      });
-
-      if (saved) {
-        setBillDraft(saved);
-      }
-    },
-    [billDraft?.draftId]
-  );
 
   const navigateToDraftStep = (step: DraftBillStep) => {
     const draftId = billDraft?.draftId;
@@ -535,7 +529,8 @@ export default function App() {
   useEffect(() => {
     if (!isScanSourceOpen) return;
 
-    void fetchOcrQuota();
+    const timer = setTimeout(fetchOcrQuota,0);
+    return ()=>clearTimeout(timer);
   }, [isScanSourceOpen, fetchOcrQuota]);
 
   // =====================================================
@@ -552,7 +547,6 @@ export default function App() {
     setOcrSplitEvenly(false);
     setBillCharges(null);
     setBillShareLink("");
-    setSelectedShareId(null);
     setSelectedBillId(null);
     setSelectedReceiptFile(null);
 
@@ -766,7 +760,7 @@ export default function App() {
         setBillInfo(updatedInfo);
       }
     },
-    [billDraft?.draftId, billDraft?.billInfo],
+    [billDraft],
   );
 
   const handleBillNoteChange = useCallback(
@@ -791,7 +785,7 @@ export default function App() {
         setBillInfo(updatedInfo);
       }
     },
-    [billDraft?.draftId, billDraft?.billInfo],
+    [billDraft],
   );
 
   const handleOcrManualFallback = () => {
@@ -953,7 +947,6 @@ export default function App() {
     setOcrSplitEvenly(false);
     setBillCharges(null);
     setBillShareLink("");
-    setSelectedShareId(null);
     setSelectedBillId(null);
 
     setSelectedReceiptFile(null);
@@ -989,7 +982,6 @@ export default function App() {
     setBillCharges(draft.charges as BillCharges | null);
 
     setBillShareLink("");
-    setSelectedShareId(null);
     setSelectedBillId(null);
     setSelectedReceiptFile(receiptFile);
     setIsScanSourceOpen(false);
@@ -1356,7 +1348,6 @@ export default function App() {
 
       setSelectedReceiptFile(null);
       setBillShareLink(generatedLink);
-      setSelectedShareId(shareToken);
       setSelectedBillId(billId);
       setScreen("bill-share");
     } catch (error) {
@@ -1541,6 +1532,7 @@ if (organizerAuthStatus === "error") {
       {/* HOME */}
       {screen === "home" && (
         <HomeScreen
+          onGroups={()=>openGroup("")}
           onScanReceipt={handleScanReceipt}
           onManualBill={handleManualBill}
           isScanSourceOpen={isScanSourceOpen}
@@ -1555,9 +1547,10 @@ if (organizerAuthStatus === "error") {
         />
       )}
 
+      {screen==="groups"&&<Groups key={organizerUserId} initial={groupId} guest={isGuestOrganizer} onHomeClick={handleHomeClick} onHistoryClick={handleHistoryClick} onActivityClick={handleActivityClick} onProfileClick={handleProfileClick}/>}
       {/* ACTIVITY */}
       {screen === "activity" && (
-        <ActivityScreen
+        <ActivityScreen key={organizerUserId} openGroup={openGroup}
           onHomeClick={handleHomeClick}
           onHistoryClick={handleHistoryClick}
           onProfileClick={handleProfileClick}
@@ -1567,7 +1560,7 @@ if (organizerAuthStatus === "error") {
 
       {/* HISTORY */}
       {screen === "history" && (
-        <HistoryScreen
+        <HistoryScreen key={organizerUserId} openGroup={openGroup}
           onHomeClick={handleHomeClick}
           onActivityClick={handleActivityClick}
           onOpenDraft={handleOpenDraft}
