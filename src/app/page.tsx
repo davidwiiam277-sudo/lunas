@@ -1,5 +1,7 @@
 
 "use client";
+import { localToday, validBillDate } from "@/features/bill/lib/billDate";
+
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -757,7 +759,7 @@ return true;
     const resetDraft = updateDraftBill(draft.draftId, {
       parsedReceipt: null,
       billInfo: {
-        date: "",
+        date: localToday(),
         billTitle: "",
         merchant: "",
         notes: "",
@@ -859,7 +861,7 @@ return true;
     const saved = updateDraftBill(draftId, {
       flowMode: "manual",
       billInfo: {
-        date: "",
+        date: localToday(),
         billTitle: "",
         merchant: "",
         notes: "",
@@ -1321,6 +1323,12 @@ allocations:selections[index].map((participantId,i)=>{const n=selections[index].
       return;
     }
 
+    if (!validBillDate(billInfo.date)) {
+      window.alert("Lengkapi tanggal tagihan sebelum membagikan.");
+      navigateToDraftStep(billFlowMode === "ocr" && selectedReceiptFile ? "scan-review" : "bill-info");
+      return;
+    }
+
     setBillCharges(resolvedCharges);
 
     if (billDraft) {
@@ -1347,7 +1355,7 @@ allocations:selections[index].map((participantId,i)=>{const n=selections[index].
         },
         body: JSON.stringify({
           billTitle: billInfo.billTitle,
-          billDate: billInfo.date || null,
+          billDate: billInfo.date,
           merchant: billInfo.merchant || null,
           notes: billInfo.notes || null,
           participants: billParticipants,

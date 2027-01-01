@@ -1,4 +1,6 @@
 "use client";
+import { localToday, validBillDate } from "@/features/bill/lib/billDate";
+
 import BillProgress from "@/components/BillProgress";
 import {usePeople,Team,type PeopleProps} from "@/components/People"
 import type {Participant} from "@/app/bill/components/ParticipantsScreen"
@@ -26,15 +28,6 @@ interface BillInfoScreenProps extends PeopleProps {
   onProfileClick: () => void;
 }
 
-function getLocalDateString() {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
 export default function BillInfoScreen({initialPeople,accountName,
   onBack,
   onContinue,
@@ -46,7 +39,7 @@ export default function BillInfoScreen({initialPeople,accountName,
   onProfileClick,
 }: BillInfoScreenProps) {const team=usePeople(initialPeople,accountName);
   const [date, setDate] = useState(
-    initialData?.date || getLocalDateString()
+    validBillDate(initialData?.date) ? initialData.date : localToday()
   );
   const [billTitle, setBillTitle] = useState(
     initialData?.billTitle ?? ""
@@ -70,7 +63,7 @@ export default function BillInfoScreen({initialPeople,accountName,
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!billTitle.trim() || !date||!team.valid()) return;
+    if (!billTitle.trim() || !validBillDate(date) || !team.valid()) return;
 
     onContinue({
       date,

@@ -1,3 +1,4 @@
+import { validBillDate } from "@/features/bill/lib/billDate";
 
 import { apiErrorResponse } from "@/server/errors/api-error";
 import { requireOrganizer } from "@/server/auth/require-organizer";
@@ -479,14 +480,11 @@ export async function POST(request: Request) {
                 ? body.billDate.trim()
                 : null;
 
-        if (
-            billDate &&
-            !/^\d{4}-\d{2}-\d{2}$/.test(billDate)
-        ) {
+        if (!validBillDate(billDate)) {
             return apiErrorResponse({
                 status: 400,
                 code: "INVALID_BILL_DATE",
-                message: "Tanggal tagihan tidak valid.",
+                message: "Tanggal tagihan wajib diisi dengan tanggal yang valid.",
             });
         }
 

@@ -615,7 +615,7 @@ export default function OrganizerBillDetailScreen({
             title={bill.name}
             stage={isCompleted ? "done" : "active"}
             status={isCompleted ? "Lunas" : "Aktif"}
-            date={formatDate(bill.date, "short")}
+            date={bill.date ? formatDate(bill.date, "short") : "Dibuat " + formatDate(bill.createdAt, "short")}
             people={data.participants.length + " peserta"}
             onBack={onBack}
             sharing={dialog === "share"}
@@ -814,20 +814,12 @@ export default function OrganizerBillDetailScreen({
           </section>
 
 
-          <details className="lb-fold"><summary>Tujuan Pembayaran</summary>
-            <div className={styles.sectionHeading+" lb-sectionHeading"}>
-              <div>
-                <h2>Tujuan Pembayaran</h2>
-                <p>
-                  Informasi rekening yang digunakan untuk pembayaran tagihan ini
-                </p>
-              </div>
-            </div>
-
+          <section className="lb-fold" aria-label="Tujuan pembayaran" style={{ margin: "16px 0 0" }}>
+            <h2 style={{ margin: "0 0 12px" }}>Tujuan Pembayaran</h2>
             <div className={styles.paymentDestinationCard+" lb-paymentDestinationCard"}>
               {!data.paymentDestination ? (
                 <p className={styles.emptyText}>
-                  Organizer belum menentukan tujuan pembayaran.
+                  Tujuan pembayaran belum ditentukan.
                 </p>
               ) : (
                 <>
@@ -865,7 +857,7 @@ export default function OrganizerBillDetailScreen({
                 </>
               )}
             </div>
-          </details>
+          </section>
 
           <details className="lb-fold"><summary>Rincian Tagihan</summary>
             <div className={styles.sectionHeading+" lb-sectionHeading"}>

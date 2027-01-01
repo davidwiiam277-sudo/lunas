@@ -1,5 +1,7 @@
 
 "use client";
+import { localToday, validBillDate } from "@/features/bill/lib/billDate";
+
 import BillProgress from "@/components/BillProgress";
 import {usePeople,Team,type PeopleProps,Picker} from "@/components/People"
 import type {Participant} from "@/app/bill/components/ParticipantsScreen"
@@ -145,7 +147,7 @@ function normalizeReceipt(value: unknown): DraftParsedReceipt {
   return {
     rawText: typeof data.rawText === "string" ? data.rawText : "",
     merchant: typeof data.merchant === "string" ? data.merchant : "",
-    date: typeof data.date === "string" ? data.date : "",
+    date: validBillDate(data.date) ? data.date : localToday(),
     items,
     tax,
     taxTreatment,
@@ -202,7 +204,7 @@ const receiptPreview = useFileUrl(receiptFile);
   const [errorMessage, setErrorMessage] = useState("");
 
   const editedDate = useRef<string | null>(null);
-  const [pendingDate, setPendingDate] = useState("");
+  const [pendingDate, setPendingDate] = useState(localToday);
 
   useEffect(() => {
     if (initialParsedReceipt) return;
@@ -361,7 +363,7 @@ const receiptPreview = useFileUrl(receiptFile);
       return;
     }
 
-    if (!title.trim() || !receipt.date) {
+    if (!title.trim() || !validBillDate(receipt.date)) {
       window.alert("Isi nama dan tanggal tagihan.");
       return;
     }
