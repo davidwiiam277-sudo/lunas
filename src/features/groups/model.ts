@@ -1,4 +1,4 @@
-import { split, ledger, startSettlement, confirmPayment, reopen } from "./ledger.js";
+import { split, ledger, settle, startSettlement, confirmPayment, reopen } from "./ledger.js";
 
 type Person = { id: string; name: string; vacant?: boolean; readOnly?: boolean; account?: string };
 type Transfer = {
@@ -12,6 +12,7 @@ export type Group = {
   description?: string;
   deleted?: boolean;
   closed?: { expenses: number; payments: number };
+  priorClose?: { expenses: number; payments: number };
   name: string;
   members: Person[];
   people: string[];
@@ -59,11 +60,18 @@ export function balance(g: Group): {
   rows: { net: number; name: string; paid: number; owed: number }[];
 } {
   const closed = closedPeriod(g);
-  return ledger({
+  const current = ledger({
     ...g,
     expenses: g.expenses.slice(0, g.expenses.length - closed.expenses),
     payments: g.payments.slice(closed.payments),
   });
+  // A correction can reopen a transfer from an older period. Keep current
+  // spending separate, but include every unpaid balance in the net amounts.
+  if (closed.expenses || closed.payments) {
+    const full = ledger(g);
+    for (let i = 0; i < g.people.length; i++) current.rows[i].net = full.rows[i].net;
+  }
+  return current;
 }
 // Expenses are prepended, transfers appended. Keep the original records for exports.
 function closedPeriod(g: Group) {
@@ -72,6 +80,11 @@ function closedPeriod(g: Group) {
       g.payments.length && ledger(g).rows.every((r: {net:number}) => !r.net)))
     return { expenses: g.expenses.length, payments: g.payments.length };
   return { expenses: 0, payments: 0 };
+}
+export function canDeleteGroup(g: Group, user: string) {
+  return g.members[0].id === user && !g.deleted &&
+    g.stage === "done" &&
+    !g.due.length && ledger(g).rows.every((r: { net: number }) => r.net === 0);
 }
 export function isClosed(g: Group, index: number) {
   return index >= g.expenses.length - closedPeriod(g).expenses;
@@ -197,11 +210,14 @@ export function change(
         g.start = start;
         g.end = end;
         g.couple = !end;
+        if (g.stage !== "active" && !g.due.length)
+          g.stage = "done";
         note = actor + " mengubah informasi grup";
         break;
       }
+      case "deleteCompleted":
       case "deleteGroup": {
-        check(owner);
+        check(canDeleteGroup(g, user), "Hanya pemilik bisa menghapus grup berstatus Lunas.");
         check(!g.due.some(t => t.state === "pending"), "Tinjau konfirmasi yang tertunda dulu.");
         g.deleted = true;
         g.invite = crypto.randomUUID();
@@ -292,7 +308,7 @@ export function change(
       }
       case "expense": {
         check(!g.members[i].readOnly, "Akses edit pengeluaran sudah dicabut.");
-        check(g.stage === "active" || (g.couple && g.stage === "settlement"));
+        check(g.stage === "active", "Buka kembali grup untuk menambah pengeluaran.");
         const amount = b.amount,
           by = b.by,
           weights = b.weights,
@@ -326,6 +342,9 @@ export function change(
         );
         check(g.expenses.length < 1000, "Batas transaksi grup tercapai.");
         const name = label(b.name);
+        check(b.method === "nominal" || b.method === "equal" || b.method === "scan", "Metode pembagian tidak valid.");
+        check((b.method === "scan") === Array.isArray(b.items), "Periksa item pembagian.");
+        if (b.method === "equal") check(weights.every(n => n === 0 || n === 1), "Periksa peserta bagi rata.");
         if (b.method === "nominal") {
           check(
             b.items === undefined &&
@@ -401,9 +420,8 @@ export function change(
         check(
           owner &&
             g.stage === "active" &&
-            g.expenses.length > g.closed.expenses &&
             !g.requests.length,
-          "Selesaikan permintaan anggota dan masukkan pengeluaran dulu.",
+          "Selesaikan permintaan anggota sebelum pelunasan.",
         );
         startSettlement(g);
         note = g.due.length
@@ -420,6 +438,34 @@ export function change(
           "Tinjau konfirmasi yang tertunda sebelum membuka kembali.");
         reopen(g);
         note = actor + " membuka kembali grup";
+        break;
+      }
+      case "correctPayment": {
+        const k = b.index;
+        check(typeof k === "number" && Number.isInteger(k));
+        const payment = g.payments[k];
+        check(payment && payment.state === "paid" && (owner || payment.to === i),
+          "Hanya pemilik atau penerima yang bisa mengoreksi pembayaran.");
+        const { from, to, amount } = payment;
+        if (k < g.closed.payments) {
+          const previous = g.priorClose ?? { expenses: 0, payments: 0 };
+          if (g.expenses.length === g.closed.expenses && k >= previous.payments) {
+            g.closed = previous;
+            delete g.priorClose;
+          } else {
+            g.closed.payments--;
+            if (g.priorClose && k < g.priorClose.payments) g.priorClose.payments--;
+          }
+        }
+        g.payments.splice(k, 1);
+        if (g.stage === "active") {
+          g.due = settle(g) as Group["due"];
+        } else {
+          // Preserve any other transfers awaiting confirmation.
+          g.due.push({ from, to, amount, state: "unpaid" });
+        }
+        g.stage = "settlement";
+        note = actor + " mengoreksi pembayaran " + g.people[from] + " → " + g.people[to] + " · " + currency(amount);
         break;
       }
       case "recordPayment": {
@@ -469,9 +515,16 @@ export function change(
         throw new Invalid("Tindakan tidak dikenal.");
     }
   }
-  if ((action === "settle" || action === "confirm" || action === "recordPayment") &&
-      !g.due.length && ledger(g).rows.every((r: {net:number}) => r.net === 0)) {
-    g.closed = { expenses: g.expenses.length, payments: g.payments.length };
+  if (["settle", "confirm", "recordPayment", "correctPayment"].includes(String(action)) &&
+      !g.due.length) {
+    // Older groups could receive expenses during settlement.
+    g.due = settle(g) as Group["due"];
+    g.stage = g.due.length ? "settlement" : "done";
+    if (!g.due.length) {
+      if (g.closed.expenses !== g.expenses.length || g.closed.payments !== g.payments.length)
+        g.priorClose = g.closed;
+      g.closed = { expenses: g.expenses.length, payments: g.payments.length };
+    }
   }
   return { group: g, note, audience };
 }

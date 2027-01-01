@@ -348,29 +348,14 @@ export default function AccountScreen({
                   <small>Berikan saran atau masukan ke developer</small>
                 </span>
               </a>
-              {isGoogleAuthenticated ? (
-                <button type="button" className={styles.logout} onClick={onLogout}>
-                  Keluar
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.settingItem}
-                  onClick={onLoginClick}
-                >
-                  <span className={styles.settingIcon} aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                      <path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18" />
-                      <circle cx="15" cy="12" r="1" />
-                    </svg>
-                  </span>
-
-                  <span className={styles.settingText}>
-                    <strong>Login</strong>
-                    <small>Masuk untuk Scan Struk dan Shared Expenses</small>
-                  </span>
-                </button>
-              )}
+              <button
+                type="button"
+                className={styles.sessionButton}
+                data-action={isGoogleAuthenticated ? "logout" : "login"}
+                onClick={isGoogleAuthenticated ? onLogout : onLoginClick}
+              >
+                {isGoogleAuthenticated ? "Keluar" : "Masuk"}
+              </button>
             </div>
           </section>
         </div>

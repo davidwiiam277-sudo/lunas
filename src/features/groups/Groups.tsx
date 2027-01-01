@@ -19,7 +19,7 @@ import Invite from "./Invite";
 import { settle } from "./ledger.js";
 import AppNavigation from "@/components/layout/AppNavigation";
 import layout from "@/features/history/components/HistoryScreen.module.css";
-import { isClosed, visibleTransfers, balance, currency, type Group, type Snapshot } from "./model";
+import { canDeleteGroup, isClosed, visibleTransfers, balance, currency, type Group, type Snapshot } from "./model";
 import s from "./Groups.module.css";
 import payment from "../activity/components/ActivityScreen.module.css";
 
@@ -87,64 +87,94 @@ export function useGroups(enabled = true) {
   ) : null;
   return { data, load, status, error };
 }
-function List({ data, open }: { data: Snapshot; open: Open }) {
-  if (!data.groups.length)
-    return (
-      <p>Belum ada grup. Buat grup atau gunakan kode undangan dari teman.</p>
-    );
+function GroupList({data, open, show, load}: {
+  data: Snapshot; open: Open; show: (mode: string) => void; load: () => Promise<void>;
+}) {
+  const [selecting, select] = useState(false);
+  const [ids, setIds] = useState<string[]>([]);
+  const [busy, lock] = useState(false);
+  const [error, fail] = useState("");
+  const eligible = data.groups.filter(({document: g}) =>
+    canDeleteGroup(g, data.me));
+  const chosen = eligible.filter(row => ids.includes(row.id));
+  const all = eligible.length > 0 && chosen.length === eligible.length;
+  async function removeSelected() {
+    if (busy || !chosen.length || !window.confirm(
+      "Hapus " + chosen.length + " grup lunas untuk semua anggota? Riwayat grup ini tidak akan bisa diakses lagi."
+    )) return;
+    lock(true);
+    fail("");
+    const failed: string[] = [];
+    try {
+      for (const row of chosen) {
+        try {
+          await send({ id: row.id, revision: row.revision, action: "deleteCompleted" });
+        } catch { failed.push(row.id); }
+      }
+      setIds(failed);
+      select(failed.length > 0);
+      if (failed.length) fail(failed.length + " grup gagal dihapus. Periksa statusnya dan coba lagi.");
+      window.dispatchEvent(new Event("lunas:actions"));
+      await load();
+    } finally { lock(false); }
+  }
   return (
     <>
-      {data.groups.map(({ id, document: g, updated_at }) => (
-        <button className={s.row} key={id} onClick={() => open(id)}>
-          <span>
-            <strong>{g.name}</strong>
-            <small>
-              {stages[g.stage]} · {g.people.length} anggota · {when(updated_at)}
-            </small>
-          </span>
-          <b>{currency(balance(g).total)} ›</b>
+      <div className={layout.listHead}>
+        <Heading title="Grup Saya" description="" />
+        {(selecting || eligible.length > 0) &&
+          <button className="select-history" disabled={busy} onClick={() => {
+            select(!selecting); setIds([]); fail("");
+          }}>{selecting ? "Batal" : "Pilih"}</button>}
+      </div>
+      {selecting && <div className={layout.manage}>
+        <button disabled={busy || !eligible.length} onClick={() => setIds(all ? [] : eligible.map(r => r.id))}>
+          {all ? "Batal pilih semua" : "Pilih semua"}
         </button>
-      ))}
+        <button disabled={busy || !chosen.length} onClick={removeSelected}>
+          {busy ? "Menghapus…" : "Hapus (" + chosen.length + ")"}
+        </button>
+      </div>}
+      {error && <p role="alert" className={s.warning}>{error}</p>}
+      {!data.groups.length && <p className={s.emptyGroup}>Belum ada grup.</p>}
+      <div className={layout.list}>
+        {data.groups.map(({id, document:g, updated_at}) => {
+          const pick = eligible.some(r => r.id === id);
+          const selected = pick && ids.includes(id);
+          const summary = balance(g);
+          const mine = summary.rows[g.members.findIndex(m => m.id === data.me)];
+          return (
+            <button type="button" key={id} className={layout.entry + " " + s.groupEntry}
+              data-stage={g.stage} disabled={busy || (selecting && !pick)}
+              aria-pressed={selecting && pick ? selected : undefined}
+              onClick={() => selecting ? setIds(old => selected ? old.filter(x => x !== id) : [...old, id]) : open(id)}>
+              <span className={layout.mark}><Icon name="people" /></span>
+              <span className={layout.info}>
+                <strong>{g.name}</strong>
+                <span className={s.groupMeta}>
+                  <span className={s.badge} data-stage={g.stage}>{stages[g.stage]}</span>
+                  <small>{g.people.length} anggota · {g.expenses.length} pengeluaran</small>
+                </span>
+                {mine?.net !== 0 && mine && <small>
+                  {mine.net < 0 ? "Kamu bayar " : "Kamu terima "}{currency(Math.abs(mine.net))}
+                </small>}
+                <small>{when(updated_at)}</small>
+              </span>
+              <b>{currency(summary.total)}</b>
+              {selecting ? pick && <span className={layout.check} aria-hidden="true">{selected && "✓"}</span> :
+                <Icon name="next" />}
+            </button>
+          );
+        })}
+      </div>
+      {!selecting && <div className={s.groupButtons}>
+        <button onClick={() => show("create")}><Icon name="plus" /> Buat grup</button>
+        <button onClick={() => show("join")}><Icon name="people" /> Gabung grup</button>
+      </div>}
     </>
   );
 }
-export function GroupHistory({ open, query }: { open: Open; query: string }) {
-  const { data, status } = useGroups();
-  return (
-    <div className={s.panel}>
-      {status}
-      {data &&
-        data.groups
-          .filter((r) => r.document.name.toLowerCase().includes(query))
-          .map(({ id, document: g, updated_at }) => {
-            const index = g.members.findIndex((m) => m.id === data.me);
-            const net = balance(g).rows[index]?.net ?? 0;
-            return (
-              <button className={s.row} key={id} onClick={() => open(id)}>
-                <span>
-                  <strong>{g.name}</strong>
-                  <small>
-                    {g.people.length} anggota · {g.expenses.length} pengeluaran
-                    · {when(updated_at)}
-                  </small>
-                  {net > 0
-                    ? "Kamu akan menerima"
-                    : net < 0
-                      ? "Kamu perlu bayar"
-                      : "Saldo kamu impas"}
-                </span>
-                <b>{currency(Math.abs(net))} ›</b>
-              </button>
-            );
-          })}
-      {data &&
-        !data.groups.some((r) =>
-          r.document.name.toLowerCase().includes(query),
-        ) && <p>{query ? "Grup tidak ditemukan." : "Belum ada grup."}</p>}
-      <button onClick={() => open("")}>Kelola grup</button>
-    </div>
-  );
-}
+
 type Command = Record<string, unknown>;
 async function send(body: Command) {
   const res = await fetch(api, {
@@ -399,7 +429,7 @@ export default function Groups({
         setFriends([]);
         type("");
       }
-      if (body.action === "settle" || body.action === "reopen") changeTab(3);
+      if (["settle", "reopen", "correctPayment"].includes(String(body.action))) changeTab(3);
       if (result.settled) askSupport();
       menu("");
       if (body.action === "join") info(result.message);
@@ -415,7 +445,7 @@ export default function Groups({
       <div className={layout.historyLayout}>
         <AppNavigation activeItem="groups" {...nav} />
         <main className={layout.historyMain + " lunas-surface"}>
-          <Heading title="Shared Expense" description="" />
+          <Heading title="Grup Saya" description="" />
           <div className={s.expTitle}>
             <h2>Tambah pengeluaran</h2>
             <button
@@ -441,7 +471,9 @@ export default function Groups({
     <div className={layout.historyLayout}>
       <AppNavigation activeItem="groups" {...nav} />
       <main className={layout.historyMain + " lunas-surface"}>
-        {!g && <Heading title="Shared Expense" description="" />}
+        {!g && (mode || !data) && <Heading title="Grup Saya" description="" />}
+        {!g && !mode && data && <GroupList data={data} open={select} load={load}
+          show={next => { info(""); show(next); window.scrollTo(0, 0); }} />}
         {g && (
           <header className={s.groupHead}>
             <button type="button" className="flow-back" onClick={() => select("")}>
@@ -450,7 +482,7 @@ export default function Groups({
             </button>
             <div className={s.heading}>
               <h1>{g.name}</h1>
-              <span>● {stages[g.stage]}</span>
+              <span className={s.badge} data-stage={g.stage}>{stages[g.stage]}</span>
             </div>
             <div className={s.meta}>
               <Icon name="calendar" />
@@ -471,7 +503,7 @@ export default function Groups({
                   <Icon name="share" /> Bagikan
                 </button>
               )}
-              {canEdit && (g.stage === "active" || (g.couple && g.stage === "settlement")) && (
+              {canEdit && g.stage === "active" && (
                 <button
                   disabled={busy}
                   className={s.add}
@@ -549,7 +581,7 @@ export default function Groups({
                         void act({action:"reopen"});
                     }}><Icon name="undo" /> Buka kembali</button>}
                     <Export group report={() => groupReport(g)} />
-                    {owner && <button disabled={busy} className={s.removeGroup} onClick={() => {
+                    {data && canDeleteGroup(g, data.me) && <button disabled={busy} className={s.removeGroup} onClick={() => {
                       if (window.confirm("Hapus grup “" + g.name + "” untuk semua anggota? Grup dan riwayatnya tidak akan bisa diakses lagi."))
                         void act({action:"deleteGroup"});
                     }}><Icon name="trash" /> Hapus grup</button>}
@@ -576,31 +608,10 @@ export default function Groups({
             {msg}
           </p>
         )}
-        {data && (
+        {data && (g || mode) && (
           <fieldset className={s.wrap} disabled={busy}>
             {!g ? (
-              <>
-                <Section
-                  title={
-                    mode === "create"
-                      ? "Buat grup"
-                      : mode === "join"
-                        ? "Gabung grup"
-                        : "Grup saya"
-                  }
-                >
-                  {!mode && (
-                    <div className={s.actions}>
-                      <button
-                        className={s.primary}
-                        onClick={() => show("create")}
-                      >
-                        + Buat grup
-                      </button>
-                      <button onClick={() => show("join")}>Gabung grup</button>
-                    </div>
-                  )}
-                  {mode && (
+                <Section title={mode === "create" ? "Buat grup" : "Gabung grup"}>
                     <form
                       key={mode}
                       onSubmit={(e) => {
@@ -713,10 +724,7 @@ export default function Groups({
                         </button>
                       </div>
                     </form>
-                  )}
-                  {!mode && <List data={data} open={select} />}
                 </Section>
-              </>
             ) : (
               <>
                 {tab === 0 && summary && mine && (
@@ -913,7 +921,7 @@ export default function Groups({
                         )}
                       </div>
                     ))}
-                    {tab === 0 && g.expenses.length > 0 && (
+                    {tab === 0 && (
                       <button className={s.settle} onClick={() => changeTab(3)}>
                         <Icon name="settle" /> Pelunasan
                       </button>
@@ -931,23 +939,20 @@ export default function Groups({
                         }}>↶ Buka kembali</button>
                       )}
                     </div>
-                    {g.stage === "active" && (
-                      !g.expenses.length ? <p>Belum ada pengeluaran.</p> :
-                      !summary?.total ? <p>Semua saldo lunas.</p> :
-                      owner ? <button className={s.settle} onClick={() => {
-                        if (window.confirm("Hitung pelunasan dari saldo saat ini?"))
+                    {g.stage === "active" && (owner ? (
+                      <button className={s.settle} onClick={() => {
+                        if (window.confirm("Mulai pelunasan? Pengeluaran dibekukan sampai grup dibuka kembali."))
                           void act({ action: "settle" });
-                      }}><Icon name="settle" /> Mulai pelunasan</button> :
-                      <p>Menunggu pemilik memulai pelunasan.</p>
-                    )}
-                    {g.stage === "done" && <p>Semua saldo lunas.</p>}
+                      }}><Icon name="settle" /> Mulai pelunasan</button>
+                    ) : <p>Menunggu pemilik memulai pelunasan.</p>)}
+                    {g.stage === "done" && <p className={s.allPaid}>Semua saldo lunas.</p>}
                     {g.due.map((t, index) => {
                       const [action] = transferActions(g, me, t);
                       const names = g.people[t.from] + " → " + g.people[t.to];
                       return (
-                        <div className={s.transfer} key={t.from + ":" + t.to}>
+                        <div className={s.transfer} key={t.from + ":" + t.to + ":" + index}>
                           <div><strong>{names}</strong>
-                            <small>{t.state === "pending" ? "Menunggu konfirmasi" : "Belum dibayar"}</small>
+                            <small data-state={t.state}>{t.state === "pending" ? "Menunggu konfirmasi" : "Belum dibayar"}</small>
                           </div>
                           <b>{currency(t.amount)}</b>
                           {action === "recordPayment" ? (
@@ -958,9 +963,9 @@ export default function Groups({
                           ) : action === "report" ? (
                             <button onClick={() => act({ action: "report", index })}>Sudah transfer</button>
                           ) : action === "confirm" ? (
-                            <div className={s.actions}>
+                            <div className={s.reviewActions}>
                               <button onClick={() => act({ action: "confirm", index })}>Konfirmasi</button>
-                              <button onClick={() => act({ action: "reject", index })}>Tolak</button>
+                              <button className={s.reject} onClick={() => act({ action: "reject", index })}>Tolak</button>
                             </div>
                           ) : null}
                         </div>
@@ -969,17 +974,26 @@ export default function Groups({
                   </section>
                 )}
                 {tab === 3 && g.payments.length > 0 && (
-                  <Section title="Pembayaran selesai">
+                  <section className={s.card}>
+                    <h2>Pembayaran selesai</h2>
                     {g.payments.map((p, k) => (
-                      <div className={s.row} key={k}>
-                        <span>
-                          {g.people[p.from]} → {g.people[p.to]}
-                          <small>{p.date && when(p.date)}</small>
-                        </span>
-                        <strong>{currency(p.amount)}</strong>
+                      <div className={s.transfer} key={k}>
+                        <div>
+                          <strong>{g.people[p.from]} → {g.people[p.to]}</strong>
+                          <small data-state="paid">Lunas</small>
+                          {p.date && <time dateTime={p.date}>{when(p.date)}</time>}
+                        </div>
+                        <b>{currency(p.amount)}</b>
+                        {(owner || p.to === me) && (
+                          <button className={s.correct} onClick={() => {
+                            if (window.confirm("Batalkan pembayaran " + g.people[p.from] + " → " +
+                              g.people[p.to] + " sebesar " + currency(p.amount) + " dan hitung ulang saldo?"))
+                              void act({action: "correctPayment", index: k});
+                          }}>Koreksi pembayaran</button>
+                        )}
                       </div>
                     ))}
-                  </Section>
+                  </section>
                 )}
               </>
             )}
@@ -1039,14 +1053,14 @@ export function GroupPayments({
             const actions = transferActions(g, me, t);
             const pending = t.state === "pending";
             return (
-              <div className={payment.participantRow} key={t.from + ":" + t.to}>
+              <div className={payment.participantRow} key={t.from + ":" + t.to + ":" + index}>
                 <div className={payment.participantInfo}>
                   <div className={payment.avatar} aria-hidden="true">
                     {g.people[t.from].trim().charAt(0).toUpperCase()}
                   </div>
                   <div className={payment.participantText}>
                     <strong>{names}</strong>
-                    <span className={pending ? payment.waitingStatus : payment.unpaidStatus}>
+                    <span className={pending ? payment.waitingStatus : s.unpaidStatus}>
                       <span className={payment.statusDot} />
                       {pending ? "Menunggu konfirmasi" : "Belum lunas"}
                     </span>

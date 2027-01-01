@@ -238,6 +238,7 @@ const SYSTEM_PROMPT = [
   "9. Jika hasil visual berbeda dengan OCR, prioritaskan gambar asli.",
   "10. Jangan mengubah nominal hanya untuk membuat jumlah item cocok dengan subtotal atau total.",
 
+  "11. Cocokkan bentuk nol bergaris dan 8 dengan digit berulang pada struk yang sama, termasuk akhiran ribuan dan baris pembayaran. Periksa juga digit pada total akhir.",
   "CONTOH PEMERIKSAAN:",
   "1. Jika gambar menunjukkan nominal Rp105.000 dengan angka nol bergaris, hasilnya harus 105000, bukan 185000.",
   "2. Jika gambar menunjukkan nominal Rp40.000 dengan angka nol bergaris, hasilnya harus 40000, bukan 48000.",
@@ -256,6 +257,8 @@ const SYSTEM_PROMPT = [
   "8. Pertahankan seluruh item yang benar-benar terlihat pada struk.",
   "9. Jangan menghilangkan item hanya karena hasil penjumlahannya belum cocok dengan total struk.",
 
+  "10. Jika CANCEL membatalkan item, keluarkan unit yang dibatalkan dan baris pembatalannya. Jangan menghitungnya lagi sebagai diskon.",
+  "11. Hitung voucher dan diskon hanya sekali. ANDA HEMAT adalah ringkasan. Jangan tambahkan rincian modifier jika sudah masuk harga baris.",
   "PEMBACAAN HARGA:",
   "1. Setiap item menggunakan lineTotal, yaitu total harga yang tercetak untuk item tersebut.",
   "2. Jangan mengembalikan harga satuan jika struk mencetak total harga baris.",
@@ -265,7 +268,7 @@ const SYSTEM_PROMPT = [
   "6. Semua nominal harus berupa angka integer Rupiah tanpa simbol mata uang.",
 
   "PEMERIKSAAN KONSISTENSI:",
-  "1. Hitung secara internal jumlah seluruh lineTotal dikalikan quantity.",
+  "1. Jumlahkan setiap lineTotal satu kali. Untuk 3 × 25.000, lineTotal adalah 75000. Jangan kalikan lagi dengan quantity.",
   "2. Bandingkan hasilnya dengan subtotal yang benar-benar tercetak jika tersedia.",
   "3. Bandingkan total item dengan total akhir struk sebagai pemeriksaan tambahan.",
   "4. Jika terdapat selisih, periksa ulang seluruh digit nominal, terutama angka 0 bergaris yang mungkin terbaca sebagai 8.",
@@ -589,7 +592,7 @@ function findExactCorrectionSolutions(
   items: Record<string, unknown>[],
   target: number,
   maxSolutions = 2,
-): ReconciliationSolution[] {
+): ReconciliationSolution[] | null {
   if (
     !Number.isSafeInteger(target) ||
     target < 0 ||
@@ -700,7 +703,7 @@ function findExactCorrectionSolutions(
 
   search(0, 0);
 
-  return solutions;
+  return visitedNodes > maxVisitedNodes ? null : solutions;
 }
 
 function getReconciliationTargets(
@@ -820,9 +823,7 @@ function getUniqueCorrectionSolution(
   >();
 
   for (const target of targets) {
-    if (target === itemSubtotal) {
-      continue;
-    }
+    if (target === itemSubtotal) return null;
 
     const solutions = findExactCorrectionSolutions(
       items,
@@ -830,6 +831,7 @@ function getUniqueCorrectionSolution(
       2,
     );
 
+    if (!solutions) return null;
     for (const solution of solutions) {
       const key = solution.amounts.join(",");
 
@@ -1099,14 +1101,6 @@ async function reconcileReceiptDigitErrors(input: {
     return value;
   }
 
-  console.info(
-    "[Gemini Parser] Arithmetic correction candidates:",
-    {
-      target: solution.target,
-      corrections: solution.corrections,
-    },
-  );
-
   const visuallyConfirmed =
     await verifyDigitCorrectionWithGemini({
       image,
@@ -1145,11 +1139,6 @@ async function reconcileReceiptDigitErrors(input: {
     typeof value.notes === "string"
       ? value.notes.trim()
       : "";
-
-  console.info(
-    "[Gemini Parser] Digit corrections applied:",
-    solution.corrections,
-  );
 
   return {
     ...value,
@@ -1228,21 +1217,6 @@ function normalizeParsedReceipt(
   validateParsedReceipt(sanitizedValue);
 
   const data = sanitizedValue as Record<string, unknown>;
-  console.info("[Gemini Parser] Raw item validation:", {
-    itemCount: Array.isArray(data.items)
-      ? data.items.length
-      : 0,
-    items: Array.isArray(data.items)
-      ? data.items.map((item) => ({
-          name: item.name,
-          quantity: item.quantity,
-          lineTotal: item.lineTotal,
-        }))
-      : [],
-    subtotal: data.subtotal,
-    total: data.total,
-  });
-
   const extractedItems = (
     data.items as Record<string, unknown>[]
   ).map((item) => {
@@ -1263,13 +1237,23 @@ function normalizeParsedReceipt(
     };
   });
 
-  const items: ParsedReceiptItem[] = extractedItems
-    .filter((item) => item.name.length > 0)
-    .map((item) => ({
-      name: item.name,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-    }));
+  // Preserve whole rupiah even when the receipt prints only a line total.
+  const items: ParsedReceiptItem[] = [];
+  let extraRows = 100 - extractedItems.length;
+  for (const { name, quantity, lineTotal, unitPrice } of extractedItems) {
+    if (!name) continue;
+    const remainder = lineTotal % quantity;
+    if (!remainder) {
+      items.push({ name, quantity, unitPrice });
+    } else if (lineTotal < quantity || extraRows <= 0) {
+      items.push({ name: (quantity + " × " + name).slice(0, 100), quantity: 1, unitPrice: lineTotal });
+    } else {
+      extraRows--;
+      const price = Math.floor(lineTotal / quantity);
+      items.push({ name, quantity: quantity - remainder, unitPrice: price });
+      items.push({ name, quantity: remainder, unitPrice: price + 1 });
+    }
+  }
 
   const extractedTax = normalizeCharge(data.tax);
   const serviceCharge = normalizeCharge(data.serviceCharge);
@@ -1312,33 +1296,13 @@ function normalizeParsedReceipt(
       getChargeAmount(serviceCharge, extractedItemsTotal) -
       getChargeAmount(discount, extractedItemsTotal);
 
-    if (Math.abs(expectedTotal - total) > 2) {
+    if (expectedTotal !== total) {
       validationNotes.push(
         `Total hasil perhitungan item dan biaya (${expectedTotal}) ` +
         `berbeda dari total struk (${total}). Periksa kembali hasil pembacaan.`,
       );
     }
   }
-
-  console.info("[Gemini Parser] Tax reconciliation:", {
-    aiTreatment: data.taxTreatment,
-    finalTreatment: taxTreatment,
-    subtotal,
-    taxAmount: getChargeAmount(
-      tax,
-      subtotal ?? 0,
-    ),
-    serviceChargeAmount: getChargeAmount(
-      serviceCharge,
-      subtotal ?? 0,
-    ),
-    discountAmount: getChargeAmount(
-      discount,
-      subtotal ?? 0,
-    ),
-    receiptTotal: total,
-    evidence: taxEvidence,
-  });
 
   return {
     merchant: (data.merchant as string)
@@ -1589,11 +1553,6 @@ async function parseWithModel(
       throw new GeminiParserError("GEMINI_INVALID_JSON");
     }
 
-    console.info(
-      "[Gemini Parser] Raw model output:",
-      JSON.stringify(parsed, null, 2),
-    );
-
     const reconciled = await reconcileReceiptDigitErrors({
       value: parsed,
       image,
@@ -1609,13 +1568,6 @@ async function parseWithModel(
       imageMimeType: image?.mimeType ?? null,
       imageSizeBytes: image?.bytes.length ?? 0,
       itemCount: normalized.items.length,
-      itemLineTotal: normalized.items.reduce(
-        (sum, item) => sum + item.unitPrice * item.quantity,
-        0,
-      ),
-      receiptSubtotal: normalized.subtotal,
-      receiptTotal: normalized.total,
-      notes: normalized.notes,
     });
 
     return normalized;
@@ -1631,7 +1583,7 @@ async function parseWithModel(
 export function needsReview(r:ParsedReceipt){
 const subtotal=r.items.reduce((n,x)=>n+x.unitPrice*x.quantity,0)
 const expected=subtotal+(r.taxTreatment==="included"?0:getChargeAmount(r.tax,subtotal))+getChargeAmount(r.serviceCharge,subtotal)-getChargeAmount(r.discount,subtotal)
-return !r.total||!r.items.length||r.items.some(x=>!x.unitPrice||!x.name.trim())||Math.abs(expected-r.total)>2||(r.subtotal!==null&&Math.abs(subtotal-r.subtotal)>2)
+return !r.total||!r.items.length||r.items.some(x=>!x.unitPrice||!x.name.trim())||expected!==r.total||(r.subtotal!==null&&subtotal!==r.subtotal)
 }
 export async function parseReceiptWithGemini(
   input: ReceiptParserInput | string,

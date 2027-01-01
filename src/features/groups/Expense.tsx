@@ -374,7 +374,7 @@ export default function Expense({
                 {receipt.total == null ? <p role="status">Total struk tidak terbaca. Cek item dan biaya.</p> :
                   receipt.total === fees.expected ? <p className="scan-match" role="status">Total sesuai dengan struk.</p> :
                   <p className="scan-warning" role="alert">
-                    Selisih {currency(Math.abs(fees.expected - receipt.total))}. Cek lagi item, pajak, layanan, dan diskon.
+                    Total struk {currency(receipt.total)} · Selisih {currency(Math.abs(fees.expected - receipt.total))}. Cek lagi harga (0 atau 8), jumlah item, pajak, layanan, dan diskon.
                   </p>}
               </section>
               <section className={s.scanSection}>

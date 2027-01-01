@@ -1603,7 +1603,7 @@ if (organizerAuthStatus === "error") {
 
       {/* HISTORY */}
       {screen === "history" && (
-        <HistoryScreen google={isGoogleAuthenticated} key={organizerUserId} openGroup={openGroup}
+        <HistoryScreen key={organizerUserId}
           onHomeClick={handleHomeClick}
           onActivityClick={handleActivityClick}
           onOpenDraft={handleOpenDraft}

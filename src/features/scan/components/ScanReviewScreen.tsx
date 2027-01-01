@@ -758,7 +758,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title,even);
             <p role="status" className="scan-match">Total sesuai dengan struk.</p>
           ) : (
             <p role="alert" className="scan-warning">
-              Selisih {formatRupiah(Math.abs(calculatedTotal - receipt.total))}. Cek lagi item, pajak, layanan, dan diskon.
+              Total struk {formatRupiah(receipt.total)} · Selisih {formatRupiah(Math.abs(calculatedTotal - receipt.total))}. Cek lagi harga (0 atau 8), jumlah item, pajak, layanan, dan diskon.
             </p>
           )}
         </section>

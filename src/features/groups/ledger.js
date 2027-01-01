@@ -66,16 +66,16 @@ function settle(g) {
   return due;
 }
 function startSettlement(g) {
-  if (g.stage !== "active" || !g.expenses.length)
+  if (g.stage !== "active")
     throw Error("Belum ada transaksi aktif.");
   g.due = settle(g);
-  g.stage = g.due.length ? "settlement" : g.couple ? "active" : "done";
+  g.stage = g.due.length ? "settlement" : "done";
 }
 function confirmPayment(g, k, method, date) {
   if (g.stage !== "settlement" || !g.due[k])
     throw Error("Pembayaran sudah diproses.");
   g.payments.push({ ...g.due.splice(k, 1)[0], method, date, state: "paid" });
-  if (!g.due.length) g.stage = g.couple ? "active" : "done";
+  if (!g.due.length) g.stage = "done";
 }
 function reopen(g) {
   if (g.due.some((x) => x.state === "pending"))
@@ -232,3 +232,4 @@ function assignAll(d, people, on) {
 }
 if (typeof module !== "undefined")
   Object.assign(module.exports, { checkAssignment, assignAll });
+

@@ -718,30 +718,33 @@ dialog.source {
 .settlement .line { gap: 8px; margin-bottom: 8px }
 .settlement .line h2 { font-size: 17px }
 .transfer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 14px;
-  align-items: center;
-  padding: 16px 0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:14px 12px;
+  padding:17px 0;
 }
-.transfer + .transfer { border-top: 1px solid #e8eeeb }
-.transfer > div:first-child { min-width: 0; overflow-wrap: anywhere }
-.transfer small { display: block; margin-top: 6px; font-size: 14px; color: #596c66 }
-.transfer b { font-variant-numeric: tabular-nums }
-.transfer button {
-  background: #e4f5ef;
-  color: #064f46;
-  border-radius: 12px;
-  min-height: 44px;
-  padding: 10px 15px;
-}
-.transfer button:hover { background: #d0eee4 }
-@media(max-width: 540px) {
+.transfer:last-child { padding-bottom:0 }
+.transfer + .transfer { border-top:1px solid #e2ede9 }
+.transfer > div:first-child { display:grid; justify-items:start; gap:7px; min-width:0; overflow-wrap:anywhere }
+.transfer small, .unpaidStatus { display:inline-flex; align-items:center; gap:6px; border-radius:20px; padding:5px 9px; font-weight:650; font-size:12px; line-height:1.3; color:#ad3030; background:#fff0f0 }
+.transfer small::before { content:""; width:6px; height:6px; background:currentColor; border-radius:50% }
+.transfer small[data-state="pending"] { color:#94620c; background:#fff4df }
+.transfer small[data-state="paid"], .card p.allPaid { color:#237448; background:#e8f5ed }
+.card p.allPaid { padding:12px; border-radius:12px; font-weight:600 }
+.transfer b { font-variant-numeric:tabular-nums; font-size:15px }
+.transfer time { color:#5d7069; font-size:12px }
+.transfer > button, .reviewActions { grid-column:1/-1 }
+.reviewActions { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.transfer button { background:#0f766e; color:white; border-radius:12px; min-height:45px; padding:10px; width:100%; font-size:14px }
+.transfer button.reject { background:#fff0f0; color:#b23a3a; border:1px solid #f4caca }
+.transfer button.correct { background:white; color:#0f766e; border:1px solid #bedcd5 }
+.transfer button:hover { filter:brightness(.95) }
+@media(max-width:540px) {
   .groupHead .tabs { justify-content: space-between; gap: 8px; font-size: clamp(11px, 3.25vw, 14px) }
-  .transfer { grid-template-columns: minmax(0, 1fr) auto; gap: 10px }
-  .transfer > :nth-child(3) { grid-column: 1 / -1; justify-self: end }
+  .settlement .line { flex-wrap:wrap }
+  .transfer b { font-size:13px }
 }
-
 .groupHead .heading { gap: 0 }
 .heading span { margin-left: 8px }
 .groupHead .commands { flex-wrap: wrap; gap: 0 }
@@ -772,3 +775,28 @@ dialog.source {
 .periodFields, .formActions { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)) }
 .formActions { grid-template-columns:auto 1fr; border-top:1px solid #e4ebe8; padding-top:15px }
 @media(max-width:400px){ .periodFields { grid-template-columns:minmax(0,1fr) } .balanceCard .portion {font-size:13px} }
+
+.groupEntry > svg { flex:none; color:#708881 }
+.groupEntry strong { font-size:16px; font-weight:700; line-height:1.3; color:#152f2b }
+.groupEntry[data-stage="done"] strong { color:#45645b; font-size:15px; font-weight:600 }
+.groupEntry[data-stage="done"] > span:first-child { color:#166534; background:#dcfce7 }
+.groupEntry[data-stage="settlement"] > span:first-child { background:#fff2d4; color:#995700 }
+.groupEntry small { font-size:12px; line-height:1.4 }
+.groupMeta { display:flex; gap:5px 8px; align-items:center; flex-wrap:wrap }
+.badge[data-stage] { display:inline-flex; gap:5px; align-items:center; padding:4px 9px; color:#075f7b; background:#e2f4ff; font-size:12px; font-weight:700; border-radius:20px }
+.badge::before { content:""; border-radius:50%; width:6px; height:6px; background:currentColor }
+.badge[data-stage="done"] { color:#166534; background:#dcfce7 }
+.badge[data-stage="settlement"] { color:#995700; background:#fff1cc }
+.groupButtons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:22px 0 }
+.groupButtons button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:48px; padding:10px 6px; border:1px solid #b8d9d0; border-radius:14px; background:white; font:inherit; font-size:14px; font-weight:650; color:#0f766e; cursor:pointer }
+.groupButtons button:first-child { background:#0f766e; color:white; border-color:#0f766e }
+.emptyGroup { text-align:center; color:#59706b; padding:26px 0 }
+@media(max-width:440px) {
+  button.groupEntry { display:grid; grid-template-columns:36px minmax(0,1fr) auto; column-gap:9px; row-gap:4px }
+  .groupEntry > span:first-child { width:36px; height:36px; grid-row:1/3; align-self:start }
+  .groupEntry > span:nth-child(2) { display:contents }
+  .groupEntry .groupMeta, .groupEntry > span:nth-child(2) > small { grid-column:2/-1 }
+  .groupEntry > b { grid-column:2; grid-row:2; max-width:100% }
+  .groupEntry > :last-child:not(b) { grid-row:1/3; grid-column:3 }
+  .groupEntry strong { grid-column:2; overflow-wrap:anywhere }
+}

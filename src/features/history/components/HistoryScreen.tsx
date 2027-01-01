@@ -3,7 +3,6 @@ import { Heading, Skeleton } from "@/components/layout/Surface";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { GroupHistory } from "@/features/groups/Groups";
 import AppNavigation from "@/components/layout/AppNavigation";
 
 import {
@@ -35,8 +34,6 @@ type PublishedHistoryItem = {
 type HistoryItem = DraftHistoryItem | PublishedHistoryItem;
 
 interface HistoryScreenProps {
-  google: boolean;
-  openGroup: (id: string) => void;
   onHomeClick: () => void;
   onActivityClick: () => void;
   onOpenDraft: (draft: DraftBillPayload) => void;
@@ -122,15 +119,12 @@ async function readApiError(response: Response): Promise<string> {
 }
 
 export default function HistoryScreen({
-  google,
-  openGroup,
   onHomeClick,
   onActivityClick,
   onOpenDraft,
   onOpenBill,
   onProfileClick,
 }: HistoryScreenProps) {
-  const [shared, choose] = useState(false);
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -383,9 +377,9 @@ export default function HistoryScreen({
         onProfileClick={onProfileClick}
       />
       <main className={styles.historyMain + " lunas-surface"}>
-        <div className="history-head">
-          <Heading title="Riwayat" description="" />
-          {!shared && selectableItems.length > 0 && (
+        <div className={styles.listHead}>
+          <Heading title="Riwayat Tagihan" description="" />
+          {(isSelectMode || selectableItems.length > 0) && (
             <button
               className="select-history"
               disabled={isDeleting}
@@ -395,37 +389,7 @@ export default function HistoryScreen({
             </button>
           )}
         </div>
-        <div className={styles.tools}>
-          <div className={styles.switcher}>
-            {["Tagihan", "Grup"].map((label, i) => (
-              <button
-                key={label}
-                disabled={isDeleting}
-                aria-pressed={shared === !!i}
-                onClick={() => {
-                  choose(!!i);
-
-                  setIsSelectMode(false);
-                  setSelectedIds([]);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        {shared ? (
-          google ? (
-            <GroupHistory query="" open={openGroup} />
-          ) : (
-            <button
-              className={styles.filterActive}
-              onClick={() => openGroup("")}
-            >
-              Masuk untuk melihat grup
-            </button>
-          )
-        ) : isLoading ? (
+        {isLoading ? (
           <Skeleton />
         ) : error ? (
           <div role="alert">
@@ -440,19 +404,12 @@ export default function HistoryScreen({
           <>
             {isSelectMode && (
               <div className={styles.manage}>
-                {isSelectMode && (
-                  <>
-                    <button disabled={isDeleting} onClick={handleSelectAll}>
-                      Pilih semua
-                    </button>
-                    <button
-                      disabled={!selectedCount || isDeleting}
-                      onClick={handleDeleteSelected}
-                    >
-                      Hapus ({selectedCount})
-                    </button>
-                  </>
-                )}
+                <button disabled={isDeleting || !selectableItems.length} onClick={handleSelectAll}>
+                  {selectedCount && selectedCount === selectableItems.length ? "Batal pilih semua" : "Pilih semua"}
+                </button>
+                <button disabled={!selectedCount || isDeleting} onClick={handleDeleteSelected}>
+                  {isDeleting ? "Menghapus…" : "Hapus (" + selectedCount + ")"}
+                </button>
               </div>
             )}
             <div className={styles.list}>
@@ -512,16 +469,10 @@ export default function HistoryScreen({
                             : ""}
                         </small>
                       </span>
-                      <b>
-                        {isSelectMode
-                          ? selectedIds.includes(item.id)
-                            ? "✓"
-                            : ""
-                          : draft
-                            ? "Lanjut"
-                            : "Rp" + item.total.toLocaleString("id-ID")}
-                      </b>
-                      <span aria-hidden="true">›</span>
+                      <b>{draft ? "Lanjut" : "Rp" + item.total.toLocaleString("id-ID")}</b>
+                      {isSelectMode ? item.type !== "Active" && (
+                        <span className={styles.check} aria-hidden="true">{selectedIds.includes(item.id) && "✓"}</span>
+                      ) : <span aria-hidden="true">›</span>}
                     </button>
                   </div>
                 );

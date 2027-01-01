@@ -556,7 +556,7 @@
   }
 }
 
-.settingList .logout {
+.settingList .sessionButton {
   width: 100%;
   min-height: 50px;
   margin-top: 8px;
@@ -570,5 +570,9 @@
   text-align: center;
   cursor: pointer;
 }
-.settingList .logout:hover { background: #115e59 }
-.settingList .logout:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 3px }
+.settingList .sessionButton:hover { background: #115e59 }
+.settingList .sessionButton:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 3px }
+
+.settingList .sessionButton[data-action="logout"] { background: #bd3434 }
+.settingList .sessionButton[data-action="logout"]:hover { background: #982829 }
+.settingList .sessionButton[data-action="logout"]:focus-visible { outline-color: #f08080 }
