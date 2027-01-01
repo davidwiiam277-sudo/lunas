@@ -335,7 +335,9 @@ export default function AccountScreen({
               <a
                 className={styles.settingItem}
                 style={{ textDecoration: "none", color: "inherit" }}
-                href="mailto:lunas.verify@gmail.com?subject=Saran%20dan%20masukan%20LUNAS"
+                href="https://mail.google.com/mail/?view=cm&fs=1&to=lunas.verify%40gmail.com&su=Saran%20dan%20masukan%20LUNAS"
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 <span className={styles.settingIcon} aria-hidden="true">
                   <svg viewBox="0 0 24 24">
@@ -345,7 +347,7 @@ export default function AccountScreen({
                 </span>
                 <span className={styles.settingText}>
                   <strong>Kontak Developer</strong>
-                  <small>Berikan saran atau masukan ke developer</small>
+                  <small>Kirim saran lewat Gmail</small>
                 </span>
               </a>
               <button
