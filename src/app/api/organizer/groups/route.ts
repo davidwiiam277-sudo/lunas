@@ -98,9 +98,9 @@ export async function POST(req: Request) {
     }
     if (body.action === "lookup" && row) {
       const g = row.document;
-      if (g.stage !== "active") throw new Invalid("Undangan tidak aktif.");
       return reply({
         name: g.name,
+        allowNew: g.stage === "active",
         choices: g.members
           .filter(
             (m) =>

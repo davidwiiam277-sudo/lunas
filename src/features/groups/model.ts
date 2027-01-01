@@ -159,12 +159,14 @@ export function change(
     check(
       b.code === g.invite &&
         i < 0 &&
-        g.stage === "active" &&
         !g.requests.some((m) => m.id === user) &&
         g.requests.length < 50,
       "Undangan tidak tersedia atau permintaan sudah dikirim.",
     );
     const name = label(b.alias, 32);
+    check(g.stage === "active" || g.members.some(m =>
+      m.vacant && m.name.toLowerCase() === name.toLowerCase()
+    ), "Pilih nama anggota yang belum terhubung.");
     check(
       ![...g.members.filter((m) => !m.vacant), ...g.requests].some(
         (m) => m.name.toLowerCase() === name.toLowerCase(),
@@ -208,7 +210,7 @@ export function change(
       }
       case "approve":
       case "deny": {
-        check(owner && g.stage === "active");
+        check(owner);
         const request = g.requests.find((m) => m.id === b.target);
         check(request);
         g.requests = g.requests.filter((m) => m.id !== request.id);
@@ -217,9 +219,13 @@ export function change(
             (m) =>
               m.vacant && m.name.toLowerCase() === request.name.toLowerCase(),
           );
+          check(!g.members.some(m => !m.vacant &&
+            m.name.toLowerCase() === request.name.toLowerCase()),
+            "Nama anggota sudah terhubung.");
           if (slot >= 0)
             g.members[slot] = { id: request.id, name: g.people[slot] };
           else {
+            check(g.stage === "active", "Nama anggota tidak tersedia. Tinjau ulang permintaan ini.");
             check(g.members.length < 50, "Grup sudah penuh.");
             g.members.push({ id: request.id, name: request.name });
             g.people.push(request.name);
@@ -238,6 +244,9 @@ export function change(
         const index = g.members.findIndex(m => m.id === b.target);
         check(index >= 0);
         const member = g.members[index];
+        if (action === "renameMember" && member.vacant)
+          check(!g.requests.some(r => r.name.toLowerCase() === member.name.toLowerCase()),
+            "Tinjau permintaan bergabung untuk nama ini dulu.");
         if (action === "revokeEdit") {
           check(index > 0 && !member.vacant && !member.readOnly);
           member.readOnly = true;

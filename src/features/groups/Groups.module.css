@@ -291,46 +291,46 @@
   border-color: #0f766e;
 }
 .hero {
-  position: relative;
-  isolation: isolate;
   background: #dff7ee;
-  border-radius: 19px;
-  padding: 22px 18px;
-  color: #45615c;
+  background-image:
+    linear-gradient(to right, #dff7ee 20%, rgba(223,247,238,.90) 39%, rgba(223,247,238,0) 80%),
+    linear-gradient(to top, #dff7ee 23%, rgba(223,247,238,0) 53%),
+    url("/bali.webp");
+  background-position: right top;
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 100% 100%, auto 78%;
   overflow: hidden;
-}
-.hero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 37% auto;
-  width: min(49%, 360px);
-  background: url("/bali.webp") right center / cover no-repeat;
-  mask-image: radial-gradient(ellipse 100% 100% at top right, #000 42%, transparent 100%);
-  pointer-events: none;
+  border-radius: 20px;
+  padding: clamp(18px, 4vw, 26px);
+  color: #405d56;
+  font-size: clamp(14px, 3.5vw, 18px);
 }
 .hero > strong {
-  font-size: clamp(23px, 6vw, 33px);
-  letter-spacing: -1px;
+  font-size: clamp(26px, 7.7vw, 44px);
+  line-height: 1.16;
+  letter-spacing: -0.05em;
   display: block;
-  margin: 6px 0 38px;
-  color: #102c26;
+  margin: 7px 0 clamp(34px, 10.5vw, 60px);
+  color: #12352e;
 }
 .stats {
   display: grid;
-  grid-template-columns: 1.02fr 1.1fr 1fr;
-  font-size: clamp(10px, 2.7vw, 13px);
+  grid-template-columns: 1fr 1.13fr 1fr;
+  font-size: clamp(11px, 3.2vw, 16px);
+  line-height: 1.35;
 }
+.stats > div { min-width: 0 }
 .stats > div + div {
-  border-left: 1px solid #c2ded5;
-  padding-left: 9px;
+  border-left: 1px solid #badfd3;
+  padding-left: clamp(6px, 2.5vw, 16px);
 }
 .stats b {
   display: block;
   margin-top: 6px;
   color: #152d27;
-  letter-spacing: -0.35px;
-  font-size: clamp(12px, 3.1vw, 16px);
+  letter-spacing: -0.035em;
+  font-size: clamp(12px, 3.72vw, 21px);
+  font-variant-numeric: tabular-nums;
 }
 .card,
 .expense {

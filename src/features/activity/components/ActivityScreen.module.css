@@ -638,6 +638,17 @@
   outline: 2px solid var(--color-primary, #2563eb);
   outline-offset: 3px;
 }
+.billList { padding-top: 4px }
+.transferAmount {
+  margin-left: auto;
+  color: var(--color-primary);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: right;
+  flex: 0 0 auto;
+  max-width: 48%;
+}
 .billList .billCard {
   background: white;
   padding: 0;
@@ -656,7 +667,7 @@
 }
 .billHeader .billHeading h2 { font-size: 18px; overflow-wrap: anywhere; margin: 0 }
 .billHeader .detailButton { grid-column: 2; grid-row: 1 / 3; min-height: 44px; width: auto; margin: 0 }
-.billHeader .createdDate { grid-column: 1; font-size: 13px; color: #50675f; margin: 0 }
+.billHeader .createdDate { grid-column: 1; text-align: left; font-size: 13px; color: #50675f; margin: 0 }
 .billCard .participantList { padding: 0 16px; gap: 0 }
 .participantList .participantRow {
   display: flex;
@@ -673,8 +684,22 @@
 .participantRow .participantInfo { min-width: 0; flex: 1 1 190px }
 .participantInfo .participantText strong { white-space: normal; overflow-wrap: anywhere }
 .participantRow .participantActions { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100% }
-.participantActions :is(a,button) { min-height: 44px; margin: 0 }
+.participantActions a, .participantActions button { min-height: 44px; margin: 0 }
 @media(max-width: 620px) {
-  .participantRow .participantActions { width: 100% }
-  .participantActions :is(a,button) { flex: 1 1 auto; width: auto }
+  .participantList .participantRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .participantRow .participantInfo {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .participantInfo .transferAmount { max-width: 36vw }
+  .participantRow .participantActions {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .participantActions a, .participantActions button { width: 100%; padding-inline: 4px }
 }

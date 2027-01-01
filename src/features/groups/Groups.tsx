@@ -21,6 +21,7 @@ import AppNavigation from "@/components/layout/AppNavigation";
 import layout from "@/features/history/components/HistoryScreen.module.css";
 import { isClosed, visibleTransfers, balance, currency, type Group, type Snapshot } from "./model";
 import s from "./Groups.module.css";
+import payment from "../activity/components/ActivityScreen.module.css";
 
 const api = "/api/organizer/groups";
 const when = (date: string) =>
@@ -31,6 +32,17 @@ const when = (date: string) =>
 const today = () => new Date().toLocaleDateString("sv-SE");
 const stages = { active: "Aktif", settlement: "Pelunasan", done: "Lunas" };
 type Open = (id: string) => void;
+type TransferAction = "recordPayment" | "report" | "confirm" | "reject";
+
+function transferActions(g: Group, me: number, t: Group["due"][number]): TransferAction[] {
+  const owner = me === 0;
+  if (t.state === "pending")
+    return me === t.to || (owner && g.members[t.to].vacant) ? ["confirm", "reject"] : [];
+  if (t.state !== "unpaid") return [];
+  if (owner && (g.members[t.from].vacant || g.members[t.to].vacant)) return ["recordPayment"];
+  return me === t.from ? ["report"] : [];
+}
+
 export function useGroups(enabled = true) {
   const [data, set] = useState<Snapshot>();
   const [error, fail] = useState("");
@@ -485,7 +497,7 @@ export default function Groups({
             </div>
             {sharing && summary && (
               <Sheet title="Bagikan grup" close={() => share(false)}>
-                {manage && g.invite && <Invite name={g.name} code={g.invite} />}
+                {owner && g.invite && <Invite name={g.name} code={g.invite} />}
                 <GroupSummary group={g} summary={summary} />
               </Sheet>
             )}
@@ -727,7 +739,7 @@ export default function Groups({
                     </div>
                   </div>
                 )}
-                {owner && g.stage === "active" && g.requests.length > 0 && (
+                {owner && g.requests.length > 0 && (
                   <Section title="Permintaan bergabung">
                     {g.requests.map((r) => (
                       <div key={r.id} className={s.actions}>
@@ -930,8 +942,7 @@ export default function Groups({
                     )}
                     {g.stage === "done" && <p>Semua saldo lunas.</p>}
                     {g.due.map((t, index) => {
-                      const manual = owner && (g.members[t.from].vacant || g.members[t.to].vacant);
-                      const receiver = me === t.to || (owner && g.members[t.to].vacant);
+                      const [action] = transferActions(g, me, t);
                       const names = g.people[t.from] + " → " + g.people[t.to];
                       return (
                         <div className={s.transfer} key={t.from + ":" + t.to}>
@@ -939,14 +950,14 @@ export default function Groups({
                             <small>{t.state === "pending" ? "Menunggu konfirmasi" : "Belum dibayar"}</small>
                           </div>
                           <b>{currency(t.amount)}</b>
-                          {manual && t.state === "unpaid" ? (
+                          {action === "recordPayment" ? (
                             <button onClick={() => {
                               if (window.confirm("Catat pembayaran " + names + " sebesar " + currency(t.amount) + "?"))
                                 void act({ action: "recordPayment", index });
                             }}>Konfirmasi</button>
-                          ) : me === t.from && t.state === "unpaid" ? (
+                          ) : action === "report" ? (
                             <button onClick={() => act({ action: "report", index })}>Sudah transfer</button>
-                          ) : receiver && t.state === "pending" ? (
+                          ) : action === "confirm" ? (
                             <div className={s.actions}>
                               <button onClick={() => act({ action: "confirm", index })}>Konfirmasi</button>
                               <button onClick={() => act({ action: "reject", index })}>Tolak</button>
@@ -985,41 +996,107 @@ export function GroupPayments({
   open: Open;
   source: ReturnType<typeof useGroups>;
 }) {
-  const { data, status } = source;
-  const rows = data?.groups.flatMap(({ id, document: g }) => {
-    return visibleTransfers(g, data.me)
-      .map((t, k) => (
-        <button
-          key={id + k}
-          className={s.row + " payment-surface"}
-          onClick={() => open(id)}
-        >
-          <span>
-            <strong>{g.name}</strong>
-            {g.people[t.from]} → {g.people[t.to]}
-            <small>
-              {t.state === "pending" ? "Menunggu konfirmasi" : "Belum dibayar"}
-            </small>
-          </span>
-          <b>{currency(t.amount)} ›</b>
-        </button>
-      ));
-  });
+  const { data, status, load } = source;
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const labels = {
+    recordPayment: "Tandai lunas", report: "Sudah transfer", confirm: "Terima", reject: "Tolak",
+  };
+  async function submit(id: string, revision: number, index: number, action: TransferAction) {
+    if (busy) return;
+    setBusy(id + ":" + index + ":" + action);
+    setError("");
+    try {
+      const result = await send({ id, revision, action, index });
+      window.dispatchEvent(new Event("lunas:actions"));
+      if (result.settled) askSupport();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Pembayaran gagal diperbarui.");
+    } finally {
+      await load();
+      setBusy("");
+    }
+  }
+
+  const cards = data?.groups.map(({ id, revision, document: g }) => {
+    const transfers = visibleTransfers(g, data.me);
+    if (!transfers.length) return null;
+    const me = g.members.findIndex(m => m.id === data.me);
+    return (
+      <article className={payment.billCard} key={id}>
+        <div className={payment.billHeader}>
+          <div className={payment.billHeading}><h2>{g.name}</h2></div>
+          <span className={payment.createdDate}>{periodLabel(g.start, g.end)}</span>
+          <button type="button" className={payment.detailButton} onClick={() => open(id)}>
+            Detail <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div className={payment.participantList}>
+          {transfers.map(t => {
+            // The API expects the position in the full group, including hidden transfers.
+            const index = g.due.indexOf(t);
+            const names = g.people[t.from] + " → " + g.people[t.to];
+            const actions = transferActions(g, me, t);
+            const pending = t.state === "pending";
+            return (
+              <div className={payment.participantRow} key={t.from + ":" + t.to}>
+                <div className={payment.participantInfo}>
+                  <div className={payment.avatar} aria-hidden="true">
+                    {g.people[t.from].trim().charAt(0).toUpperCase()}
+                  </div>
+                  <div className={payment.participantText}>
+                    <strong>{names}</strong>
+                    <span className={pending ? payment.waitingStatus : payment.unpaidStatus}>
+                      <span className={payment.statusDot} />
+                      {pending ? "Menunggu konfirmasi" : "Belum lunas"}
+                    </span>
+                  </div>
+                  <b className={payment.transferAmount}>{currency(t.amount)}</b>
+                </div>
+                {actions.length > 0 && (
+                  <div className={payment.participantActions}>
+                    {actions.map(action => (
+                      <button type="button" key={action} disabled={!!busy}
+                        className={action === "confirm" ? payment.acceptButton :
+                          action === "reject" ? payment.rejectButton : payment.setPaidButton}
+                        onClick={() => {
+                          if (action === "recordPayment" &&
+                              !window.confirm("Catat pembayaran " + names + " sebesar " + currency(t.amount) + "?")) return;
+                          void submit(id, revision, index, action);
+                        }}>
+                        {busy === id + ":" + index + ":" + action ? "Memproses…" : labels[action]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </article>
+    );
+  }).filter(Boolean);
   return (
-    <div>
+    <>
       <h2 className="payment-label">Shared Expenses</h2>
-      <section className={s.panel}>
-        {status}
-        {rows}
-        {rows?.length === 0 && <p>Tidak ada transfer grup tertunda.</p>}
-      </section>
-    </div>
+      {status}
+      {error && <p role="alert" className={s.warning}>{error}</p>}
+      {cards && (cards.length ? (
+        <section className={payment.billList}>{cards}</section>
+      ) : (
+        <section className={payment.emptyState}>
+          <div className={payment.emptyIcon}>✓</div>
+          <h2>Tidak ada transfer grup tertunda</h2>
+          <p>Semua pembayaran sudah ditinjau.</p>
+        </section>
+      ))}
+    </>
   );
 }
 
 function Claim({ invite }: { invite: string }) {
   const [code, set] = useState(invite),
-    [data, found] = useState<{ name: string; choices: string[] } | null>(null),
+    [data, found] = useState<{ name: string; allowNew: boolean; choices: string[] } | null>(null),
     [error, fail] = useState(""),
     [other, choose] = useState(false);
   useEffect(() => {
@@ -1061,7 +1138,7 @@ function Claim({ invite }: { invite: string }) {
           name={other ? undefined : "alias"}
           defaultValue=""
           onChange={(e) =>
-            choose(e.target.selectedIndex === e.target.options.length - 1)
+            choose(!!data?.allowNew && e.target.selectedIndex === e.target.options.length - 1)
           }
         >
           <option value="" disabled>
@@ -1070,7 +1147,7 @@ function Claim({ invite }: { invite: string }) {
           {data?.choices.map((n) => (
             <option key={n}>{n}</option>
           ))}
-          {data && <option value="new">Nama belum ada</option>}
+          {data?.allowNew && <option value="new">Nama belum ada</option>}
         </select>
       </label>
       {other && (
@@ -1079,7 +1156,9 @@ function Claim({ invite }: { invite: string }) {
           <input required name="alias" maxLength={32} />
         </label>
       )}
-      <p>Nama akun boleh berbeda. Organizer akan memeriksa permintaanmu.</p>
+      {data && !data.allowNew && !data.choices.length
+        ? <p role="status">Tidak ada nama yang tersedia untuk dihubungkan.</p>
+        : <p>Nama akun boleh berbeda. Organizer akan memeriksa permintaanmu.</p>}
     </>
   );
 }
