@@ -13,6 +13,38 @@ import {
 } from "@/features/notifications/lib/push-notifications";
 import styles from "./ProfileScreen.module.css";
 
+const contactAddress = "lunas.verify@gmail.com";
+const contactSubject = encodeURIComponent("Saran dan masukan LUNAS");
+const gmailWeb = "https://mail.google.com/mail/?view=cm&fs=1&to=" +
+  encodeURIComponent(contactAddress) + "&su=" + contactSubject;
+
+function openDeveloperContact(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) {
+    event.preventDefault();
+    window.location.href = "intent:" + contactAddress + "?subject=" + contactSubject +
+      "#Intent;scheme=mailto;action=android.intent.action.SENDTO;package=com.google.android.gm;" +
+      "S.browser_fallback_url=" + encodeURIComponent(gmailWeb) + ";end";
+  } else if (/iPhone|iPad|iPod/i.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    event.preventDefault();
+    const cancel = () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", cancel);
+      window.removeEventListener("pagehide", cancel);
+    };
+    const timer = window.setTimeout(() => {
+      cancel();
+      if (!document.hidden) window.location.href = gmailWeb;
+    }, 2500);
+    document.addEventListener("visibilitychange", cancel);
+    window.addEventListener("pagehide", cancel);
+    window.location.href = "googlegmail:///co?to=" + encodeURIComponent(contactAddress) +
+      "&subject=" + contactSubject;
+  }
+}
+
 interface AccountScreenProps {
   onHomeClick: () => void;
   onHistoryClick: () => void;
@@ -335,7 +367,8 @@ export default function AccountScreen({
               <a
                 className={styles.settingItem}
                 style={{ textDecoration: "none", color: "inherit" }}
-                href="https://mail.google.com/mail/?view=cm&fs=1&to=lunas.verify%40gmail.com&su=Saran%20dan%20masukan%20LUNAS"
+                href={gmailWeb}
+                onClick={openDeveloperContact}
                 target="_blank"
                 rel="noopener noreferrer"
               >
