@@ -62,7 +62,9 @@ export function Names({
   set,
   pending,
   type,
+  commitOnBlur = true,
 }: {
+  commitOnBlur?: boolean;
   values: string[];
   set: (a: string[]) => void;
   pending: string;
@@ -107,7 +109,7 @@ export function Names({
           placeholder={values.length ? "" : "Nara, Raka"}
           value={pending}
           onChange={(e) => enter(e.target.value)}
-          onBlur={() => {if(pending.trim()) enter(pending, true)}}
+          onBlur={() => {if(commitOnBlur && pending.trim()) enter(pending, true)}}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -125,7 +127,7 @@ export function Names({
               values.some((x) => x.toLowerCase() === n.trim().toLowerCase()),
           )
           ? "Gunakan nama berbeda, maksimal 32 karakter."
-          : "Pisahkan dengan koma atau Enter."}
+          : commitOnBlur ? "Pisahkan dengan koma atau Enter." : "Pisahkan nama dengan koma atau Enter. Nama terakhir ikut tersimpan."}
       </small>
     </div>
   );

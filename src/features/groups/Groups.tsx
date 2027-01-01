@@ -235,11 +235,23 @@ export default function Groups({
   const [mode, show] = useState(invite ? "join" : "");
   const [msg, info] = useState("");
   const [busy, lock] = useState(false);
+  useEffect(() => {
+    function returnToList() {
+      open("");
+      show("");
+      info("");
+      setFriends([]);
+      type("");
+    }
+    window.addEventListener("lunas:groups",returnToList);
+    return () => window.removeEventListener("lunas:groups",returnToList);
+  }, []);
   const row = data?.groups.find((r) => r.id === id);
   const g = row?.document;
   const me = g?.members.findIndex((m) => m.id === data?.me) ?? -1;
   const owner = me === 0;
   const select = (key: string) => {
+    if (key !== id) { setFriends([]); type(""); }
     open(key);
     show("");
     info("");
@@ -370,7 +382,7 @@ export default function Groups({
                               defaultValue={accountName.slice(0, 32)}
                             />
                           </label>
-                          <Names values={friends} set={setFriends} pending={pending} type={type}/><input type="hidden" name="names" value={[...friends,pending].filter(Boolean).join(",")}/><strong>Periode grup</strong>
+                          <Names commitOnBlur={false} values={friends} set={setFriends} pending={pending} type={type}/><input type="hidden" name="names" value={[...friends,pending].filter(Boolean).join(",")}/><strong>Periode grup</strong>
                           <div className="lunas-tabs period-switch">
                             {["Rentang tanggal", "Tanpa batas"].map(
                               (label, i) => (
@@ -469,7 +481,7 @@ export default function Groups({
                 <Section title="Saldo anggota">
                   {owner && g.stage==="active" && <details className="lb-fold"><summary>Tambah peserta</summary>
                     <form onSubmit={e=>{e.preventDefault();void act({action:"addMember",names:[...friends,pending].join(",")})}}>
-                      <Names values={friends} set={setFriends} pending={pending} type={type}/>
+                      <Names commitOnBlur={false} values={friends} set={setFriends} pending={pending} type={type}/>
                       <button className={s.primary}>Simpan peserta</button>
                     </form>
                   </details>}
