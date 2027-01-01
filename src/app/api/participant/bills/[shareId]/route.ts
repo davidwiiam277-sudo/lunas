@@ -1,3 +1,4 @@
+import { createAdminClient } from "@/lib/supabase/admin";
 
 import { createClient } from "@/lib/supabase/server";
 import { hashShareToken } from "@/server/security/share-token";
@@ -533,6 +534,31 @@ export async function GET(
         },
         { status: 500 }
       );
+    }
+
+    // Migration 009 exposes the printed tax but predates tax_treatment.
+    // Both token-scoped queries above must agree on the bill before reading
+    // this one field. Participants only need the tax added to the balance.
+    if (charges.taxAmount > 0) {
+      const { data, error } = await createAdminClient()
+        .from("bill_charges")
+        .select("tax_treatment")
+        .eq("bill_id", billId)
+        .maybeSingle();
+
+      if (error || !data || !["included", "excluded"].includes(data.tax_treatment)) {
+        return Response.json(
+          {
+            success: false,
+            error: {
+              code: "BILL_TAX_UNAVAILABLE",
+              message: "Pajak tagihan belum bisa diperiksa. Coba lagi.",
+            },
+          },
+          { status: 503, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+      if (data.tax_treatment === "included") charges.taxAmount = 0;
     }
 
     const normalizedStatus: BillStatus =
