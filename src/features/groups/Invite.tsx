@@ -25,30 +25,29 @@ export default function Invite({ code, name }: { code: string; name: string }) {
     }
   }
   return (
-    <>
-      <p>Bagikan tautan ini. Anggota baru perlu persetujuan kamu.</p>
+    <section className={s.invitation}>
+      <h3>Undang anggota</h3>
       <input
-        aria-label="Tautan undangan"
+        aria-label="Link undangan"
         value={url}
         readOnly
-        onFocus={(e) => e.currentTarget.select()}
+        onFocus={e => e.currentTarget.select()}
       />
-      <div className={s.actions}>
-        <button onClick={() => copy()}>Salin tautan</button>
-        <button className={s.primary} onClick={share}>
-          Bagikan
-        </button>
+      <div className={s.inviteButtons}>
+        <button type="button" onClick={() => copy()}>Salin link</button>
+        <button type="button" className={s.primary} onClick={share}>Bagikan</button>
       </div>
-      <label>
-        Kode undangan
+      <label htmlFor="group-invite-code">Kode undangan</label>
+      <div className={s.inviteCode}>
         <input
+          id="group-invite-code"
           readOnly
           value={code}
-          onFocus={(e) => e.currentTarget.select()}
+          onFocus={e => e.currentTarget.select()}
         />
-      </label>
-      <button onClick={() => copy(true)}>Salin kode</button>
+        <button type="button" onClick={() => copy(true)}>Salin</button>
+      </div>
       {hint && <p role="status">{hint}</p>}
-    </>
+    </section>
   );
 }

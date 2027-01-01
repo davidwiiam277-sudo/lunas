@@ -35,8 +35,7 @@ export default function PwaInstallSetting() {
           <svg viewBox="0 0 24 24">
             <rect x="4" y="2.5" width="16" height="19" rx="2.5" />
             <path d="M9 18h6" />
-            <path d="M12 6v7" />
-            <path d="m9 10 3 3 3-3" />
+            <path d="M12 7v6M9 10h6" />
           </svg>
         </span>
 
@@ -45,10 +44,6 @@ export default function PwaInstallSetting() {
           <small>
             Tambahkan LUNAS ke perangkat kamu
           </small>
-        </span>
-
-        <span className={styles.chevron} aria-hidden="true">
-          →
         </span>
       </button>
 

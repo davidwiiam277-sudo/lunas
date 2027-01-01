@@ -312,10 +312,6 @@ export default function AccountScreen({
                   <strong>Pengaturan Pembayaran</strong>
                   <small>Kelola rekening bank dan e-wallet</small>
                 </span>
-
-                <span className={styles.chevron} aria-hidden="true">
-                  →
-                </span>
               </button>
 
               <button
@@ -335,10 +331,6 @@ export default function AccountScreen({
                   <strong>Pusat bantuan</strong>
                   <small>Tagihan, pembayaran, grup, dan akun</small>
                 </span>
-
-                <span className={styles.chevron} aria-hidden="true">
-                  →
-                </span>
               </button>
 
               <button
@@ -347,19 +339,10 @@ export default function AccountScreen({
                 onClick={isGoogleAuthenticated ? onLogout : onLoginClick}
               >
                 <span className={styles.settingIcon} aria-hidden="true">
-                  {isGoogleAuthenticated ? (
-                    <svg viewBox="0 0 24 24">
-                      <path d="M10 17l5-5-5-5" />
-                      <path d="M15 12H3" />
-                      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24">
-                      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                      <path d="M10 17l5-5-5-5" />
-                      <path d="M15 12H3" />
-                    </svg>
-                  )}
+                  <svg viewBox="0 0 24 24">
+                    <path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18" />
+                    <circle cx="15" cy="12" r="1" />
+                  </svg>
                 </span>
 
                 <span className={styles.settingText}>
@@ -369,10 +352,6 @@ export default function AccountScreen({
                       ? "Keluar dari akun yang terhubung"
                       : "Masuk untuk Scan Struk dan Shared Expenses"}
                   </small>
-                </span>
-
-                <span className={styles.chevron} aria-hidden="true">
-                  →
                 </span>
               </button>
             </div>

@@ -1,6 +1,6 @@
 "use client";
 import { Names } from "@/components/People";
-import { Skeleton } from "@/components/layout/Surface";
+import { Heading, Skeleton } from "@/components/layout/Surface";
 import {
   Fragment,
   useState,
@@ -16,9 +16,10 @@ import { groupReport } from "@/features/reports/report";
 import { Icon, category, periodLabel, shortDate } from "./GroupVisuals";
 import Expense from "./Expense";
 import Invite from "./Invite";
+import { settle } from "./ledger.js";
 import AppNavigation from "@/components/layout/AppNavigation";
 import layout from "@/features/history/components/HistoryScreen.module.css";
-import { visibleTransfers, balance, currency, type Snapshot } from "./model";
+import { visibleTransfers, balance, currency, type Group, type Snapshot } from "./model";
 import s from "./Groups.module.css";
 
 const api = "/api/organizer/groups";
@@ -252,10 +253,43 @@ function Sheet({ title, close, children }: {
   );
 }
 
-function CopySummary({ text }: { text: string }) {
+function GroupSummary({ group, summary }: { group: Group; summary: ReturnType<typeof balance> }) {
+  const period = periodLabel(group.start, group.end);
+  const total = "Total pengeluaran " + currency(summary.total);
+  const balances = summary.rows.map(({ name, net }) => ({
+    name,
+    amount: (net > 0 ? "+" : net < 0 ? "−" : "") + currency(Math.abs(net)),
+  }));
+  const transfers: Pick<Group["due"][number], "from" | "to" | "amount">[] = group.stage === "active" ? settle(group) : group.due;
+  const lines = transfers.map(t =>
+    group.people[t.from] + " → " + group.people[t.to] + ": " + currency(t.amount)
+  );
+  if (!lines.length) lines.push("Belum ada");
+  const text = [
+    group.name, period, total, "",
+    ...balances.map(row => row.name + "  " + row.amount),
+    "", ...lines,
+  ].join("\n");
   const [result, set] = useState("");
   return <>
-    <button className={s.primary} onClick={async () => {
+    <section className={s.shareSummary}>
+      <h3>Ringkasan grup</h3>
+      <strong>{group.name}</strong>
+      <p>{period}</p>
+      <b>{total}</b>
+      <div className={s.shareBalances}>
+        {balances.map(({ name, amount }, i) => (
+          <div key={group.members[i].id}>
+            <span>{name}</span>
+            <b>{amount}</b>
+          </div>
+        ))}
+      </div>
+      <div className={s.shareTransfers}>
+        {lines.map((line, i) => <div key={i}>{line}</div>)}
+      </div>
+    </section>
+    <button type="button" className={s.primary} onClick={async () => {
       try { await navigator.clipboard.writeText(text); set("Ringkasan disalin."); }
       catch { set("Salin ringkasan di bawah ini secara manual."); }
     }}>Salin ringkasan</button>
@@ -290,7 +324,6 @@ export default function Groups({
   const [adding, setAdding] = useState(false);
   const [sharing, share] = useState(false),
     [extras, menu] = useState(false);
-  const [unread, count] = useState(0);
   const changeTab = (next: number) => {
     setMemberId("");
     setAdding(false);
@@ -355,7 +388,7 @@ export default function Groups({
       }
       if (body.action === "settle" || body.action === "reopen") changeTab(3);
       if (result.settled) askSupport();
-      info(result.message);
+      if (body.action !== "create") info(result.message);
     } catch (e) {
       info(e instanceof Error ? e.message : "Gagal menyimpan.");
       await load();
@@ -363,29 +396,14 @@ export default function Groups({
       lock(false);
     }
   }
-  const brand = (
-            <div className={s.bar}>
-              <button onClick={nav.onHomeClick} aria-label="Beranda LUNAS">
-                <b>L</b> LUNAS
-              </button>
-              <button aria-label="Notifikasi" onClick={nav.onActivityClick}>
-                <Icon name="bell" />
-                {unread > 0 && <i />}
-              </button>
-              <button aria-label="Profil" onClick={nav.onProfileClick}>
-                <span>{accountName.slice(0, 1).toUpperCase()}</span>
-                <Icon name="down" />
-              </button>
-            </div>
-  );
   if (mode === "expense" && g && row && canEdit)
     return (
       <div className={layout.historyLayout}>
         <AppNavigation activeItem="groups" {...nav} />
         <main className={layout.historyMain + " lunas-surface"}>
-          <header className={s.groupHead}>{brand}</header>
+          <Heading title="Shared Expense" description="" />
           <div className={s.expTitle}>
-            <h1>Tambah pengeluaran</h1>
+            <h2>Tambah pengeluaran</h2>
             <button
               aria-label="Tutup"
               disabled={busy}
@@ -407,20 +425,17 @@ export default function Groups({
     );
   return (
     <div className={layout.historyLayout}>
-      <AppNavigation activeItem="groups" onUnread={count} {...nav} />
+      <AppNavigation activeItem="groups" {...nav} />
       <main className={layout.historyMain + " lunas-surface"}>
-        <header className={s.groupHead}>{brand}</header>
-        {!g ? (
-          <section className={layout.pageHeading}>
-            <h1>Shared Expenses</h1>
-          </section>
-        ) : (
+        <Heading title="Shared Expense" description="" />
+        {g && (
           <header className={s.groupHead}>
-            <button className="profile-back" onClick={() => select("")}>
-              <Icon name="back" /> Semua grup
+            <button type="button" className="flow-back" onClick={() => select("")}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14 6-6 6 6 6"/></svg>
+              <span>Kembali</span>
             </button>
             <div className={s.heading}>
-              <h1>{g.name}</h1>
+              <h2>{g.name}</h2>
               <span>● {stages[g.stage]}</span>
             </div>
             <div className={s.meta}>
@@ -467,16 +482,8 @@ export default function Groups({
             </div>
             {sharing && summary && (
               <Sheet title="Bagikan grup" close={() => share(false)}>
-                {manage && <details className={s.invitation}>
-                  <summary>Undang anggota</summary>
-                  <Invite name={g.name} code={g.invite} />
-                </details>}
-                <CopySummary text={[
-                  "LUNAS · " + g.name,
-                  "Total pengeluaran " + currency(summary.total),
-                  ...summary.rows.map(r => r.name + " · " + (r.net === 0 ? "Lunas" :
-                    (r.net > 0 ? "Terima " : "Bayar ") + currency(Math.abs(r.net))))
-                ].join("\n")}/>
+                {manage && g.invite && <Invite name={g.name} code={g.invite} />}
+                <GroupSummary group={g} summary={summary} />
               </Sheet>
             )}
             {extras && (
