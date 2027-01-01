@@ -277,25 +277,6 @@ export default function AccountScreen({
                   </button>
                 </dialog>
               )}
-              <PwaInstallSetting />
-              <a
-                className={styles.settingItem}
-                style={{ textDecoration: "none", color: "inherit" }}
-                href={saweria}
-                onClick={() => postpone(60)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span className={styles.settingIcon} aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M12 21 3 12C-2 5 6-1 12 6 18-1 26 5 21 12Z" />
-                  </svg>
-                </span>
-                <span className={styles.settingText}>
-                  <strong>Dukung LUNAS</strong>
-                  <small>Donasi sukarela untuk developer</small>
-                </span>
-              </a>
               <button
                 type="button"
                 className={styles.settingItem}
@@ -332,28 +313,64 @@ export default function AccountScreen({
                   <small>Tagihan, pembayaran, grup, dan akun</small>
                 </span>
               </button>
-
-              <button
-                type="button"
+              <PwaInstallSetting />
+              <a
                 className={styles.settingItem}
-                onClick={isGoogleAuthenticated ? onLogout : onLoginClick}
+                style={{ textDecoration: "none", color: "inherit" }}
+                href={saweria}
+                onClick={() => postpone(60)}
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 <span className={styles.settingIcon} aria-hidden="true">
                   <svg viewBox="0 0 24 24">
-                    <path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18" />
-                    <circle cx="15" cy="12" r="1" />
+                    <path d="M12 21 3 12C-2 5 6-1 12 6 18-1 26 5 21 12Z" />
                   </svg>
                 </span>
-
                 <span className={styles.settingText}>
-                  <strong>{isGoogleAuthenticated ? "Keluar" : "Login"}</strong>
-                  <small>
-                    {isGoogleAuthenticated
-                      ? "Keluar dari akun yang terhubung"
-                      : "Masuk untuk Scan Struk dan Shared Expenses"}
-                  </small>
+                  <strong>Dukung LUNAS</strong>
+                  <small>Donasi sukarela untuk developer</small>
                 </span>
-              </button>
+              </a>
+              <a
+                className={styles.settingItem}
+                style={{ textDecoration: "none", color: "inherit" }}
+                href="mailto:lunas.verify@gmail.com?subject=Saran%20dan%20masukan%20LUNAS"
+              >
+                <span className={styles.settingIcon} aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="2" y="4.5" width="20" height="15" rx="3" />
+                    <path d="m3 6 9 7 9-7" />
+                  </svg>
+                </span>
+                <span className={styles.settingText}>
+                  <strong>Saran dan masukan</strong>
+                  <small>lunas.verify@gmail.com</small>
+                </span>
+              </a>
+              {isGoogleAuthenticated ? (
+                <button type="button" className={styles.logout} onClick={onLogout}>
+                  Keluar
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.settingItem}
+                  onClick={onLoginClick}
+                >
+                  <span className={styles.settingIcon} aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18" />
+                      <circle cx="15" cy="12" r="1" />
+                    </svg>
+                  </span>
+
+                  <span className={styles.settingText}>
+                    <strong>Login</strong>
+                    <small>Masuk untuk Scan Struk dan Shared Expenses</small>
+                  </span>
+                </button>
+              )}
             </div>
           </section>
         </div>

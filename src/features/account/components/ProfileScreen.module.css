@@ -555,3 +555,20 @@
     display: none;
   }
 }
+
+.settingList .logout {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 8px;
+  padding: 14px 18px;
+  background: #0f766e;
+  color: white;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+.settingList .logout:hover { background: #115e59 }
+.settingList .logout:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 3px }
