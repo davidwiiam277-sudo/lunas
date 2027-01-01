@@ -386,12 +386,6 @@ body .pick-inline button[aria-pressed=true],body .pick-dialog .pick-options butt
 .scan-warning{font-size:14px;line-height:1.55;padding:14px;border-radius:14px;background:#fff6e3;color:#774a09;overflow-wrap:anywhere}
 body .rupiah>span:first-child{flex:none;white-space:nowrap}
 body .rupiah input{flex:1 1 auto;min-width:0}
-.bill-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-body .bill-toolbar .flow-back{margin:0}
-.bill-options{position:relative}
-.bill-options summary{cursor:pointer;display:grid;place-items:center;min-width:46px;min-height:44px;border-radius:14px;background:white;border:1px solid #dae9e2;letter-spacing:2px}
-.bill-options summary::-webkit-details-marker{display:none}
-body .bill-options .lunas-download{position:absolute;z-index:5;right:0;top:calc(100% + 6px);display:grid;grid-template-columns:1fr;margin:0;background:white;border:1px solid #dae9e2;padding:10px;border-radius:16px;box-shadow:0 10px 26px #092c241a;width:min(210px,75vw)}
 body .flow-workspace:has(.scan-team){padding-bottom:0}
 body .flow-workspace .scan-team{max-width:840px;width:100%;margin-inline:auto}
 

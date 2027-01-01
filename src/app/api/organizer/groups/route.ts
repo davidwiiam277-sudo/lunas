@@ -40,13 +40,31 @@ export async function GET() {
         .limit(100),
     ]);
     if (groups.error || events.error) return unavailable();
+    const visible = (groups.data as unknown as RecordRow[]).filter(row => !row.document.deleted);
+    // Older documents lack a creation timestamp. The original event is saved
+    // in the same transaction, including for members who joined afterwards.
+    const legacy = visible.filter(row => !row.document.createdAt && row.revision > 1);
+    const created = new Map<string, string>();
+    for (let offset = 0; offset < legacy.length; offset += 50) {
+      const ids = legacy.slice(offset, offset + 50).map(row => row.id);
+      const result = await db.from("lunas_events")
+        .select("group_id,created_at")
+        .in("group_id", ids)
+        .like("message", "% membuat grup")
+        .order("id", { ascending: true });
+      for (const event of result.data ?? []) {
+        if (!created.has(event.group_id)) created.set(event.group_id, event.created_at);
+      }
+    }
     return reply({
       me,
       events: events.data.filter(
         (event) => auth.context.identityType !== "anonymous" || !event.group_id,
       ),
-      groups: (groups.data as unknown as RecordRow[]).filter(row => !row.document.deleted).map((row) => {
+      groups: visible.map((row) => {
         const g = row.document;
+        // Only a never-edited row still has its original updated_at.
+        g.createdAt ??= row.revision === 1 ? row.updated_at : created.get(row.id);
         if (g.members[0].id !== me) {
           g.invite = "";
           g.requests = [];

@@ -840,16 +840,23 @@
 .content .participantList .participantCard {
   margin: 0;
 }
-.content > .linkCard,
 .main .content > details {
   margin: 16px 0 0;
   min-width: 0;
 }
-.content > .linkCard {
-  background: white;
-  border: 1px solid #dae9e2;
-  border-radius: 18px;
-  padding: 18px;
+.linkCard {
+  min-width: 0;
+}
+.content .linkCard > button {
+  background: #0f766e;
+  color: white;
+  width: 100%;
+}
+.content .linkCard > div > button {
+  background: #d1fae5;
+  color: #134e4a;
+  font-size: 12px;
+  white-space: nowrap;
 }
 .linkCard label {
   display: block;

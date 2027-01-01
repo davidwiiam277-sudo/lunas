@@ -9,6 +9,7 @@ type Transfer = {
   date?: string;
 };
 export type Group = {
+  createdAt?: string;
   description?: string;
   deleted?: boolean;
   closed?: { expenses: number; payments: number };
@@ -142,6 +143,7 @@ export function change(
       "Isi 2–50 nama berbeda termasuk kamu.",
     );
     const group: Group = {
+      createdAt: new Date().toISOString(),
       name: label(b.name),
       people: names,
       members: names.map((n, k) =>

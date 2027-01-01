@@ -1,10 +1,15 @@
 
 "use client";
 import {Skeleton} from "@/components/layout/Surface";
-import {askSupport} from "@/features/reports/Support";import Export from "@/features/reports/Export";import {billReport} from "@/features/reports/report";
+import { DetailHeader, Sheet } from "@/components/layout/DetailHeader";
+import { Icon } from "@/features/groups/GroupVisuals";
+import detail from "@/features/groups/Groups.module.css";
+import { askSupport } from "@/features/reports/Support";
+import Export from "@/features/reports/Export";
+import { billReport } from "@/features/reports/report";
 import NextImage from "next/image";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./OrganizerBillDetailScreen.module.css";
 import { BillLinkBox, WhatsAppShareButton } from "./BillShareScreen";
 
@@ -130,7 +135,7 @@ const formatCurrency = (amount: number) =>
     maximumFractionDigits: 0,
   }).format(amount);
 
-const formatDate = (value: string | null | undefined) => {
+const formatDate = (value: string | null | undefined, month: "long" | "short" = "long") => {
   if (!value) return "-";
 
   const date = new Date(value);
@@ -139,7 +144,7 @@ const formatDate = (value: string | null | undefined) => {
 
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
-    month: "long",
+    month,
     year: "numeric",
   }).format(date);
 };
@@ -170,6 +175,13 @@ export default function OrganizerBillDetailScreen({
     null
   );
 
+  const [dialog, setDialog] = useState<"options" | "share" | null>(null);
+  const shared = useRef(false);
+  const closeShare = () => {
+    setDialog(null);
+    if (shared.current) askSupport();
+    shared.current = false;
+  };
   const [shareLink, setShareLink] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -385,12 +397,13 @@ export default function OrganizerBillDetailScreen({
     }
 
     const confirmed = window.confirm(
-      "Selesaikan tagihan ini?\n\n" +
+      "Tandai semua peserta lunas?\n\n" +
       "Seluruh peserta akan ditandai sebagai sudah membayar. " +
       "Peserta masih bisa melihat rincian, tetapi tidak bisa mengirim bukti lagi."
     );
 
     if (!confirmed) return;
+    setDialog(null);
 
     await handlePaymentAction(
       `/api/organizer/bills/${encodeURIComponent(billId)}/participants/paid`,
@@ -483,7 +496,8 @@ export default function OrganizerBillDetailScreen({
     if (!shareLink || busy) return;
 
     try {
-      await navigator.clipboard.writeText(shareLink);askSupport();
+      await navigator.clipboard.writeText(shareLink);
+      shared.current = true;
       setCopiedLink(true);
 
       window.setTimeout(() => {
@@ -501,7 +515,8 @@ export default function OrganizerBillDetailScreen({
 
     const message = `Hai! Ini link tagihan ${bill.name}: ${shareLink}`;
 
-    askSupport();window.open(
+    shared.current = true;
+    window.open(
       `https://wa.me/?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer"
@@ -516,6 +531,7 @@ export default function OrganizerBillDetailScreen({
     );
 
     if (!confirmed) return;
+    setDialog(null);
 
     setBusy(true);
     setError("");
@@ -594,46 +610,50 @@ export default function OrganizerBillDetailScreen({
 
       <main className={styles.main+" lb-main"}>
         <div className={styles.content+" lb-content"}>
-          <div className="bill-toolbar">
-          <button
-            type="button"
-            className={styles.backButton+" flow-back"}
-            onClick={onBack}
+          <DetailHeader
+            kind="tagihan"
+            title={bill.name}
+            stage={isCompleted ? "done" : "active"}
+            status={isCompleted ? "Lunas" : "Aktif"}
+            date={formatDate(bill.date, "short")}
+            people={data.participants.length + " peserta"}
+            onBack={onBack}
+            sharing={dialog === "share"}
+            onShare={() => setDialog("share")}
+            optionsOpen={dialog === "options"}
+            onOptions={() => setDialog("options")}
           >
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14 6-6 6 6 6"/></svg>
-            Kembali
-          </button>
-
-          <details className="bill-options" onBlur={e=>{
-            if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;
-          }} onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary")?.focus()}}}>
-            <summary aria-label="Opsi tagihan">•••</summary>
-            <Export report={()=>billReport(data)}/>
-          </details>
-          </div>
-          <header className={styles.header+" lb-header"}>
-            <div>
-              <p className={styles.eyebrow}>Detail tagihan</p>
-
-              <div className={styles.titleRow}>
-                <h1>{bill.name}</h1>
-              </div>
-
-              <p className={styles.merchant}>
-                {formatDate(bill.date)}
-              </p>
-            </div>
-
-            <span
-              className={`${styles.statusBadge} ${
-                isCompleted
-                  ? styles.completedBadge
-                  : styles.activeBadge
-              }`}
-            >
-              {isCompleted ? "Selesai" : "Aktif"}
-            </span>
-          </header>
+            {dialog === "options" && (
+              <Sheet title="Opsi tagihan" close={() => setDialog(null)}>
+                <div className={detail.options}>
+                  <Export report={() => billReport(data)} />
+                  {isCompleted ? (
+                    <button type="button" className={detail.removeGroup} disabled={busy} onClick={handleDelete}>
+                      <Icon name="trash" /> Hapus tagihan
+                    </button>
+                  ) : (
+                    <button type="button" disabled={busy || !participants.length} onClick={handleMarkAsDone}>
+                      <Icon name="settle" /> Tandai semua lunas
+                    </button>
+                  )}
+                </div>
+              </Sheet>
+            )}
+            {dialog === "share" && (
+              <Sheet title="Bagikan tagihan" close={closeShare}>
+                {shareLink ? (
+                  <div className={styles.linkCard}>
+                    <BillLinkBox billLink={shareLink} copied={copiedLink}
+                      onCopy={handleCopyShareLink} disabled={busy} />
+                    <WhatsAppShareButton onShare={handleShareWhatsApp} disabled={busy} />
+                  </div>
+                ) : (
+                  <p className={styles.emptyText}>Link tagihan belum tersedia.</p>
+                )}
+                {error && <p role="alert">{error}</p>}
+              </Sheet>
+            )}
+          </DetailHeader>
 
           {error && (
             <div className={styles.errorMessage}>
@@ -794,18 +814,6 @@ export default function OrganizerBillDetailScreen({
           </section>
 
 
-          <section className={styles.linkCard} aria-label="Link Tagihan">
-            {shareLink ? (
-              <>
-                <BillLinkBox billLink={shareLink} copied={copiedLink}
-                  onCopy={handleCopyShareLink} disabled={busy} />
-                <WhatsAppShareButton onShare={handleShareWhatsApp} disabled={busy} />
-              </>
-            ) : (
-              <p className={styles.emptyText}>Link tagihan belum tersedia.</p>
-            )}
-          </section>
-
           <details className="lb-fold"><summary>Tujuan Pembayaran</summary>
             <div className={styles.sectionHeading+" lb-sectionHeading"}>
               <div>
@@ -948,7 +956,7 @@ export default function OrganizerBillDetailScreen({
                 disabled={busy}
                 onClick={handleMarkAsDone}
               >
-                {busy ? "Memproses..." : "Tandai sebagai lunas"}
+                {busy ? "Memproses..." : "Tandai semua lunas"}
               </button>
             )}
 
@@ -959,7 +967,7 @@ export default function OrganizerBillDetailScreen({
                 disabled={busy}
                 onClick={handleDelete}
               >
-                {busy ? "Memproses..." : "Hapus Tagihan"}
+                {busy ? "Memproses..." : "Hapus tagihan"}
               </button>
             )}
           </div>

@@ -1,4 +1,5 @@
 "use client";
+import { DetailHeader, Sheet } from "@/components/layout/DetailHeader";
 import { Names } from "@/components/People";
 import { Heading, Skeleton } from "@/components/layout/Surface";
 import {
@@ -94,7 +95,14 @@ function GroupList({data, open, show, load}: {
   const [ids, setIds] = useState<string[]>([]);
   const [busy, lock] = useState(false);
   const [error, fail] = useState("");
-  const eligible = data.groups.filter(({document: g}) =>
+  const created = (row: Snapshot["groups"][number]) =>
+    Date.parse(row.document.createdAt ?? "") || 0;
+  const ordered = [...data.groups].sort((a, b) => created(b) - created(a));
+  const dateLabel = (row: Snapshot["groups"][number]) =>
+    created(row) ? new Date(created(row)).toLocaleDateString("id-ID", {
+      day: "numeric", month: "long", year: "numeric",
+    }) : "Tanggal dibuat tidak tersedia";
+  const eligible = ordered.filter(({document: g}) =>
     canDeleteGroup(g, data.me));
   const chosen = eligible.filter(row => ids.includes(row.id));
   const all = eligible.length > 0 && chosen.length === eligible.length;
@@ -138,32 +146,31 @@ function GroupList({data, open, show, load}: {
       {error && <p role="alert" className={s.warning}>{error}</p>}
       {!data.groups.length && <p className={s.emptyGroup}>Belum ada grup.</p>}
       <div className={layout.list}>
-        {data.groups.map(({id, document:g, updated_at}) => {
+        {ordered.map((row, index) => {
+          const { id, document: g } = row;
+          const date = dateLabel(row);
           const pick = eligible.some(r => r.id === id);
           const selected = pick && ids.includes(id);
-          const summary = balance(g);
-          const mine = summary.rows[g.members.findIndex(m => m.id === data.me)];
           return (
-            <button type="button" key={id} className={layout.entry + " " + s.groupEntry}
-              data-stage={g.stage} disabled={busy || (selecting && !pick)}
-              aria-pressed={selecting && pick ? selected : undefined}
-              onClick={() => selecting ? setIds(old => selected ? old.filter(x => x !== id) : [...old, id]) : open(id)}>
-              <span className={layout.mark}><Icon name="people" /></span>
-              <span className={layout.info}>
-                <strong>{g.name}</strong>
-                <span className={s.groupMeta}>
-                  <span className={s.badge} data-stage={g.stage}>{stages[g.stage]}</span>
-                  <small>{g.people.length} anggota · {g.expenses.length} pengeluaran</small>
+            <div key={id}>
+              {(!index || dateLabel(ordered[index - 1]) !== date) && <h2>{date}</h2>}
+              <button type="button" className={layout.entry + " " + s.groupEntry}
+                data-stage={g.stage} disabled={busy || (selecting && !pick)}
+                aria-pressed={selecting && pick ? selected : undefined}
+                onClick={() => selecting ? setIds(old => selected ? old.filter(x => x !== id) : [...old, id]) : open(id)}>
+                <span className={layout.mark}><Icon name="people" /></span>
+                <span className={layout.info}>
+                  <strong>{g.name}</strong>
+                  <small className={layout.statusLine + " " + s.groupStatus}>
+                    <span className={layout.statusPill} data-stage={g.stage}>{stages[g.stage]}</span>
+                    <span>· {g.people.length} anggota</span>
+                  </small>
                 </span>
-                {mine?.net !== 0 && mine && <small>
-                  {mine.net < 0 ? "Kamu bayar " : "Kamu terima "}{currency(Math.abs(mine.net))}
-                </small>}
-                <small>{when(updated_at)}</small>
-              </span>
-              <b>{currency(summary.total)}</b>
-              {selecting ? pick && <span className={layout.check} aria-hidden="true">{selected && "✓"}</span> :
-                <Icon name="next" />}
-            </button>
+                <b>{currency(balance(g).total)}</b>
+                {selecting ? pick && <span className={layout.check} aria-hidden="true">{selected && "✓"}</span> :
+                  <span aria-hidden="true">›</span>}
+              </button>
+            </div>
           );
         })}
       </div>
@@ -273,29 +280,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     </section>
   );
 }
-function Sheet({ title, close, children }: {
-  title: string; close: () => void; children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-  return (
-    <dialog ref={ref} className={s.sheet} aria-label={title}
-      onCancel={close} onClick={e => { if (e.target === e.currentTarget) close(); }}>
-      <div className={s.panel}>
-        <div className={s.line}>
-          <h2>{title}</h2>
-          <button type="button" aria-label="Tutup" onClick={close}>×</button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  );
-}
-
 function GroupSummary({ group, summary }: { group: Group; summary: ReturnType<typeof balance> }) {
   const period = periodLabel(group.start, group.end);
   const total = "Total pengeluaran " + currency(summary.total);
@@ -475,58 +459,29 @@ export default function Groups({
         {!g && !mode && data && <GroupList data={data} open={select} load={load}
           show={next => { info(""); show(next); window.scrollTo(0, 0); }} />}
         {g && (
-          <header className={s.groupHead}>
-            <button type="button" className="flow-back" onClick={() => select("")}>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14 6-6 6 6 6"/></svg>
-              <span>Kembali</span>
-            </button>
-            <div className={s.heading}>
-              <h1>{g.name}</h1>
-              <span className={s.badge} data-stage={g.stage}>{stages[g.stage]}</span>
-            </div>
-            <div className={s.meta}>
-              <Icon name="calendar" />
-              {periodLabel(g.start, g.end)} <span>·</span>{" "}
-              <Icon name="people" />
-              {g.people.length} anggota
-            </div>
-            {g.description && <p className={s.description}>{g.description}</p>}
-            <div className={s.commands}>
-              {summary && (
-                <button
-                  aria-expanded={sharing}
-                  onClick={() => {
-                    share(!sharing);
-                    menu("");
-                  }}
-                >
-                  <Icon name="share" /> Bagikan
-                </button>
-              )}
-              {canEdit && g.stage === "active" && (
-                <button
-                  disabled={busy}
-                  className={s.add}
-                  onClick={() => {
-                    info("");
-                    show("expense");
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  <Icon name="plus" /> Tambah pengeluaran
-                </button>
-              )}
-              <button
-                aria-label="Opsi grup"
-                aria-expanded={!!extras}
-                onClick={() => {
-                  info(""); menu("main");
-                  share(false);
-                }}
-              >
-                •••
+          <DetailHeader
+            kind="grup"
+            title={g.name}
+            stage={g.stage}
+            status={stages[g.stage]}
+            date={periodLabel(g.start, g.end)}
+            people={g.people.length + " anggota"}
+            description={g.description}
+            onBack={() => select("")}
+            sharing={sharing}
+            onShare={() => { share(true); menu(""); }}
+            optionsOpen={!!extras}
+            onOptions={() => { info(""); menu("main"); share(false); }}
+            extraAction={canEdit && g.stage === "active" && (
+              <button type="button" disabled={busy} className={s.add} onClick={() => {
+                info("");
+                show("expense");
+                window.scrollTo(0, 0);
+              }}>
+                <Icon name="plus" /> Tambah pengeluaran
               </button>
-            </div>
+            )}
+          >
             {sharing && summary && (
               <Sheet title="Bagikan grup" close={() => share(false)}>
                 {owner && g.invite && <Invite name={g.name} code={g.invite} />}
@@ -580,7 +535,7 @@ export default function Groups({
                       if (window.confirm("Buka kembali grup? Pembayaran yang sudah dikonfirmasi tetap tercatat."))
                         void act({action:"reopen"});
                     }}><Icon name="undo" /> Buka kembali</button>}
-                    <Export group report={() => groupReport(g)} />
+                    <Export report={() => groupReport(g)} />
                     {data && canDeleteGroup(g, data.me) && <button disabled={busy} className={s.removeGroup} onClick={() => {
                       if (window.confirm("Hapus grup “" + g.name + "” untuk semua anggota? Grup dan riwayatnya tidak akan bisa diakses lagi."))
                         void act({action:"deleteGroup"});
@@ -600,7 +555,7 @@ export default function Groups({
                 </button>
               ))}
             </nav>
-          </header>
+          </DetailHeader>
         )}
         {status}
         {msg && !extras && (

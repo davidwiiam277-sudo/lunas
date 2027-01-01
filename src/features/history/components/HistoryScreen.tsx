@@ -460,13 +460,14 @@ export default function HistoryScreen({
                       </span>
                       <span className={styles.info}>
                         <strong>{getBillTitle(item)}</strong>
-                        <small data-kind={item.type}>
-                          {label}
-                          {draft && getDraftParticipantCount(item) > 0
-                            ? " · " +
-                              getDraftParticipantCount(item) +
-                              " peserta"
-                            : ""}
+                        <small className={styles.statusLine}>
+                          <span className={styles.statusPill} data-stage={
+                            draft ? "draft" : item.type === "Completed" ? "done" :
+                              item.people ? "settlement" : "active"
+                          }>{label}</span>
+                          {draft && getDraftParticipantCount(item) > 0 && (
+                            <span>· {getDraftParticipantCount(item)} peserta</span>
+                          )}
                         </small>
                       </span>
                       <b>{draft ? "Lanjut" : "Rp" + item.total.toLocaleString("id-ID")}</b>
