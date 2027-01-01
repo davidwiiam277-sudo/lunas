@@ -1,6 +1,7 @@
 "use client";
 import { localToday, validBillDate } from "@/features/bill/lib/billDate";
 
+import BillDateInput from "@/components/BillDateInput";
 import BillProgress from "@/components/BillProgress";
 import {usePeople,Team,type PeopleProps} from "@/components/People"
 import type {Participant} from "@/app/bill/components/ParticipantsScreen"
@@ -114,14 +115,7 @@ export default function BillInfoScreen({initialPeople,accountName,
             onSubmit={handleSubmit}
           >
             <div className={styles.formHeading}>
-              <div>
-                <h2>Detail tagihan</h2>
-
-              </div>
-
-              <span className={styles.requiredLegend}>
-                <span>*</span> Wajib diisi
-              </span>
+              <h2>Detail tagihan</h2>
             </div>
 
             <div className={styles.fieldsGrid}>
@@ -145,24 +139,8 @@ export default function BillInfoScreen({initialPeople,accountName,
               </div>
 
               <div className={`${styles.field} ${styles.dateField}`}>
-                <label htmlFor="bill-date">
-                  Tanggal tagihan
-                  <span className={styles.requiredMark}>*</span>
-                </label>
-
-                <div className={styles.dateInputWrap}>
-                  <input
-                    id="bill-date"
-                    type="date"
-                    value={date}
-                    onChange={(event) =>
-                      handleDateChange(event.target.value)
-                    }
-                    required
-                  />
-                </div>
-
-
+                <label htmlFor="bill-date">Tanggal tagihan</label>
+                <BillDateInput id="bill-date" value={date} onChange={handleDateChange} />
               </div>
 
             </div>

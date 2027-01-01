@@ -2,6 +2,7 @@
 "use client";
 import { localToday, validBillDate } from "@/features/bill/lib/billDate";
 
+import BillDateInput from "@/components/BillDateInput";
 import BillProgress from "@/components/BillProgress";
 import {usePeople,Team,type PeopleProps,Picker} from "@/components/People"
 import type {Participant} from "@/app/bill/components/ParticipantsScreen"
@@ -407,12 +408,15 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title,even);
             <input value={title} onChange={e=>nameBill(e.target.value)} placeholder="Contoh: Makan bersama" required maxLength={60}/>
           </label>
           <label>Tanggal tagihan
-            <input type="date" required value={receipt?.date ?? pendingDate}
-              onChange={e=>{
-                editedDate.current = e.target.value;
-                setPendingDate(e.target.value);
-                if (receipt) updateReceipt({ date: e.target.value });
-              }}/>
+            <BillDateInput
+              id="scan-bill-date"
+              value={receipt?.date ?? pendingDate}
+              onChange={(date) => {
+                editedDate.current = date;
+                setPendingDate(date);
+                if (receipt) updateReceipt({ date });
+              }}
+            />
           </label>
         </div>
         <Team team={team}/>
