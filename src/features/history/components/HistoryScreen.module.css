@@ -693,19 +693,5 @@
   .entry .mark { width:36px; height:36px; border-radius:11px }
   .statusPill { padding:3px 7px }
 }
-
-/* Let the status and member count use the space under the amount on phones. */
-.list { container-type:inline-size }
-@container (max-width: 380px) {
-  .entry {
-    display:grid;
-    grid-template-columns:auto minmax(0,1fr) fit-content(52%) auto;
-    gap:5px 8px;
-  }
-  .entry .mark { grid-area:1/1/3/2 }
-  .info { display:contents }
-  .info strong { grid-area:1/2; min-width:0; overflow-wrap:anywhere }
-  .entry b { grid-area:1/3; min-width:0; max-width:none; text-align:right }
-  .entry > span:last-child { grid-area:1/4/2/5 }
-  .statusLine { grid-area:2/2/3/4 }
-}
+.entry > b { min-width:0; text-align:right }
+.entry > span:last-child { flex:none }

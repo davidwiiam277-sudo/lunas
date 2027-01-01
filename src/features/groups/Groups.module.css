@@ -787,4 +787,4 @@ dialog.source {
 .groupButtons button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:48px; padding:10px 6px; border:1px solid #b8d9d0; border-radius:14px; background:white; font:inherit; font-size:14px; font-weight:650; color:#0f766e; cursor:pointer }
 .groupButtons button:first-child { background:#0f766e; color:white; border-color:#0f766e }
 .emptyGroup { text-align:center; color:#59706b; padding:26px 0 }
-.groupEntry .groupStatus { flex-wrap:nowrap }
+.groupEntry .groupStatus { flex-wrap:wrap }
