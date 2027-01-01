@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useGroups } from "@/features/groups/Groups";
-import { Icon, periodLabel, shortDate } from "@/features/groups/GroupVisuals";
+import { Icon, periodLabel } from "@/features/groups/GroupVisuals";
 import styles from "./HomeScreen.module.css";
 import AppNavigation from "@/components/layout/AppNavigation";
 import { ScanTitle, ScanOptions } from "./ScanOptions";
@@ -228,13 +228,7 @@ export default function HomeScreen({
             <section className={styles.groupPanel}>
               <h2>Grup aktif</h2>
               {groups.map(({ id, document: g }) => {
-                const created = g.couple && data?.events.find(e =>
-                  e.group_id === id && /membuat grup$/i.test(e.message)
-                )?.created_at;
-                const since = g.start || (created ? created.slice(0, 10) : "");
-                const period = g.couple
-                  ? "Pasangan" + (since ? " · Sejak " + shortDate(since, true) : "")
-                  : periodLabel(g.start, g.end);
+                const period = periodLabel(g.start, g.end);
                 const settling = g.stage === "settlement";
                 return (
                   <button key={id} className={styles.groupRow} type="button" onClick={() => onOpenGroup(id)}>

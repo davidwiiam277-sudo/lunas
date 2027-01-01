@@ -112,11 +112,10 @@ export default function BillShareScreen({
               </svg>
             </div>
 
-            <h2>Tagihan Berhasil Dibuat!</h2>
+            <h2>Tagihan berhasil dibuat</h2>
 
             <p className={styles.successDescription}>
-              Semua informasi tagihan sudah tersimpan dalam prototype ini.
-              Sekarang bagikan link kepada peserta.
+              Bagikan tautannya ke peserta.
             </p>
 
             {/* BILL LINK */}
