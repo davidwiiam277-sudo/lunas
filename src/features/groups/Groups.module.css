@@ -183,7 +183,6 @@
 .groupHead button,
 .card button,
 .expense button,
-.source button,
 .expTitle button {
   border: 0;
   background: none;
@@ -230,7 +229,7 @@
   flex-wrap: wrap;
   margin-top: 12px;
 }
-.groupHead .heading h2,
+.groupHead .heading h1,
 .expTitle h2 {
   font-size: clamp(22px, 5vw, 30px);
   line-height: 1.25;
@@ -446,8 +445,7 @@
 .expTitle {
   margin-bottom: 20px;
 }
-.expTitle button,
-.source button:first-child {
+.expTitle button {
   font-size: 25px;
   width: 40px;
   color: #21342f;
@@ -550,39 +548,42 @@
 .item {
   gap: 10px;
 }
-.source {
+dialog.source {
+  position: fixed;
   margin: auto;
-  width: min(90vw, 380px);
-  padding: 32px 20px 22px;
-  border-radius: 24px;
-  border: 0;
-  text-align: center;
+  width: min(calc(100vw - 32px), 440px);
   color: #14372e;
 }
-.source::backdrop {
-  background: #102f2966;
-  backdrop-filter: blur(5px);
+.source::backdrop { background: rgba(20,35,31,.52); backdrop-filter: blur(4px) }
+.source h2 { margin: 14px 0; font-size: 20px }
+.scanSection {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 18px;
+  border-top: 1px solid #e1ebe6;
 }
-.source button:first-child {
-  position: absolute;
-  right: 10px;
-  top: 8px;
+.scanSection h3 { font-size: 17px; margin: 0 }
+.scanSection .line { flex-wrap: wrap }
+.scanSection .line .addItem {
+  padding: 8px 12px; background: #d4faeb; border: 1px solid #b4e6d6; border-radius: 12px;
 }
-.source small {
-  letter-spacing: 2px;
-  font-size: 10px;
-  color: #5f766f;
+.expense .scanSection :global(.split-actions) { margin: 0; max-width: 100% }
+.scanSection .item {
+  display: grid; gap: 14px; padding: 16px; border: 1px solid #dce7e1;
+  border-radius: 16px; background: #fff; line-height: 1.4; min-width: 0;
 }
-.source h2 {
-  font-size: 20px;
-  margin: 14px 0;
-}
-.source button:not(:first-child) {
-  border-radius: 13px;
-  border: 1px solid #d9e7e2;
-  width: 100%;
-  height: 56px;
-  margin: 6px 0;
+.priceRow { display: grid; grid-template-columns: minmax(0, 3fr) minmax(76px, 2fr); gap: 12px }
+.itemBottom { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e6efeb; padding-top: 12px }
+.itemBottom strong { display: block; margin-top: 4px; font-size: 16px; color: #134e4a }
+.itemBottom button { border: 1px solid #e6eae8; border-radius: 12px; color: #a12328; padding: 8px 12px; margin-left: 6px }
+.difference { color: #8c421c; font-size: 14px }
+.scanSection .audit p { margin: 4px 0 0 }
+@media(max-width: 420px) {
+  .scanSection .item { padding: 12px }
+  .priceRow { gap: 8px; grid-template-columns: minmax(0, 1fr) 72px }
+  .priceRow :global(.rupiah) { padding: 0 8px; gap: 5px }
 }
 @media (max-width: 470px) {
   .card,

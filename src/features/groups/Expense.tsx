@@ -2,6 +2,8 @@
 import { Picker } from "@/components/People";
 import { useRef, useState } from "react";
 import { prepareOcrImage } from "@/features/scan/lib/prepareOcrImage";
+import { ScanOptions, ScanTitle } from "@/features/home/components/ScanOptions";
+import home from "@/features/home/components/HomeScreen.module.css";
 import Camera from "@/features/home/components/CameraCaptureModal";
 import { split } from "./ledger.js";
 import { currency, type Group } from "./model";
@@ -62,23 +64,25 @@ export default function Expense({
   const [date, changeDate] = useState(inPeriod(today) ? today : g.start),
     [by, payer] = useState(me);
   const [rows, set] = useState<
-    { name: string; amount: number; who: boolean[] }[]
+    { name: string; unitPrice: number; quantity: number; who: boolean[] }[]
   >([]);
   const source = useRef<HTMLDialogElement>(null),
     gallery = useRef<HTMLInputElement>(null);
   const scan = method === "scan",
     name = scan ? scanName : manualName,
     total = scan ? scanTotal : manualTotal;
-  const items = scan ? rows : [];
+  const items = scan ? rows.map(({ name, unitPrice, quantity, who }) => ({
+    name, amount: Math.round(unitPrice * quantity), who,
+  })) : [];
   const subtotal = items.reduce((a, t) => a + t.amount, 0);
   const fees = receipt && scan ? computeReceipt(receipt, subtotal) : null;
   const remaining = total - amounts.reduce((a, b) => a + b, 0);
   const valid =
-    total > 0 &&
+    total > 0 && total <= 1e12 &&
     !!name.trim() &&
     (scan
       ? items.length > 0 &&
-        items.every((t) => t.name.trim() && t.amount > 0 && t.who.some(Boolean))
+        items.every((t) => t.name.trim() && t.amount > 0 && t.amount <= 1e12 && t.who.some(Boolean))
       : method === "nominal"
         ? remaining === 0
         : participants.some(Boolean));
@@ -89,7 +93,7 @@ export default function Expense({
         ? g.people.map(() => 0)
         : participants.map(Number);
   for (const t of items)
-    if (t.amount > 0 && t.who.some(Boolean))
+    if (t.amount > 0 && t.amount <= 1e12 && t.who.some(Boolean))
       split(t.amount, t.who.map(Number)).forEach(
         (x: number, i: number) => (weights[i] += x),
       );
@@ -112,12 +116,13 @@ export default function Expense({
         throw Error("Struk harus berisi 1–100 item.");
       const next = d.items.map((t) => ({
         name: t.name.slice(0, 100),
-        amount: Math.round(t.unitPrice * t.quantity),
+        unitPrice: t.unitPrice,
+        quantity: t.quantity,
         who: who(),
       }));
       const check = computeReceipt(
         d,
-        next.reduce((a, t) => a + t.amount, 0),
+        next.reduce((a, t) => a + Math.round(t.unitPrice * t.quantity), 0),
       );
       if (!Number.isSafeInteger(check.expected))
         throw Error("Nominal struk tidak terbaca.");
@@ -151,28 +156,22 @@ export default function Expense({
   return (
     <>
       {camera && <Camera onClose={() => open(false)} onCapture={read} />}
-      <dialog className={s.source} ref={source} aria-label="Pilih sumber struk">
-        <button
-          type="button"
-          aria-label="Tutup"
-          onClick={() => source.current?.close()}
-        >
-          ×
-        </button>
-        <small>SCAN STRUK</small>
-        <h2>Pilih sumber struk</h2>
-        <button
-          type="button"
-          onClick={() => {
-            source.current?.close();
-            open(true);
-          }}
-        >
-          Ambil foto
-        </button>
-        <button type="button" onClick={() => gallery.current?.click()}>
-          Pilih dari galeri
-        </button>
+      <dialog className={s.source + " " + home.scanSourceModal} ref={source}
+        aria-labelledby="group-scan-title" onClick={e => {
+          if (e.target === e.currentTarget) source.current?.close();
+        }}>
+        <div>
+          <button type="button" className={home.scanSourceClose} aria-label="Tutup"
+            onClick={() => source.current?.close()}>×</button>
+          <ScanTitle />
+          <h2 id="group-scan-title">Pilih sumber struk</h2>
+          <ScanOptions
+            camera={() => { source.current?.close(); open(true); }}
+            gallery={() => gallery.current?.click()}
+          />
+          <button type="button" className={home.scanSourceCancel}
+            onClick={() => source.current?.close()}>Kembali ke pengeluaran</button>
+        </div>
         <input
           ref={gallery}
           hidden
@@ -222,10 +221,7 @@ export default function Expense({
               onChange={(e) => (scan ? rename : title)(e.target.value)}
             />
           </label>
-          <label>
-            Nominal
-            <Money value={total} set={scan ? setTotal : sum} />
-          </label>
+          {!scan && <label>Nominal<Money value={total} set={sum} /></label>}
           <div className={s.pair}>
             <label>
               Tanggal
@@ -303,113 +299,94 @@ export default function Expense({
           )}
           {scan && receipt && fees && (
             <>
-              <div className={s.line}>
-                <strong>Hasil scan</strong>
-                <button
-                  type="button"
-                  onClick={() => source.current?.showModal()}
-                >
-                  Ganti struk
-                </button>
-              </div>
-              <div className={s.audit}>
-                Subtotal {currency(subtotal)} · Pajak{" "}
-                {receipt.taxTreatment === "included"
-                  ? "termasuk"
-                  : currency(fees.tax)}{" "}
-                · Servis {currency(fees.service)} · Diskon{" "}
-                {currency(fees.discount)}
-                <div>
-                  Total hitung <b>{currency(fees.expected)}</b>
+              <section className={s.scanSection}>
+                <div className={s.line}>
+                  <h3>Item Struk</h3>
+                  <button type="button" className={s.addItem} disabled={rows.length >= 100}
+                    onClick={() => set([...rows, { name: "", unitPrice: 0, quantity: 1, who: who() }])}>
+                    + Tambah Item
+                  </button>
                 </div>
-                <div>
-                  Total struk{" "}
-                  <b>
-                    {receipt.total == null
-                      ? "Tidak terbaca"
-                      : currency(receipt.total)}
-                  </b>
+                <div className="pick-inline split-actions">
+                  <button type="button" onClick={() => set(rows.map(t => ({ ...t, who: who(true) })))}>
+                    Bagi rata
+                  </button>
+                  <button type="button" onClick={() => set(rows.map(t => ({ ...t, who: who() })))}>
+                    Kosongkan
+                  </button>
                 </div>
-              </div>
-              {(receipt.aiNotes ||
-                receipt.notes ||
-                receipt.total !== fees.expected ||
-                total !== fees.expected) && (
-                <aside className="scan-warning" role="status">
-                  <strong>Catatan AI</strong>
-                  <p>{receipt.aiNotes || receipt.notes}</p>
-                  {receipt.total == null
-                    ? "Total struk tidak terbaca. Periksa nominal."
-                    : receipt.total !== fees.expected && (
-                        <p>
-                          Selisih{" "}
-                          {currency(Math.abs(fees.expected - receipt.total))}.
-                          Periksa item dan biaya sebelum menyimpan.
-                        </p>
-                      )}
-                  {total !== fees.expected && (
-                    <p>
-                      Nominal yang dibagi {currency(total)}. Selisih dibagi
-                      proporsional.
-                    </p>
-                  )}
-                </aside>
-              )}
-              <div className={s.line}>
-                <strong>Peserta per item</strong>
-                <button
-                  type="button"
-                  onClick={() =>
-                    set(rows.map((t) => ({ ...t, who: who(!equal) })))
-                  }
-                >
-                  {equal ? "Kosongkan" : "Bagi sama rata"}
-                </button>
-              </div>
-              {items.map((t, i) => {
-                const patch = (v: Partial<typeof t>) =>
-                  set(rows.map((x, k) => (i === k ? { ...x, ...v } : x)));
-                return (
-                  <section className={s.item} key={i}>
-                    <div className={s.line}>
-                      <b>Item {i + 1}</b>
-                      <button
-                        type="button"
-                        onClick={() => set(rows.filter((_, k) => k !== i))}
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                    <input
-                      aria-label={"Nama item " + (i + 1)}
-                      required
-                      maxLength={100}
-                      value={t.name}
-                      onChange={(e) => patch({ name: e.target.value })}
-                    />
-                    <label>
-                      Total item
-                      <Money
-                        value={t.amount}
-                        set={(amount) => patch({ amount })}
-                      />
+                {rows.map((t, i) => {
+                  const patch = (v: Partial<typeof t>) =>
+                    set(rows.map((x, k) => i === k ? { ...x, ...v } : x));
+                  return (
+                    <section className={s.item} key={i}>
+                      <label>Nama Item
+                        <input required maxLength={100} value={t.name}
+                          onChange={e => patch({ name: e.target.value })} />
+                      </label>
+                      <div className={s.priceRow}>
+                        <label>Harga Satuan
+                          <Money value={t.unitPrice} set={unitPrice => patch({ unitPrice })} />
+                        </label>
+                        <label>Jumlah
+                          <input type="number" min={1} step={1} required inputMode="numeric"
+                            value={t.quantity || ""} onChange={e => {
+                              const quantity = Number(e.target.value);
+                              if (Number.isSafeInteger(quantity) && quantity >= 0 && quantity <= 1e12)
+                                patch({ quantity });
+                            }} />
+                        </label>
+                      </div>
+                      <div className={s.itemBottom}>
+                        <div>Subtotal<strong>{currency(items[i].amount)}</strong></div>
+                        <button type="button" onClick={() => set(rows.filter((_, k) => k !== i))}>Hapus</button>
+                      </div>
+                      {chips(t.who, who => patch({ who }), t.name)}
+                    </section>
+                  );
+                })}
+                {rows.some(t => !t.who.some(Boolean)) && <small>Pilih anggota untuk setiap item.</small>}
+                <button type="button" onClick={() => source.current?.showModal()}>Ganti struk</button>
+              </section>
+              <section className={s.scanSection}>
+                <h3>Biaya tambahan &amp; diskon</h3>
+                {(["tax", "serviceCharge", "discount"] as const).map((key, i) => {
+                  if (key === "tax" && receipt.taxTreatment === "included")
+                    return <p key={key}>Pajak sudah termasuk dalam harga item.</p>;
+                  return (
+                    <label key={key}>
+                      {["Pajak", "Service charge", "Diskon"][i]}
+                      <Money optional value={[fees.tax, fees.service, fees.discount][i]}
+                        set={value => setReceipt({ ...receipt, [key]: { mode: "fixed", value } })} />
                     </label>
-                    {chips(t.who, (v) => patch({ who: v }), t.name)}
-                  </section>
-                );
-              })}
-              <button
-                type="button"
-                disabled={items.length >= 100}
-                onClick={() =>
-                  set([...rows, { name: "", amount: 0, who: who() }])
-                }
-              >
-                + Tambah item
-              </button>
-              {items.some((t) => !t.who.some(Boolean)) && (
-                <p>Pilih peserta untuk setiap item.</p>
-              )}
+                  );
+                })}
+              </section>
+              <section className={s.scanSection}>
+                <h3>Ringkasan tagihan</h3>
+                <div className={s.line}>Subtotal item <b>{currency(subtotal)}</b></div>
+                {fees.tax > 0 && <div className={s.line}>Pajak <b>{currency(fees.tax)}</b></div>}
+                {fees.service > 0 && <div className={s.line}>Service charge <b>{currency(fees.service)}</b></div>}
+                {fees.discount > 0 && <div className={s.line}>Diskon <b>−{currency(fees.discount)}</b></div>}
+                <div className={s.line}>Total tagihan <b>{currency(fees.expected)}</b></div>
+                {receipt.total == null ? <p role="status">Total struk tidak terbaca. Cek item dan biaya.</p> :
+                  receipt.total === fees.expected ? <p className="scan-match" role="status">Total sesuai dengan struk.</p> :
+                  <p className="scan-warning" role="alert">
+                    Selisih {currency(Math.abs(fees.expected - receipt.total))}. Cek lagi item, pajak, layanan, dan diskon.
+                  </p>}
+                {(receipt.aiNotes || receipt.notes) && (
+                  <aside className={s.audit}><strong>Catatan</strong><p>{receipt.aiNotes || receipt.notes}</p></aside>
+                )}
+                <label>Nominal yang dibagi<Money value={total} set={setTotal} /></label>
+                {total !== fees.expected && (
+                  <div className={s.difference}>
+                    <p>Selisih nominal dibagi proporsional.</p>
+                    {fees.expected > 0 && fees.expected <= 1e12 && (
+                      <button type="button" onClick={() => setTotal(fees.expected)}>Gunakan total tagihan</button>
+                    )}
+                  </div>
+                )}
+              </section>
             </>
           )}
           {valid &&

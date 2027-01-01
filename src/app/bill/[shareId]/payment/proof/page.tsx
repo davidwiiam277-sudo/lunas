@@ -1,5 +1,6 @@
 
 "use client";
+import ParticipantLoading from "../../ParticipantLoading";
 import NextImage from "next/image";
 import {useRouter} from "next/navigation";
 import {useFileUrl} from "@/features/scan/useFileUrl";
@@ -53,10 +54,8 @@ type ApiResponse = {
   };
 };
 
-function ParticipantPaymentProofContent() {
+function ParticipantPaymentProofContent({ shareId }: { shareId: string }) {
   const router=useRouter();
-  const params = useParams<{ shareId: string }>();
-  const shareId = params.shareId;
 
   const [billTitle, setBillTitle] = useState("");
   const [participantId, setParticipantId] = useState("");
@@ -76,7 +75,6 @@ function ParticipantPaymentProofContent() {
     const controller = new AbortController();
 
     async function loadBill() {
-      setIsLoading(true);
       setError("");
 
       const selectedId = sessionStorage.getItem(
@@ -271,9 +269,7 @@ try {
     }
   };
 
-  if (isLoading) {
-    return <main className={styles.loading}>Memuat halaman...</main>;
-  }
+  if (isLoading) return <ParticipantLoading title="Unggah bukti pembayaran" />;
 
   if (error && !participantId) {
     return (
@@ -287,7 +283,7 @@ try {
     );
   }
 
-  if (!participantId) return null;
+  if (!participantId) return <ParticipantLoading title="Unggah bukti pembayaran" />;
 
   if (
     isSubmitted ||
@@ -476,9 +472,10 @@ try {
 }
 
 export default function ParticipantPaymentProofPage() {
+  const { shareId } = useParams<{ shareId: string }>();
   return (
-    <Suspense fallback={<main className={styles.loading}>Memuat...</main>}>
-      <ParticipantPaymentProofContent />
+    <Suspense fallback={<ParticipantLoading title="Unggah bukti pembayaran" />}>
+      <ParticipantPaymentProofContent key={shareId} shareId={shareId} />
     </Suspense>
   );
 }

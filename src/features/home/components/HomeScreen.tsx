@@ -1,8 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useGroups } from "@/features/groups/Groups";
+import { Icon, periodLabel, shortDate } from "@/features/groups/GroupVisuals";
 import styles from "./HomeScreen.module.css";
 import AppNavigation from "@/components/layout/AppNavigation";
+import { ScanTitle, ScanOptions } from "./ScanOptions";
 import CameraCaptureModal from "./CameraCaptureModal";
 import PwaInstallBanner from "@/components/pwa/PwaInstallBanner";
 const handleHomeNavigation = () => {
@@ -10,6 +13,8 @@ const handleHomeNavigation = () => {
 };
 
 interface HomeScreenProps {
+  accountId: string | null;
+  onOpenGroup: (id: string) => void;
   displayName: string;
   loginOpen: boolean;
   onGroups: () => void;
@@ -35,6 +40,8 @@ interface HomeScreenProps {
 }
 
 export default function HomeScreen({
+  accountId,
+  onOpenGroup,
   displayName,
   loginOpen,
   onGroups,
@@ -53,6 +60,11 @@ export default function HomeScreen({
   onRetryQuota,
   quotaMessage,
 }: HomeScreenProps) {
+  const { data } = useGroups(!!accountId);
+  const groups = data && data.me === accountId
+    ? data.groups.filter(({ document: g }) => g.stage !== "done")
+    : [];
+  const compact = groups.length > 0;
   const [isCameraOpen, setIsCameraOpen] = useState(false);
 
   const [unread, setUnread] = useState(0);
@@ -114,8 +126,8 @@ export default function HomeScreen({
         </div>
         {!loginOpen && !isScanSourceOpen && <PwaInstallBanner />}
 
-        <section className={styles.hero}>
-          <div className={styles.heroContent}>
+        <section className={compact ? styles.dashboard : styles.hero}>
+          {!compact && <div className={styles.heroContent}>
             <span className="welcome-label">SELAMAT DATANG DI LUNAS</span>
             <h1>
               Bagi tagihan,
@@ -126,12 +138,12 @@ export default function HomeScreen({
               Buat tagihan, bagi pengeluaran, dan pantau pembayaran bersama
               dengan lebih mudah.
             </p>
-          </div>
+          </div>}
 
           <div className={styles.featureSection}>
-            <div className={styles.sectionHeading}>
+            {!compact && <div className={styles.sectionHeading}>
               <h2>Mulai dari mana?</h2>
-            </div>
+            </div>}
             <div className={styles.featureGrid}>
               <button
                 type="button"
@@ -181,7 +193,7 @@ export default function HomeScreen({
                 </span>
                 <span className={styles.featureTitle}>Scan Struk</span>
                 <span className={styles.featureDescription}>
-                  Ambil foto atau pilih gambar struk.
+                  {compact ? "Periksa item dan biaya." : "Ambil foto atau pilih gambar struk."}
                 </span>
               </button>
 
@@ -208,11 +220,45 @@ export default function HomeScreen({
                 </span>
                 <span className={styles.featureTitle}>Shared Expenses</span>
                 <span className={styles.featureDescription}>
-                  Catat pengeluaran dan hitung saldo grup.
+                  {compact ? "Catat pengeluaran grup." : "Catat pengeluaran dan hitung saldo grup."}
                 </span>
               </button>
             </div>
           </div>
+          {compact && (
+            <section className={styles.groupPanel}>
+              <h2>Grup aktif</h2>
+              {groups.map(({ id, document: g }) => {
+                const created = g.couple && data?.events.find(e =>
+                  e.group_id === id && /membuat grup$/i.test(e.message)
+                )?.created_at;
+                const since = g.start || (created ? created.slice(0, 10) : "");
+                const period = g.couple
+                  ? "Pasangan" + (since ? " · Sejak " + shortDate(since, true) : "")
+                  : periodLabel(g.start, g.end);
+                const settling = g.stage === "settlement";
+                return (
+                  <button key={id} className={styles.groupRow} type="button" onClick={() => onOpenGroup(id)}>
+                    <span className={styles.groupIcon}>
+                      {g.couple ? <Icon name="people" /> : (
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M12 9Q15 14 14 22H9Q13 15 12 9ZM12 9Q4 5 2 10Q1 3 7 3Q11 3 12 9ZM12 9Q17 1 22 10Q18 8 12 9ZM12 9Q6 8 5 16Q8 15 12 9Z"/>
+                        </svg>
+                      )}
+                    </span>
+                    <span className={styles.groupText}>
+                      <strong>{g.name}</strong>
+                      <small>{period} · {g.people.length} anggota</small>
+                    </span>
+                    <span className={settling ? styles.settling : styles.activeGroup}>
+                      {settling ? "Pelunasan" : "Aktif"}
+                    </span>
+                    <Icon name="next" />
+                  </button>
+                );
+              })}
+            </section>
+          )}
         </section>
 
         <footer className={styles.footer}>
@@ -245,23 +291,7 @@ export default function HomeScreen({
                 ×
               </button>
 
-              <div className={styles.scanSourceIcon}>
-                <svg
-                  viewBox="0 0 24 24"
-                  width="22"
-                  height="22"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 8V4a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M3 12h18" />
-                </svg>
-              </div>
-
-              <span className={styles.modalEyebrow}>SCAN STRUK</span>
+              <ScanTitle />
 
               {!isOcrQuotaLoading &&
               !isOcrQuotaError &&
@@ -299,49 +329,11 @@ export default function HomeScreen({
                     </p>
                   )}
 
-                  <div className={styles.scanSourceOptions}>
-                    <button
-                      type="button"
-                      className={styles.scanSourceOption}
-                      onClick={() => setIsCameraOpen(true)}
-                      disabled={
-                        isOcrQuotaLoading ||
-                        isOcrQuotaError ||
-                        !ocrQuota ||
-                        ocrQuota.remaining <= 0
-                      }
-                    >
-                      <span className={styles.scanSourceOptionIcon}>◎</span>
-
-                      <span>
-                        <strong>Ambil Foto</strong>
-                        <small>Gunakan kamera perangkat</small>
-                      </span>
-
-                      <span className={styles.scanSourceArrow}>→</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className={styles.scanSourceOption}
-                      onClick={() => galleryInputRef.current?.click()}
-                      disabled={
-                        isOcrQuotaLoading ||
-                        isOcrQuotaError ||
-                        !ocrQuota ||
-                        ocrQuota.remaining <= 0
-                      }
-                    >
-                      <span className={styles.scanSourceOptionIcon}>▤</span>
-
-                      <span>
-                        <strong>Pilih dari Galeri</strong>
-                        <small>Gunakan gambar yang tersimpan</small>
-                      </span>
-
-                      <span className={styles.scanSourceArrow}>→</span>
-                    </button>
-                  </div>
+                  <ScanOptions
+                    camera={() => setIsCameraOpen(true)}
+                    gallery={() => galleryInputRef.current?.click()}
+                    disabled={isOcrQuotaLoading || isOcrQuotaError || !ocrQuota || ocrQuota.remaining <= 0}
+                  />
                 </>
               )}
               <button

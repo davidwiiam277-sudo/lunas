@@ -1572,7 +1572,7 @@ if (organizerAuthStatus === "error") {
     <>
       <Support/>
       {screen === "home" && (
-        <HomeScreen onBell={()=>{bell(true);setScreen("activity")}}
+        <HomeScreen accountId={isGoogleAuthenticated ? organizerUserId : null} onOpenGroup={openGroup} onBell={()=>{bell(true);setScreen("activity")}}
           displayName={isGoogleAuthenticated?googleUserName:"Tamu"}
           loginOpen={loginOpen}
           onGroups={()=>openGroup("")}

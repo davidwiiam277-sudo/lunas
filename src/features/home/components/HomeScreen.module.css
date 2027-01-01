@@ -1049,3 +1049,59 @@
 @media(max-width:600px){.scanSourceOverlay{align-items:center;justify-content:center;padding:16px}.scanSourceModal{max-width:430px;box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;border-radius:24px;padding:26px 20px;animation:none}.scanSourceHandle{display:none}}.scanSourceModal{box-sizing:border-box;max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
 
 .scanSourceModal{text-align:center}.scanSourceModal .scanSourceIcon,.scanSourceModal>p{margin-inline:auto}.scanSourceModal .modalEyebrow{display:block;text-align:center}.scanSourceModal .scanSourceOption{text-align:left}
+
+.dashboard { width: min(100%, 760px); margin: 0 auto; flex: 1 }
+.home .dashboard .featureGrid { grid-template-columns: minmax(0, 1fr); gap: 12px }
+.home .dashboard .featureCard {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 4px 16px;
+  align-items: center;
+  align-content: center;
+  min-height: 88px;
+  padding: 16px 18px;
+  border: 1px solid #dce7e1;
+  border-radius: 20px;
+  background: white;
+  box-shadow: none;
+}
+.home .dashboard .featureCard::after { display: none }
+.dashboard .featureCard .featureIcon, .groupIcon {
+  display: grid; place-items: center; width: 42px; height: 42px;
+  background: #def6ef; color: #08796b; border-radius: 13px;
+}
+.dashboard .featureCard .featureIcon { grid-row: 1 / 3; grid-column: 1; margin: 0 }
+.dashboard .featureCard .featureTitle, .dashboard .featureCard .featureDescription {
+  grid-column: 2; margin: 0; text-align: left; line-height: 1.35; overflow-wrap: anywhere;
+}
+.dashboard .featureCard .featureTitle { font-size: 18px; color: #14231f; letter-spacing: -.5px }
+.dashboard .featureCard .featureDescription { font-size: 14px; color: #5e706a }
+.groupPanel { margin-top: 22px; background: white; border-radius: 20px; border: 1px solid #dce7e1; padding: 20px 20px 5px }
+.groupPanel h2 { font-size: 18px; margin: 0 0 8px; letter-spacing: -.5px }
+.groupRow {
+  width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center; gap: 12px; padding: 16px 0; color: #14231f; text-align: left;
+  background: transparent; border: none; cursor: pointer;
+}
+.groupRow + .groupRow { border-top: 1px solid #e7eeeb }
+.groupRow > svg { color: #81918b }
+.groupText { display: grid; gap: 5px; overflow-wrap: anywhere; font-size: 16px }
+.groupText small { color: #5c6d67; font-size: 13px; line-height: 1.4 }
+.activeGroup, .settling {
+  font-size: 13px; border-radius: 24px; padding: 6px 11px; font-weight: 650;
+  background: #d9f7ec; color: #086958; white-space: nowrap;
+}
+.settling { background: #fff1ce; color: #91540b }
+.activeGroup::before, .settling::before { content: "●"; font-size: 9px; margin-right: 6px; vertical-align: 2px }
+.home .dashboard .featureCard:hover, .groupRow:hover { background: #f4fbf8 }
+@media(max-width: 520px) {
+  .groupPanel { padding: 16px 12px 4px }
+  .groupRow { gap: 7px }
+  .groupIcon { width: 34px; height: 34px; border-radius: 10px }
+  .groupText { font-size: 14px }
+  .groupText small { font-size: 12px }
+  .activeGroup, .settling { padding: 5px 7px; font-size: 11px }
+  .groupRow > svg { width: 14px }
+  .home .dashboard .featureCard { padding: 14px; gap: 4px 12px }
+}

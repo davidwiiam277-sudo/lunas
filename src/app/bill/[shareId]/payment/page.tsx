@@ -1,5 +1,6 @@
 
 "use client";
+import ParticipantLoading from "../ParticipantLoading";
 import {useRouter} from "next/navigation";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -191,15 +192,8 @@ function getParticipantPaymentDetails(
   };
 }
 
-function ParticipantPaymentContent() {
+function ParticipantPaymentContent({ shareId }: { shareId: string }) {
   const router=useRouter();
-  const params = useParams<{ shareId: string }>();
-  const shareId = params.shareId;
-
-  const [showPersonalDetails, setShowPersonalDetails] =
-    useState(false);
-  const [showAllBillDetails, setShowAllBillDetails] =
-    useState(false);
 
   const [bill, setBill] =
     useState<SharedBillPayload | null>(null);
@@ -218,7 +212,6 @@ function ParticipantPaymentContent() {
     const controller = new AbortController();
 
     async function loadBill() {
-      setIsLoading(true);
       setError("");
 
       const selectedId = sessionStorage.getItem(
@@ -372,19 +365,6 @@ function ParticipantPaymentContent() {
       .filter((item) => item.participantAmount > 0);
   }, [bill, participantId]);
 
-  const allBillItems = useMemo(() => {
-    if (!bill) return [];
-
-    return (bill.items as BillItem[]).map((item) => ({
-      ...item,
-      totalAllocation: (item.allocations ?? []).reduce(
-        (sum, allocation) => sum + allocation.amount,
-        0
-      ),
-    }));
-  }, [bill]);
-
-
   const handlePaymentAction = async () => {
     if (!bill || !participantId || isSubmitting) return;
 
@@ -432,9 +412,7 @@ function ParticipantPaymentContent() {
     }
   };
 
-  if (isLoading) {
-    return <main className={styles.loading}>Memuat tagihan...</main>;
-  }
+  if (isLoading) return <ParticipantLoading title="Bagian kamu" />;
 
   if (error && !bill) {
     return (
@@ -463,7 +441,6 @@ function ParticipantPaymentContent() {
   const destination = bill.paymentSettings?.destination;
   const isWaiting = paymentStatus === "Waiting Confirmation";
   const isPaid = paymentStatus === "Paid";
-  const charges = bill.charges as BillCharges;
 
   return (
     <main className={styles.page+" lb-page"}>
@@ -475,7 +452,7 @@ function ParticipantPaymentContent() {
 
           <div className={styles.billHeader}>
             <div>
-              <span className={styles.eyebrow}>RINCIAN TAGIHAN</span>
+              <span className={styles.eyebrow}>LUNAS</span>
               <h1>{billDisplayName}</h1>
               {billDate && (
                 <p>{billDate}</p>
@@ -510,173 +487,47 @@ function ParticipantPaymentContent() {
             {formatRupiah(paymentDetails.total)}
           </div>
 
-          <div className={styles.breakdown}>
-            <div>
-              <span>Subtotal item</span>
-              <strong>{formatRupiah(paymentDetails.subtotal)}</strong>
-            </div>
-            <div>
-              <span>Pajak</span>
-              <strong>{formatRupiah(paymentDetails.tax)}</strong>
-            </div>
-            <div>
-              <span>Service charge</span>
-              <strong>{formatRupiah(paymentDetails.serviceCharge)}</strong>
-            </div>
-            <div>
-              <span>Diskon</span>
-              <strong className={styles.discount}>
-                −{formatRupiah(paymentDetails.discount)}
-              </strong>
-            </div>
-          </div>
-
-          <div className={styles.detailActions}>
-            <button
-              type="button"
-              className={styles.detailToggle}
-              aria-expanded={showPersonalDetails}
-              onClick={() => setShowPersonalDetails((value) => !value)}
-            >
-              <span>
-                <strong>Rincian Pembayaran Saya</strong>
-                <small>
-                  Lihat item dan biaya yang menjadi tanggung jawab kamu
-                </small>
-              </span>
-              <span className={styles.toggleIcon}>
-                {showPersonalDetails ? "−" : "+"}
-              </span>
-            </button>
-
-            {showPersonalDetails && (
-              <div className={styles.detailPanel}>
-                {personalItems.length === 0 ? (
-                  <p className={styles.emptyDetail}>
-                    Tidak ada item yang dialokasikan kepada kamu.
-                  </p>
-                ) : (
-                  personalItems.map((item) => (
-                    <div className={styles.itemDetail} key={item.id}>
-                      <div><small>{item.name}</small></div>
-                      <strong>
-                        {formatRupiah(item.participantAmount)}
-                      </strong>
-                    </div>
-                  ))
-                )}
-                <div className={styles.detailSubtotal}>
-                  <span>Subtotal item saya</span>
-                  <strong>{formatRupiah(paymentDetails.subtotal)}</strong>
+          <details className={styles.details}>
+            <summary>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+              Lihat rincian
+            </summary>
+            <div className={styles.breakdown}>
+              {personalItems.map(item => (
+                <div key={item.id}>
+                  <span>{item.name}</span>
+                  <strong>{formatRupiah(item.participantAmount)}</strong>
                 </div>
+              ))}
+              <div className={styles.subtotal}>
+                <span>Subtotal item</span>
+                <strong>{formatRupiah(paymentDetails.subtotal)}</strong>
               </div>
-            )}
-
-            <button
-              type="button"
-              className={styles.detailToggle}
-              aria-expanded={showAllBillDetails}
-              onClick={() => setShowAllBillDetails((value) => !value)}
-            >
-              <span>
-                <strong>Rincian Seluruh Tagihan</strong>
-                <small>
-                  Lihat seluruh item dan pembagian setiap peserta
-                </small>
-              </span>
-              <span className={styles.toggleIcon}>
-                {showAllBillDetails ? "−" : "+"}
-              </span>
-            </button>
-
-            {showAllBillDetails && (
-              <div className={styles.detailPanel}>
-                {allBillItems.map((item) => (
-                  <div className={styles.allItemDetail} key={item.id}>
-                    <div className={styles.allItemHeader}>
-                      <div>
-                        <strong>{item.name}</strong>
-                        <small>
-                          {item.quantity} × {formatRupiah(item.unitPrice)}
-                        </small>
-                      </div>
-                      <strong>{formatRupiah(item.totalAllocation)}</strong>
-                    </div>
-
-                    <div className={styles.allocationList}>
-                      {(item.allocations ?? []).map(
-                        (allocation, index) => {
-                          const participant = bill.participants.find(
-                            (person) =>
-                              person.id === allocation.participantId
-                          );
-
-                          return (
-                            <div
-                              className={styles.allocationRow}
-                              key={`${item.id}-${allocation.participantId}-${index}`}
-                            >
-                              <span>
-                                {participant?.name ?? "Peserta tidak ditemukan"}
-                              </span>
-                              <strong>{formatRupiah(allocation.amount)}</strong>
-                            </div>
-                          );
-                        }
-                      )}
-                    </div>
-                  </div>
-                ))}
-
-                <div className={styles.allBillCharges}>
-                  <div>
-                    <span>Subtotal seluruh item</span>
-                    <strong>
-                      {formatRupiah(
-                        allBillItems.reduce(
-                          (sum, item) => sum + item.totalAllocation,
-                          0
-                        )
-                      )}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Pajak</span>
-                    <strong>{formatRupiah(charges.tax.amount)}</strong>
-                  </div>
-                  <div>
-                    <span>Service charge</span>
-                    <strong>
-                      {formatRupiah(charges.serviceCharge.amount)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Diskon</span>
-                    <strong>−{formatRupiah(charges.discount.amount)}</strong>
-                  </div>
-                  <div className={styles.allBillTotal}>
-                    <strong>Total seluruh tagihan</strong>
-                    <strong>
-                      {formatRupiah(
-                        allBillItems.reduce(
-                          (sum, item) => sum + item.totalAllocation,
-                          0
-                        ) +
-                          charges.tax.amount +
-                          charges.serviceCharge.amount -
-                          charges.discount.amount
-                      )}
-                    </strong>
-                  </div>
+              {paymentDetails.tax > 0 && (
+                <div><span>Pajak</span><strong>{formatRupiah(paymentDetails.tax)}</strong></div>
+              )}
+              {paymentDetails.serviceCharge > 0 && (
+                <div><span>Service charge</span><strong>{formatRupiah(paymentDetails.serviceCharge)}</strong></div>
+              )}
+              {paymentDetails.discount > 0 && (
+                <div><span>Diskon</span>
+                  <strong className={styles.discount}>−{formatRupiah(paymentDetails.discount)}</strong>
                 </div>
+              )}
+              <div className={styles.subtotal}>
+                <span>Total bagian kamu</span>
+                <strong>{formatRupiah(paymentDetails.total)}</strong>
               </div>
-            )}
-          </div>
+            </div>
+          </details>
         </section>
 
         <section className={styles.card+" lb-card"}>
           <div className={styles.sectionHeader}>
-            <h2>Tujuan Pembayaran</h2>
+            <h2>Tujuan pembayaran</h2>
           </div>
 
           {destination ? (
@@ -690,9 +541,6 @@ function ParticipantPaymentContent() {
                       </span>
                       <strong>{destination.provider}</strong>
                     </div>
-                    <span className={styles.destinationBadge}>
-                      Tujuan Pembayaran
-                    </span>
                   </div>
                   <div className={styles.destinationAccount}>
                     <span>Nomor Rekening / Akun</span>
@@ -711,108 +559,39 @@ function ParticipantPaymentContent() {
               )}
             </div>
           ) : (
-            <div className={styles.warning}>
-              <strong>Tujuan pembayaran belum tersedia</strong>
-              <p>
-                Organizer belum menambahkan informasi tujuan pembayaran.
-                Silakan hubungi Organizer untuk memastikan cara pembayaran.
-                Kamu tetap dapat mengirim konfirmasi pembayaran.
-              </p>
-            </div>
+            <p className={styles.emptyDestination}>Belum tersedia. Hubungi penagih untuk cara bayar.</p>
           )}
         </section>
 
-        <section className={styles.card+" lb-card"}>
-          <div className={styles.sectionHeader}>
-            <h2>Status Pembayaran</h2>
-            <span
-              className={`${styles.statusBadge} ${
-                isPaid
-                  ? styles.paid
-                  : isWaiting
-                    ? styles.waiting
-                    : styles.unpaid
-              }`}
-            >
-              {paymentStatus}
-            </span>
-          </div>
-
-          {isOrganizer ? (
-            <p className={styles.statusMessage}>
-              Organizer tidak perlu melakukan pembayaran.
-            </p>
-          ) : isCompleted || isPaid ? (
-            <p className={styles.statusMessage}>
-              Pembayaran kamu sudah diterima dan dikonfirmasi oleh Organizer.
-            </p>
-          ) : isWaiting ? (
-            <p className={styles.statusMessage}>
-              Konfirmasi pembayaran sudah dikirim. Tunggu Organizer
-              memeriksa dan mengonfirmasi pembayaran kamu.
-            </p>
-          ) : (
-            <p className={styles.statusMessage}>
-              Selesaikan pembayaran sebesar{" "}
-              <strong>{formatRupiah(paymentDetails.total)}</strong>, lalu
-              konfirmasikan pembayaran kamu.
-            </p>
-          )}
-        </section>
-
-        <section className={styles.actionArea}>
-          {isOrganizer ? (
+        {error && <p className={styles.errorMessage} role="alert">{error}</p>}
+        <footer className={styles.actionArea} aria-live="polite">
+          {isOrganizer || isCompleted || isPaid ? (
             <div className={styles.paidNotice}>
-              <span className={styles.noticeIcon}>✓</span>
-              <span>Organizer berstatus Paid</span>
+              <span className={styles.noticeIcon} aria-hidden="true">✓</span>
+              <span>Sudah bayar</span>
             </div>
-          ) : isCompleted ? (
-            <div className={styles.paidNotice}>
-              <span className={styles.noticeIcon}>✓</span>
-              <span>Tagihan sudah selesai</span>
-            </div>
-          ) : paymentStatus === "Unpaid" ? (
-            <>
-              <button
-                type="button"
-                className={styles.primaryButton}
-                onClick={handlePaymentAction}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Mengirim..." : "Saya Sudah Bayar"}
-              </button>
-              {error && (
-                <p className={styles.errorMessage} role="alert">
-                  {error}
-                </p>
-              )}
-            </>
           ) : isWaiting ? (
             <div className={styles.waitingNotice}>
-              <span className={styles.noticeIcon}>◷</span>
-              <span>Menunggu konfirmasi Organizer</span>
+              <span className={styles.noticeIcon} aria-hidden="true">◷</span>
+              <span>Menunggu konfirmasi</span>
             </div>
           ) : (
-            <div className={styles.paidNotice}>
-              <span className={styles.noticeIcon}>✓</span>
-              <span>Pembayaran berhasil dikonfirmasi</span>
-            </div>
+            <button type="button" className={styles.primaryButton}
+              onClick={handlePaymentAction} disabled={isSubmitting}>
+              {isSubmitting ? "Mengirim…" : "Konfirmasi saya sudah bayar"}
+            </button>
           )}
-
-          <p className={styles.footerNote}>
-            Ada kesalahan pada identitas peserta?{" "}
-            <Link href={`/bill/${shareId}`}>Ganti peserta</Link>
-          </p>
-        </section>
+        </footer>
       </div>
     </main>
   );
 }
 
 export default function ParticipantPaymentPage() {
+  const { shareId } = useParams<{ shareId: string }>();
   return (
-    <Suspense fallback={<main className={styles.loading}>Memuat...</main>}>
-      <ParticipantPaymentContent />
+    <Suspense fallback={<ParticipantLoading title="Bagian kamu" />}>
+      <ParticipantPaymentContent key={shareId} shareId={shareId} />
     </Suspense>
   );
 }

@@ -31,7 +31,7 @@ const when = (date: string) =>
 const today = () => new Date().toLocaleDateString("sv-SE");
 const stages = { active: "Aktif", settlement: "Pelunasan", done: "Lunas" };
 type Open = (id: string) => void;
-export function useGroups() {
+export function useGroups(enabled = true) {
   const [data, set] = useState<Snapshot>();
   const [error, fail] = useState("");
   const generation = useRef(0);
@@ -51,6 +51,7 @@ export function useGroups() {
     }
   }, []);
   useEffect(() => {
+    if (!enabled) return;
     const refresh = () => {
       if (!document.hidden) void load();
     };
@@ -64,7 +65,7 @@ export function useGroups() {
       window.removeEventListener("lunas:refresh", refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, [load]);
+  }, [load, enabled]);
   const status = error ? (
     <p role="alert">
       {error} <button onClick={load}>Coba lagi</button>
@@ -427,7 +428,7 @@ export default function Groups({
     <div className={layout.historyLayout}>
       <AppNavigation activeItem="groups" {...nav} />
       <main className={layout.historyMain + " lunas-surface"}>
-        <Heading title="Shared Expense" description="" />
+        {!g && <Heading title="Shared Expense" description="" />}
         {g && (
           <header className={s.groupHead}>
             <button type="button" className="flow-back" onClick={() => select("")}>
@@ -435,7 +436,7 @@ export default function Groups({
               <span>Kembali</span>
             </button>
             <div className={s.heading}>
-              <h2>{g.name}</h2>
+              <h1>{g.name}</h1>
               <span>● {stages[g.stage]}</span>
             </div>
             <div className={s.meta}>

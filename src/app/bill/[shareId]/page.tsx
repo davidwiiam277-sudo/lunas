@@ -1,5 +1,6 @@
 
 "use client";
+import ParticipantLoading from "./ParticipantLoading";
 
 import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -68,9 +69,7 @@ type ParticipantBillApiResponse = {
   };
 };
 
-function ParticipantIdentityContent() {
-  const params = useParams<{ shareId: string }>();
-  const shareId = params.shareId;
+function ParticipantIdentityContent({ shareId }: { shareId: string }) {
 
   const [bill, setBill] = useState<SharedBillPayload | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -79,8 +78,6 @@ function ParticipantIdentityContent() {
     const controller = new AbortController();
 
     async function loadBill() {
-      setIsLoading(true);
-      setBill(null);
 
       try {
         const response = await fetch(
@@ -159,23 +156,7 @@ function ParticipantIdentityContent() {
     return () => controller.abort();
   }, [shareId]);
 
-  if (isLoading) {
-    return (
-      <main
-        style={{
-          minHeight: "100dvh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#F7FAF8",
-          color: "#64756F",
-          fontFamily: "Inter, sans-serif",
-        }}
-      >
-        Memuat tagihan...
-      </main>
-    );
-  }
+  if (isLoading) return <ParticipantLoading title="Pilih nama kamu" />;
 
   if (!bill) {
     return (
@@ -206,24 +187,10 @@ function ParticipantIdentityContent() {
 }
 
 export default function ParticipantIdentityPage() {
+  const { shareId } = useParams<{ shareId: string }>();
   return (
-    <Suspense
-      fallback={
-        <main
-          style={{
-            minHeight: "100dvh",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "#F7FAF8",
-            color: "#64756F",
-          }}
-        >
-          Memuat halaman...
-        </main>
-      }
-    >
-      <ParticipantIdentityContent />
+    <Suspense fallback={<ParticipantLoading title="Pilih nama kamu" />}>
+      <ParticipantIdentityContent key={shareId} shareId={shareId} />
     </Suspense>
   );
 }
