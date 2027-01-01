@@ -115,13 +115,11 @@
     position: fixed;
     z-index: 100;
     right: 0;
-    /* Extend the opaque box below the viewport without shifting the controls. */
-    --nav-bleed: 8px;
-    bottom: calc(0px - var(--nav-bleed));
+    bottom: 0;
     left: 0;
-    min-height: calc(76px + var(--nav-bleed));
+    height: 76px;
     padding: 6px 8px;
-    padding-bottom: calc(max(6px, env(safe-area-inset-bottom, 0px)) + var(--nav-bleed));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
