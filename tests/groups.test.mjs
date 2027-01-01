@@ -105,3 +105,15 @@ test("Only owners add unique names and earlier bills stay unchanged",()=>{
   const custom=change(updated,"a",{...cost,amount:100000,weights:[10000,25000,65000,0]}).group;
   assert.deepEqual(custom.expenses[0].parts,[10000,25000,65000,0]);
 });
+
+test("Nominal exact per participant is enforced before saving",()=>{
+ const input={...cost,method:"nominal",amount:120000,weights:[45000,75000]};
+ const g=setup()
+ assert.deepEqual(change(g,"a",input).group.expenses[0].parts,input.weights)
+ for(const amount of [119999,120001])assert.throws(()=>change(g,"a",{...input,amount}),/harus sama/)
+})
+test("Equal scans distribute rounding across the entire receipt",()=>{
+ const items=[1,2].map(i=>({name:"Item "+i,amount:10001,who:[true,true]}))
+ const next=change(setup(),"a",{...cost,amount:20002,weights:[10002,10000],items}).group
+ assert.deepEqual(next.expenses[0].parts,[10001,10001])
+})

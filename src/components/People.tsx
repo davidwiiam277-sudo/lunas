@@ -109,7 +109,9 @@ export function Names({
           placeholder={values.length ? "" : "Nara, Raka"}
           value={pending}
           onChange={(e) => enter(e.target.value)}
-          onBlur={() => {if(commitOnBlur && pending.trim()) enter(pending, true)}}
+          onBlur={() => {
+            if (commitOnBlur && pending.trim()) enter(pending, true);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -127,7 +129,9 @@ export function Names({
               values.some((x) => x.toLowerCase() === n.trim().toLowerCase()),
           )
           ? "Gunakan nama berbeda, maksimal 32 karakter."
-          : commitOnBlur ? "Pisahkan dengan koma atau Enter." : "Pisahkan nama dengan koma atau Enter. Nama terakhir ikut tersimpan."}
+          : commitOnBlur
+            ? "Pisahkan dengan koma atau Enter."
+            : "Pisahkan nama dengan koma atau Enter. Nama terakhir ikut tersimpan."}
       </small>
     </div>
   );
@@ -216,18 +220,18 @@ export function Picker({
         >
           {draft.length === people.length ? "Kosongkan" : "Pilih semua"}
         </button>
-        <div>
+        <div className="pick-options">
           {people
             .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
             .map((p) => (
-              <label key={p.id}>
-                <input
-                  type="checkbox"
-                  checked={draft.includes(p.id)}
-                  onChange={() => set(toggle(draft, p.id))}
-                />
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={draft.includes(p.id)}
+                onClick={() => set(toggle(draft, p.id))}
+              >
                 {p.name}
-              </label>
+              </button>
             ))}
         </div>
         <footer>
@@ -236,7 +240,6 @@ export function Picker({
           </button>
           <button
             type="button"
-            disabled={!draft.length}
             onClick={() => {
               save(people.filter((p) => draft.includes(p.id)).map((p) => p.id));
               ref.current?.close();

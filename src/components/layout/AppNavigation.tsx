@@ -21,8 +21,8 @@ const navigationItems: {
   icon: string;
 }[] = [
   { id: "home", label: "Beranda", icon: "home" },
-  { id: "history", label: "Riwayat", icon: "history" },
   { id: "groups", label: "Grup", icon: "groups" },
+  { id: "history", label: "Riwayat", icon: "history" },
   { id: "activity", label: "Aktivitas", icon: "activity" },
   { id: "profile", label: "Profil", icon: "profile" },
 ];

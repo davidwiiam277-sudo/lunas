@@ -363,3 +363,35 @@ body .rupiah:focus-within{outline:2px solid #078174}
 body label .rupiah input[type=number]{flex:1;min-width:0;border:0;box-shadow:none;outline:none;padding:12px 0;margin:0;background:none}
 body form .lunas-tabs button[aria-pressed=true]{background:var(--color-primary);color:white}
 body form .lunas-tabs button{border:0;background:transparent}
+
+body .flow-workspace,body .flow-workspace>div{min-width:0;box-sizing:border-box;max-width:100%}
+body .bill-progress{display:grid;gap:10px;min-width:0;width:100%;max-width:840px;margin:18px auto 24px;color:#143932}
+.bill-progress>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.bill-progress span{font-size:12px;white-space:nowrap;color:#53736b;font-variant-numeric:tabular-nums}
+.bill-progress [role=progressbar]{background:#e1ede9;border-radius:50px;overflow:hidden;height:5px}
+.bill-progress i{display:block;height:100%;background:#0f766e;border-radius:inherit}
+@media(prefers-reduced-motion:no-preference){
+ .bill-progress i{animation:advance-bill .45s cubic-bezier(.2,.75,.28,1)}
+ @keyframes advance-bill{from{width:var(--from-progress)}}
+}
+body .pick-inline button[aria-pressed],body .pick-dialog .pick-options button[aria-pressed]{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #cadad5;border-radius:999px;padding:8px 13px;min-height:40px;max-width:100%;background:white;color:#365851;font-size:14px;font-weight:600;overflow-wrap:anywhere;transition:background-color .16s,border-color .16s
+}
+body .pick-inline button[aria-pressed=true],body .pick-dialog .pick-options button[aria-pressed=true]{
+ background:#cefaec;color:#104940;border-color:#0f766e
+}
+.pick-inline button[aria-pressed=true]::before,.pick-options button[aria-pressed=true]::before{
+ content:"";width:20px;height:20px;flex:none;border-radius:50%;background:#0f766e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M5 10l4 4 6-9'/%3E%3C/svg%3E") center/100% no-repeat
+}
+.pick-options{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 14px}
+.scan-warning{font-size:14px;line-height:1.55;padding:14px;border-radius:14px;background:#fff6e3;color:#774a09;overflow-wrap:anywhere}
+body .rupiah>span:first-child{flex:none;white-space:nowrap}
+body .rupiah input{width:0}
+.bill-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+body .bill-toolbar .flow-back{margin:0}
+.bill-options{position:relative}
+.bill-options summary{cursor:pointer;display:grid;place-items:center;min-width:46px;min-height:44px;border-radius:14px;background:white;border:1px solid #dae9e2;letter-spacing:2px}
+.bill-options summary::-webkit-details-marker{display:none}
+body .bill-options .lunas-download{position:absolute;z-index:5;right:0;top:calc(100% + 6px);display:grid;grid-template-columns:1fr;margin:0;background:white;border:1px solid #dae9e2;padding:10px;border-radius:16px;box-shadow:0 10px 26px #092c241a;width:min(210px,75vw)}
+body .flow-workspace:has(.scan-team){padding-bottom:0}
+body .flow-workspace .scan-team{max-width:840px;width:100%;margin-inline:auto}

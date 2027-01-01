@@ -1,5 +1,6 @@
 "use client";
 
+import BillProgress from "@/components/BillProgress";
 import { useEffect, useMemo, useState } from "react";
 
 import AppNavigation from "@/components/layout/AppNavigation";
@@ -516,32 +517,7 @@ const handleContinue = () => {
           </header>
 
           {/* PROGRESS: 03 / 04 */}
-          <section className={styles.progressSection+" flow-progress"}>
-            <div className={styles.progressHeading}>
-              <span>Review Tagihan</span>
-              <span className={styles.progressCount}>
-                03 / 04
-              </span>
-            </div>
-
-            <div
-              className={styles.progressTrack}
-              aria-label="Langkah 3 dari 4"
-            >
-              {Array.from({ length: 4 }).map((_, index) => (
-                <span
-                  key={index}
-                  className={
-                    index < 2
-                      ? styles.progressCompleted
-                      : index === 2
-                        ? styles.progressActive
-                        : styles.progressUpcoming
-                  }
-                />
-              ))}
-            </div>
-          </section>
+          <BillProgress step={3} label="Cek tagihan" />
 
           {/* INTRO */}
           <section className={styles.intro+" flow-intro"}>

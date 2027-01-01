@@ -1,5 +1,7 @@
 "use client";
 
+import {Picker} from "@/components/People";
+import BillProgress from "@/components/BillProgress";
 import { useEffect, useMemo, useState } from "react";
 
 import AppNavigation from "@/components/layout/AppNavigation";
@@ -160,30 +162,7 @@ export default function OcrItemsAllocationScreen({
     setValidationError("");
   };
 
-  const handleParticipantToggle = (
-    itemId: string,
-    participantId: string
-  ) => {
-    const currentItem = items.find(
-      (item) => item.id === itemId
-    );
 
-    if (!currentItem) return;
-
-    const isSelected =
-      currentItem.participantIds.includes(participantId);
-
-    const nextParticipantIds = isSelected
-      ? currentItem.participantIds.filter(
-          (id) => id !== participantId
-        )
-      : [...currentItem.participantIds, participantId];
-
-    // Perubahan pilihan peserta mematikan Bagi rata.
-    setIsSplitEvenly(false);
-
-    updateItemParticipants(itemId, nextParticipantIds);
-  };
 
   const handleSplitEvenly = (checked: boolean) => {
     setIsSplitEvenly(checked);
@@ -286,32 +265,7 @@ export default function OcrItemsAllocationScreen({
             </button>
           </header>
 
-          <section className={styles.progressSection+" flow-progress"}>
-            <div className={styles.progressHeading}>
-              <span>Alokasi Item & Biaya</span>
-              <span className={styles.progressCount}>
-                04 / 06
-              </span>
-            </div>
-
-            <div
-              className={styles.progressTrack}
-              aria-label="Langkah 4 dari 6"
-            >
-              {Array.from({ length: 6 }).map((_, index) => (
-                <span
-                  key={index}
-                  className={
-                    index < 3
-                      ? styles.progressCompleted
-                      : index === 3
-                        ? styles.progressActive
-                        : styles.progressUpcoming
-                  }
-                />
-              ))}
-            </div>
-          </section>
+          <BillProgress step={2} label="Item dan pembagian" />
 
           <section className={styles.intro+" flow-intro"}>
             <h1>Alokasi Item & Biaya</h1>
@@ -444,53 +398,8 @@ export default function OcrItemsAllocationScreen({
                       </span>
                     </div>
 
-                    <div className={styles.participantChips}>
-                      {participants.map((participant) => {
-                        const isSelected =
-                          item.participantIds.includes(
-                            participant.id
-                          );
-
-                        return (
-                          <button
-                            key={participant.id}
-                            type="button"
-                            className={
-                              isSelected
-                                ? `${styles.participantChip} ${styles.chipSelected}`
-                                : styles.participantChip
-                            }
-                            aria-pressed={isSelected}
-                            onClick={() =>
-                              handleParticipantToggle(
-                                item.id,
-                                participant.id
-                              )
-                            }
-                          >
-                            <span className={styles.participantName}>
-                              {participant.name}
-                              {participant.isOrganizer && (
-                                <span className={styles.organizerMark}>
-                                  (Organizer)
-                                </span>
-                              )}
-                            </span>
-
-                            <span
-                              className={
-                                isSelected
-                                  ? `${styles.selectionIcon} ${styles.selectionIconActive}`
-                                  : styles.selectionIcon
-                              }
-                              aria-hidden="true"
-                            >
-                              {isSelected ? "✓" : "+"}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <Picker title={item.name} people={participants} selected={item.participantIds}
+                     save={ids=>{setIsSplitEvenly(false);updateItemParticipants(item.id,ids)}}/>
                   </div>
                 </article>
               ))}

@@ -1,11 +1,41 @@
 "use client";
-import {Picker} from "@/components/People"
-import { useState } from "react";
+import { Picker } from "@/components/People";
+import { useRef, useState } from "react";
 import { prepareOcrImage } from "@/features/scan/lib/prepareOcrImage";
 import Camera from "@/features/home/components/CameraCaptureModal";
 import { split } from "./ledger.js";
 import { currency, type Group } from "./model";
+import { computeReceipt, type Scan } from "./receipt";
 import s from "./Groups.module.css";
+
+function Money({
+  value,
+  set,
+  optional = false,
+}: {
+  value: number;
+  set: (n: number) => void;
+  optional?: boolean;
+}) {
+  return (
+    <span className="rupiah">
+      <span>Rp</span>
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        required={!optional}
+        placeholder="0"
+        value={value ? value.toLocaleString("id-ID") : ""}
+        onChange={(e) => {
+          const n = Number(e.target.value.replace(/\D/g, ""));
+          if (n <= 1e12) set(n);
+        }}
+      />
+    </span>
+  );
+}
+type Method = "equal" | "nominal" | "scan";
 export default function Expense({
   g,
   me,
@@ -15,176 +45,205 @@ export default function Expense({
   me: number;
   act: (body: Record<string, unknown>) => void;
 }) {
-  const all = () => g.people.map(() => true);
-  const blank = () => ({ name: "", amount: 0, who: all() });
-  const [camera, open] = useState(false),
-    [method, setMethod] = useState(0),
-    [amounts, allocate] = useState(()=>g.people.map(()=>0)),
-    [busy, lock] = useState(false),
-    [error, fail] = useState(""),
-    [name, title] = useState(""),
-    [total, sum] = useState(0),
-    [draftItems, set] = useState<ReturnType<typeof blank>[]>([]),
-    [participants, pick] = useState(all());
-  const scan = method === 2;
-  const items = scan ? draftItems : [];
-  const remaining = total - amounts.reduce((a,b)=>a+b,0);
   const today = new Date().toLocaleDateString("sv-SE");
+  const inPeriod = (day: string) => !g.end || (day >= g.start && day <= g.end);
+  const who = (on = false) => g.people.map(() => on);
+  const [camera, open] = useState(false),
+    [busy, lock] = useState(false),
+    [error, fail] = useState("");
+  const [method, choose] = useState<Method>("equal"),
+    [amounts, allocate] = useState(() => g.people.map(() => 0));
+  const [participants, pick] = useState(() => who(true));
+  const [manualName, title] = useState(""),
+    [manualTotal, sum] = useState(0);
+  const [receipt, setReceipt] = useState<Scan | null>(null),
+    [scanName, rename] = useState(""),
+    [scanTotal, setTotal] = useState(0);
+  const [date, changeDate] = useState(inPeriod(today) ? today : g.start),
+    [by, payer] = useState(me);
+  const [rows, set] = useState<
+    { name: string; amount: number; who: boolean[] }[]
+  >([]);
+  const source = useRef<HTMLDialogElement>(null),
+    gallery = useRef<HTMLInputElement>(null);
+  const scan = method === "scan",
+    name = scan ? scanName : manualName,
+    total = scan ? scanTotal : manualTotal;
+  const items = scan ? rows : [];
+  const subtotal = items.reduce((a, t) => a + t.amount, 0);
+  const fees = receipt && scan ? computeReceipt(receipt, subtotal) : null;
+  const remaining = total - amounts.reduce((a, b) => a + b, 0);
+  const valid =
+    total > 0 &&
+    !!name.trim() &&
+    (scan
+      ? items.length > 0 &&
+        items.every((t) => t.name.trim() && t.amount > 0 && t.who.some(Boolean))
+      : method === "nominal"
+        ? remaining === 0
+        : participants.some(Boolean));
+  const weights =
+    method === "nominal"
+      ? amounts
+      : scan
+        ? g.people.map(() => 0)
+        : participants.map(Number);
+  for (const t of items)
+    if (t.amount > 0 && t.who.some(Boolean))
+      split(t.amount, t.who.map(Number)).forEach(
+        (x: number, i: number) => (weights[i] += x),
+      );
   async function read(file: File) {
     open(false);
-    if (items.length && !confirm("Ganti rincian dengan hasil scan?")) return;
+    source.current?.close();
     lock(true);
     fail("");
     try {
       const f = new FormData();
       f.append("file", await prepareOcrImage(file));
-      const r = await fetch("/api/ocr", { method: "POST", body: f });
-      const json = await r.json(),
-        d = json.data?.parsedReceipt;
-      if (!r.ok || !d)
-        throw Error(json.error?.message || "Struk tidak terbaca.");
-      if (d.items.length > 100)
-        throw Error("Maksimal 100 item per pengeluaran.");
-      const rows = d.items.map(
-        (t: { name: string; unitPrice: number; quantity: number }) => ({
-          name: t.name.slice(0, 100),
-          amount: Math.round(t.unitPrice * t.quantity),
-          who: all(),
-        }),
+      const res = await fetch("/api/ocr", { method: "POST", body: f }),
+        json = await res.json();
+      const d: Scan = json.data?.parsedReceipt;
+      if (!res.ok || !d)
+        throw Error(
+          json.error?.message || "Struk tidak terbaca. Coba foto lagi.",
+        );
+      if (!d.items?.length || d.items.length > 100)
+        throw Error("Struk harus berisi 1–100 item.");
+      const next = d.items.map((t) => ({
+        name: t.name.slice(0, 100),
+        amount: Math.round(t.unitPrice * t.quantity),
+        who: who(),
+      }));
+      const check = computeReceipt(
+        d,
+        next.reduce((a, t) => a + t.amount, 0),
       );
-      set(rows);if(d.notes)fail(String(d.notes));
-      title((d.merchant || "Belanja").slice(0, 60));
-      sum(Math.round(d.total || 0));
+      if (!Number.isSafeInteger(check.expected))
+        throw Error("Nominal struk tidak terbaca.");
+      setReceipt(d);
+      set(next);
+      choose("scan");
+      rename((d.merchant || "").slice(0, 60));
+      setTotal(Math.max(0, Math.round(d.total ?? check.expected)));
+      if (d.date && inPeriod(d.date)) changeDate(d.date);
     } catch (e) {
-      fail(e instanceof Error ? e.message : "Coba input manual.");
+      fail(e instanceof Error ? e.message : "Scan gagal. Coba lagi.");
     } finally {
       lock(false);
     }
   }
-  const weights = method===1 ? amounts : items.length
-    ? g.people.map(() => 0)
-    : participants.map(Number);
-  for (const t of items)
-    if (t.amount > 0 && Number.isSafeInteger(t.amount) && t.who.some(Boolean))
-      split(t.amount, t.who.map(Number)).forEach(
-        (x: number, i: number) => (weights[i] += x),
-      );
-  const subtotal = items.reduce((a, t) => a + t.amount, 0);
-function chips(who:boolean[],change:(next:boolean[])=>void,label=name){return <Picker title={label} people={g.people.map((name,i)=>({name,id:String(i)}))} selected={who.flatMap((v,i)=>v?[String(i)]:[])} save={a=>change(who.map((_,i)=>a.includes(String(i))))}/>}
+  function chips(
+    values: boolean[],
+    save: (v: boolean[]) => void,
+    label = name,
+  ) {
+    return (
+      <Picker
+        title={label}
+        people={g.people.map((name, i) => ({ name, id: String(i) }))}
+        selected={values.flatMap((v, i) => (v ? [String(i)] : []))}
+        save={(ids) => save(values.map((_, i) => ids.includes(String(i))))}
+      />
+    );
+  }
+  const equal = items.length > 0 && items.every((t) => t.who.every(Boolean));
   return (
     <>
       {camera && <Camera onClose={() => open(false)} onCapture={read} />}
-      <form
-        className={s.panel}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (busy) return;
-          if(method===1 && remaining!==0){fail("Jumlah pembagian harus sama dengan total akhir.");return}
-          if(scan && !items.length){fail("Scan struk atau tambahkan item.");return}
-          if (
-            items.some((t) => !t.who.some(Boolean)) ||
-            !weights.some(Boolean)
-          ) {
-            fail("Pilih peserta untuk setiap pengeluaran.");
-            return;
-          }
-          const f = new FormData(e.currentTarget);
-          act({
-            action: "expense",
-            name,
-            amount: total,
-            date: f.get("date"),
-            by: Number(f.get("by")),
-            weights,
-            items: items.length ? items : undefined,
-          });
-        }}
-      >
-        <strong>Metode pembagian</strong>
-        <div className="lunas-tabs expense-method">
-          {["Bagi rata", "Nominal", "Scan struk"].map((t, i) => (
-            <button
-              type="button"
-              key={t}
-              disabled={busy}
-              aria-pressed={method === i}
-              onClick={() => {
-                setMethod(i);
-                fail("");
-              }}
-            >
-              {t}
-            </button>
-          ))}
+      <dialog className={s.source} ref={source} aria-label="Pilih sumber struk">
+        <button
+          type="button"
+          aria-label="Tutup"
+          onClick={() => source.current?.close()}
+        >
+          ×
+        </button>
+        <small>SCAN STRUK</small>
+        <h2>Pilih sumber struk</h2>
+        <button
+          type="button"
+          onClick={() => {
+            source.current?.close();
+            open(true);
+          }}
+        >
+          Ambil foto
+        </button>
+        <button type="button" onClick={() => gallery.current?.click()}>
+          Pilih dari galeri
+        </button>
+        <input
+          ref={gallery}
+          hidden
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void read(f);
+          }}
+        />
+      </dialog>
+      {busy ? (
+        <div className={s.scanning} role="status">
+          Membaca struk dan memeriksa total…
         </div>
-        {scan && (
-          <>
-            <button type="button" disabled={busy} onClick={() => open(true)}>
-              Ambil foto
-            </button>
-            <label>
-              Pilih dari galeri
-              <input
-                type="file"
-                accept="image/*"
-                disabled={busy}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void read(f);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          </>
-        )}
-        {error && <p role="alert">{error}</p>}
-        {busy ? (
-          <p role="status">Membaca struk…</p>
-        ) : (
-          <>
-            <label>
-              Pengeluaran
-              <input
-                required
-                name="name"
-                value={name}
-                maxLength={60}
-                onChange={(e) => title(e.target.value)}
-                placeholder="Makan siang"
-              />
-            </label>
-            <label>
-              Total akhir<span className="rupiah"><span>Rp</span>
-              <input
-                name="amount" placeholder="0"
-                type="number"
-                inputMode="numeric"
-                required
-                min="1"
-                max="1000000000000"
-                value={total || ""}
-                onChange={(e) => {sum(Number(e.target.value));fail("")}}
-              /></span>
-            </label>
+      ) : (
+        <form
+          className={s.expense}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!valid || busy) return;
+            act({
+              action: "expense",
+              method,
+              name: name.trim(),
+              amount: total,
+              date,
+              by,
+              weights,
+              items: scan ? items : undefined,
+            });
+          }}
+        >
+          {error && (
+            <p className="scan-warning" role="alert">
+              {error}
+            </p>
+          )}
+          <label>
+            Nama pengeluaran
+            <input
+              maxLength={60}
+              required
+              placeholder="Misalnya, Makan malam"
+              value={name}
+              onChange={(e) => (scan ? rename : title)(e.target.value)}
+            />
+          </label>
+          <label>
+            Nominal
+            <Money value={total} set={scan ? setTotal : sum} />
+          </label>
+          <div className={s.pair}>
             <label>
               Tanggal
               <input
                 type="date"
-                name="date"
                 min={g.start}
                 max={g.end}
                 required
-                defaultValue={
-                  g.end && (today < g.start || today > g.end) ? g.start : today
-                }
+                value={date}
+                onChange={(e) => changeDate(e.target.value)}
               />
             </label>
             <label>
               Dibayar oleh
-              <select name="by" defaultValue={me}>
+              <select value={by} onChange={(e) => payer(+e.target.value)}>
                 {g.people.map(
                   (n, i) =>
-                    (me === 0 || i === me) && (
+                    (me === 0 || me === i) && (
                       <option key={i} value={i}>
                         {n}
                       </option>
@@ -192,79 +251,182 @@ function chips(who:boolean[],change:(next:boolean[])=>void,label=name){return <P
                 )}
               </select>
             </label>
-            {method===0 && <><strong>Bagi rata dengan</strong>{chips(participants, pick)}</>}
-            {method===1 && <>
-              {g.people.map((person,i)=><label key={i}>{person}
-                <span className="rupiah"><span>Rp</span><input type="number" min="0" max="1000000000000" inputMode="numeric" placeholder="0" value={amounts[i]||""} onChange={e=>{
-                  allocate(amounts.map((x,k)=>i===k?Number(e.target.value):x));fail("")
-                }}/></span>
-              </label>)}
-              <p role="status">{remaining===0?"Pembagian sesuai total":(remaining>0?"Sisa ":"Kelebihan ")+currency(Math.abs(remaining))}</p>
-            </>}
-            {scan && <><strong>Bagi per item</strong>
-            {items.map((t, i) => {
-              const patch = (v: Partial<typeof t>) =>
-                set(items.map((x, j) => (i === j ? { ...x, ...v } : x)));
-              return (
-                <section key={i} className={s.wrap}>
-                  <label>
-                    Item {i + 1}
+          </div>
+          <div>
+            <strong>Metode pembagian</strong>
+            <div className={s.methods}>
+              {(["equal", "nominal", "scan"] as const).map((m, i) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={method === m}
+                  onClick={() => {
+                    fail("");
+                    if (m === "scan" && !receipt) source.current?.showModal();
+                    else choose(m);
+                  }}
+                >
+                  {["Bagi rata", "Nominal", "Scan struk"][i]}
+                </button>
+              ))}
+            </div>
+          </div>
+          {method === "equal" && (
+            <>
+              <strong>Bagi rata dengan</strong>
+              {chips(participants, pick)}
+            </>
+          )}
+          {method === "nominal" && (
+            <>
+              {g.people.map((p, i) => (
+                <label key={i}>
+                  {p}
+                  <Money
+                    optional
+                    value={amounts[i]}
+                    set={(v) =>
+                      allocate(amounts.map((x, k) => (k === i ? v : x)))
+                    }
+                  />
+                </label>
+              ))}
+              <p role="status" className={remaining ? "scan-warning" : s.match}>
+                {remaining
+                  ? (remaining > 0 ? "Sisa " : "Kelebihan ") +
+                    currency(Math.abs(remaining))
+                  : total
+                    ? "Pembagian sesuai total"
+                    : "Isi nominal pengeluaran."}
+              </p>
+            </>
+          )}
+          {scan && receipt && fees && (
+            <>
+              <div className={s.line}>
+                <strong>Hasil scan</strong>
+                <button
+                  type="button"
+                  onClick={() => source.current?.showModal()}
+                >
+                  Ganti struk
+                </button>
+              </div>
+              <div className={s.audit}>
+                Subtotal {currency(subtotal)} · Pajak{" "}
+                {receipt.taxTreatment === "included"
+                  ? "termasuk"
+                  : currency(fees.tax)}{" "}
+                · Servis {currency(fees.service)} · Diskon{" "}
+                {currency(fees.discount)}
+                <div>
+                  Total hitung <b>{currency(fees.expected)}</b>
+                </div>
+                <div>
+                  Total struk{" "}
+                  <b>
+                    {receipt.total == null
+                      ? "Tidak terbaca"
+                      : currency(receipt.total)}
+                  </b>
+                </div>
+              </div>
+              {(receipt.aiNotes ||
+                receipt.notes ||
+                receipt.total !== fees.expected ||
+                total !== fees.expected) && (
+                <aside className="scan-warning" role="status">
+                  <strong>Catatan AI</strong>
+                  <p>{receipt.aiNotes || receipt.notes}</p>
+                  {receipt.total == null
+                    ? "Total struk tidak terbaca. Periksa nominal."
+                    : receipt.total !== fees.expected && (
+                        <p>
+                          Selisih{" "}
+                          {currency(Math.abs(fees.expected - receipt.total))}.
+                          Periksa item dan biaya sebelum menyimpan.
+                        </p>
+                      )}
+                  {total !== fees.expected && (
+                    <p>
+                      Nominal yang dibagi {currency(total)}. Selisih dibagi
+                      proporsional.
+                    </p>
+                  )}
+                </aside>
+              )}
+              <div className={s.line}>
+                <strong>Peserta per item</strong>
+                <button
+                  type="button"
+                  onClick={() =>
+                    set(rows.map((t) => ({ ...t, who: who(!equal) })))
+                  }
+                >
+                  {equal ? "Kosongkan" : "Bagi sama rata"}
+                </button>
+              </div>
+              {items.map((t, i) => {
+                const patch = (v: Partial<typeof t>) =>
+                  set(rows.map((x, k) => (i === k ? { ...x, ...v } : x)));
+                return (
+                  <section className={s.item} key={i}>
+                    <div className={s.line}>
+                      <b>Item {i + 1}</b>
+                      <button
+                        type="button"
+                        onClick={() => set(rows.filter((_, k) => k !== i))}
+                      >
+                        Hapus
+                      </button>
+                    </div>
                     <input
+                      aria-label={"Nama item " + (i + 1)}
                       required
                       maxLength={100}
                       value={t.name}
                       onChange={(e) => patch({ name: e.target.value })}
                     />
-                  </label>
-                  <label>
-                    Total item<span className="rupiah"><span>Rp</span>
-                    <input
-                      required
-                      min="1"
-                      max="1000000000000"
-                      type="number"
-                      placeholder="0" inputMode="numeric" value={t.amount || ""}
-                      onChange={(e) =>
-                        patch({ amount: Number(e.target.value) })
-                      }
-                    /></span>
-                  </label>
-                  {chips(t.who, (who) => patch({ who }),t.name)}
-                  <button
-                    type="button"
-                    onClick={() => set(items.filter((_, j) => j !== i))}
-                  >
-                    Hapus item
-                  </button>
-                </section>
-              );
-            })}
-            <button
-              type="button"
-              disabled={items.length >= 100}
-              onClick={() => set([...items, blank()])}
-            >
-              + Tambah item
-            </button>
-            {items.length > 0 && (
-              <p>
-                Subtotal {currency(subtotal)}. Selisih dengan total akhir dibagi
-                proporsional. Cek pajak dan diskon sebelum simpan.
-              </p>
-            )}
-            </>}
-            {method!==1 && total > 0 &&
-              Number.isSafeInteger(total) &&
-              weights.some(Boolean) &&
-              split(total, weights).map((x: number, i: number) => (
-                <div className={s.row} key={i}>
-                  {g.people[i]} <strong>{x ? currency(x) : "Rp -"}</strong>
+                    <label>
+                      Total item
+                      <Money
+                        value={t.amount}
+                        set={(amount) => patch({ amount })}
+                      />
+                    </label>
+                    {chips(t.who, (v) => patch({ who: v }), t.name)}
+                  </section>
+                );
+              })}
+              <button
+                type="button"
+                disabled={items.length >= 100}
+                onClick={() =>
+                  set([...rows, { name: "", amount: 0, who: who() }])
+                }
+              >
+                + Tambah item
+              </button>
+              {items.some((t) => !t.who.some(Boolean)) && (
+                <p>Pilih peserta untuk setiap item.</p>
+              )}
+            </>
+          )}
+          {valid &&
+            method !== "nominal" &&
+            split(total, equal ? who(true).map(Number) : weights).map(
+              (v: number, i: number) => (
+                <div className={s.line} key={i}>
+                  {g.people[i]}
+                  <b>{v ? currency(v) : "Rp -"}</b>
                 </div>
-              ))}
-            <button className={s.primary}>Simpan pengeluaran</button>
-          </>
-        )}
-      </form>
+              ),
+            )}
+          <button className={s.save} disabled={!valid}>
+            Simpan pengeluaran
+          </button>
+        </form>
+      )}
     </>
   );
 }

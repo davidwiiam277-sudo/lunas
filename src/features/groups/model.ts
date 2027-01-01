@@ -49,7 +49,7 @@ export type Snapshot = { groups: RecordRow[]; events: Notice[]; me: string };
 export const currency = (n: number) => "Rp" + n.toLocaleString("id-ID");
 export function balance(g: Group): {
   total: number;
-  rows: { net: number; name: string }[];
+  rows: { net: number; name: string; paid: number; owed: number }[];
 } {
   return ledger(g);
 }
@@ -186,14 +186,27 @@ export function change(
       }
       case "addMember": {
         check(owner && g.stage === "active");
-        const names = label(b.names,1700).split(/[,\n]/).filter(n=>n.trim()).map(n=>label(n,32));
-        const used = new Set([...g.people,...g.requests.map(r=>r.name)].map(n=>n.toLowerCase()));
-        check(names.length && g.people.length+names.length <= 50, "Isi peserta baru. Maksimal 50 orang per grup.");
-        for(const name of names){
-          check(!used.has(name.toLowerCase()), "Nama sudah dipakai. Gunakan nama berbeda.");
+        const names = label(b.names, 1700)
+          .split(/[,\n]/)
+          .filter((n) => n.trim())
+          .map((n) => label(n, 32));
+        const used = new Set(
+          [...g.people, ...g.requests.map((r) => r.name)].map((n) =>
+            n.toLowerCase(),
+          ),
+        );
+        check(
+          names.length && g.people.length + names.length <= 50,
+          "Isi peserta baru. Maksimal 50 orang per grup.",
+        );
+        for (const name of names) {
+          check(
+            !used.has(name.toLowerCase()),
+            "Nama sudah dipakai. Gunakan nama berbeda.",
+          );
           used.add(name.toLowerCase());
           g.people.push(name);
-          g.members.push({name,id:crypto.randomUUID(),vacant:true});
+          g.members.push({ name, id: crypto.randomUUID(), vacant: true });
         }
         note = actor + " menambahkan " + names.join(", ");
         break;
@@ -233,6 +246,13 @@ export function change(
         );
         check(g.expenses.length < 1000, "Batas transaksi grup tercapai.");
         const name = label(b.name);
+        if (b.method === "nominal") {
+          check(
+            b.items === undefined &&
+              weights.reduce((n: number, x: number) => n + x, 0) === amount,
+            "Jumlah pembagian harus sama dengan nominal pengeluaran.",
+          );
+        }
         let items;
         if (b.items !== undefined) {
           check(
@@ -269,7 +289,12 @@ export function change(
           by,
           amount,
           date,
-          parts: split(amount, weights),
+          parts: split(
+            amount,
+            items?.every((t) => t.who.every(Boolean))
+              ? g.people.map(() => 1)
+              : weights,
+          ),
           items,
           author: i,
         });

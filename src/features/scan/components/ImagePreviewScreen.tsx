@@ -1,5 +1,6 @@
 
 "use client";
+import BillProgress from "@/components/BillProgress";
 import NextImage from "next/image";
 
 import {useFileUrl} from "../useFileUrl";
@@ -66,32 +67,7 @@ export default function ImagePreviewScreen({
             </button>
           </header>
 
-          <section className={styles.progressSection+" flow-progress"}>
-            <div className={styles.progressHeading}>
-              <span>Foto struk</span>
-              <span className={styles.progressCount}>
-                01 / 04
-              </span>
-            </div>
-
-            <div
-              className={styles.progressTrack}
-              aria-label="Langkah 1 dari 4"
-            >
-              {Array.from({ length: 4 }).map((_, index) => (
-                <span
-                  key={index}
-                  className={
-                    index < 0
-                      ? styles.progressCompleted
-                      : index === 0
-                        ? styles.progressActive
-                        : styles.progressUpcoming
-                  }
-                />
-              ))}
-            </div>
-          </section>
+          <BillProgress step={1} label="Foto struk" />
 
           <section className={styles.intro+" flow-intro"}>
             <h1>Periksa foto strukmu</h1>

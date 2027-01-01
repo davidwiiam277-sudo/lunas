@@ -1,5 +1,6 @@
 
 "use client";
+import BillProgress from "@/components/BillProgress";
 import {Picker} from "@/components/People"
 
 import { useEffect, useState } from "react";
@@ -595,30 +596,7 @@ useEffect(() => {
             </button>
           </header>
 
-          <section className={styles.progressSection+" flow-progress"}>
-            <div className={styles.progressHeading}>
-              <span>Item, Alokasi & Biaya</span>
-              <span className={styles.progressCount}>02 / 04</span>
-            </div>
-
-            <div
-              className={styles.progressTrack}
-              aria-label="Langkah 2 dari 4"
-            >
-              {Array.from({ length: 4 }).map((_, index) => (
-                <span
-                  key={index}
-                  className={
-                    index < 1
-                      ? styles.progressCompleted
-                      : index === 1
-                        ? styles.progressActive
-                        : styles.progressUpcoming
-                  }
-                />
-              ))}
-            </div>
-          </section>
+          <BillProgress step={2} label="Item dan pembagian" />
 
           <section className={styles.intro+" flow-intro"}>
             <h1>Item, Alokasi & Biaya</h1>
@@ -647,7 +625,7 @@ useEffect(() => {
                 className={styles.clearButton}
                 onClick={handleClearSplit}
               >
-                Clear Split
+                Kosongkan
               </button>
             </div>
 

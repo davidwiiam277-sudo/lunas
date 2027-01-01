@@ -593,6 +593,7 @@ export default function OrganizerBillDetailScreen({
 
       <main className={styles.main+" lb-main"}>
         <div className={styles.content+" lb-content"}>
+          <div className="bill-toolbar">
           <button
             type="button"
             className={styles.backButton+" flow-back"}
@@ -602,6 +603,13 @@ export default function OrganizerBillDetailScreen({
             Kembali
           </button>
 
+          <details className="bill-options" onBlur={e=>{
+            if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;
+          }} onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary")?.focus()}}}>
+            <summary aria-label="Opsi tagihan">•••</summary>
+            <Export report={()=>billReport(data)}/>
+          </details>
+          </div>
           <header className={styles.header+" lb-header"}>
             <div>
               <p className={styles.eyebrow}>Detail tagihan</p>
@@ -784,7 +792,7 @@ export default function OrganizerBillDetailScreen({
             </div>
           </section>
 
-          <Export report={()=>billReport(data)}/>
+
           <details className="lb-fold"><summary>Tautan tagihan</summary>
             <div className={styles.sectionHeading+" lb-sectionHeading"}>
               <div>

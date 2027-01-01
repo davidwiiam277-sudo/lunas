@@ -1,5 +1,6 @@
 
 "use client";
+import BillProgress from "@/components/BillProgress";
 import {usePeople,Team,type PeopleProps,Picker} from "@/components/People"
 import type {Participant} from "@/app/bill/components/ParticipantsScreen"
 import NextImage from "next/image";
@@ -283,6 +284,7 @@ const receiptPreview = useFileUrl(receiptFile);
 
         if (cancelled) return;
 
+        choose([]);
         setReceipt(parsed);
         nameBill(current=>current || parsed.merchant || "");
         onParsedReceipt(parsed);
@@ -439,22 +441,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
         </button>
       </header>
 
-      <section className={styles.progressSection+" flow-progress"}>
-        <div className={styles.progressHeading}>
-          <h2>Peserta dan item</h2>
-          <span>02 / 04</span>
-        </div>
-
-        <div
-          className={styles.progressTrack}
-          aria-label="Tahap 2 dari 4"
-        >
-          <span className={styles.completed} />
-          <span className={styles.active} />
-          <span />
-          <span />
-        </div>
-      </section>
+      <BillProgress step={2} label="Peserta dan item" />
 <div className="scan-team"><label>Nama tagihan<input value={title} onChange={e=>nameBill(e.target.value)} placeholder="Contoh: Makan bersama" required maxLength={60}/></label><Team team={team}/>{processingStatus==="processing"&&<p role="status">Membaca struk… Isi peserta sambil menunggu.</p>}</div>
     </div>
   );
@@ -724,7 +711,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
                 { type: "date" },
               )}
 
-              {receipt.aiNotes.trim() && <p role="status" className={styles.aiNotesDisplay}>{receipt.aiNotes}</p>}
+              {receipt.aiNotes.trim() && <p role="status" className={styles.aiNotesDisplay}><strong>Catatan AI</strong><br/>{receipt.aiNotes}</p>}
             </div>
           </section>
         </div>
@@ -747,7 +734,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
             </button>
           </div>
 
-          <div className="pick-inline"><button type="button" onClick={()=>choose(receipt.items.map(()=>ids))}>Bagi rata semua</button><button type="button" onClick={()=>choose([])}>Kosongkan</button></div><div className={styles.receiptItemsList}>
+          <div className="pick-inline"><button type="button" onClick={()=>choose(receipt.items.map(()=>ids))}>Bagi sama rata</button><button type="button" onClick={()=>choose([])}>Kosongkan</button></div><div className={styles.receiptItemsList}>
             {receipt.items.map((item, index) => (
               <div
                 key={index}
@@ -913,6 +900,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
             </p>
           )}
 
+          {receipt.total!==null && calculatedTotal!==receipt.total && <p role="status" className="scan-warning">Selisih {formatRupiah(Math.abs(calculatedTotal-receipt.total))}. Cek harga, jumlah, pajak, servis, dan diskon.</p>}
           <div className={styles.ocrReference}>
             <strong>Referensi hasil pembacaan struk</strong>
 

@@ -1,6 +1,7 @@
 
 "use client";
 
+import BillProgress from "@/components/BillProgress";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import AppNavigation from "@/components/layout/AppNavigation";
@@ -213,30 +214,7 @@ export default function ParticipantsScreen({
             </button>
           </header>
 
-          <section className={styles.progressSection+" flow-progress"}>
-            <div className={styles.progressHeading}>
-              <span>Peserta</span>
-              <span className={styles.progressCount}>03 / 06</span>
-            </div>
-
-            <div
-              className={styles.progressTrack}
-              aria-label="Langkah 3 dari 6"
-            >
-              {Array.from({ length: 6 }).map((_, index) => (
-                <span
-                  key={index}
-                  className={
-                    index < 2
-                      ? styles.progressCompleted
-                      : index === 2
-                        ? styles.progressActive
-                        : styles.progressUpcoming
-                  }
-                />
-              ))}
-            </div>
-          </section>
+          <BillProgress step={2} label="Peserta" />
 
           <section className={styles.intro+" flow-intro"}>
             <h1>Siapa saja yang ikut?</h1>

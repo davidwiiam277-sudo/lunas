@@ -1,4 +1,5 @@
 "use client";
+import BillProgress from "@/components/BillProgress";
 import {askSupport} from "@/features/reports/Support";
 
 import { useState } from "react";
@@ -78,22 +79,7 @@ export default function BillShareScreen({
             </button>
           </header>
 
-          {/* PROGRESS: 06 / 06 */}
-          <section className={styles.progressSection+" flow-progress"}>
-            <div className={styles.progressHeading}>
-              <span>Bagikan Tagihan</span>
-              <span className={styles.progressCount}>SELESAI</span>
-            </div>
-
-            <div
-              className={styles.progressTrack}
-              aria-label="Langkah 4 dari 4, selesai"
-            >
-              {Array.from({ length: 4 }).map((_, index) => (
-                <span key={index} className={styles.progressCompleted} />
-              ))}
-            </div>
-          </section>
+          <BillProgress step={4} label="Bagikan tagihan" />
 
           {/* INTRO */}
           <section className={styles.intro+" flow-intro"}>
