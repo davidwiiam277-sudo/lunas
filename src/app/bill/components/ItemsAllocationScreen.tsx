@@ -741,7 +741,7 @@ useEffect(() => {
                 <h2>Biaya Tambahan & Diskon</h2>
                 <p>
                   Atur biaya tambahan atau potongan yang berlaku
-                  untuk seluruh tagihan.
+                  untuk seluruh tagihan. (Dibagi secara proporsional)
                 </p>
               </div>
 
@@ -877,11 +877,6 @@ useEffect(() => {
                 })}
               </div>
 
-              <p className={styles.chargeHint}>
-                Pajak, service charge, dan diskon akan dibagikan
-                secara proporsional berdasarkan subtotal item
-                setiap peserta pada halaman Review Tagihan.
-              </p>
             </section>
 
             {formError && (
@@ -924,10 +919,6 @@ useEffect(() => {
               </div>
             </div>
 
-            <p className={styles.saveStatus}>
-              Setiap peserta wajib mendapatkan minimal satu item
-              sebelum melanjutkan.
-            </p>
           </form>
 
           <div className={styles.actionBar+" bill-action"}>

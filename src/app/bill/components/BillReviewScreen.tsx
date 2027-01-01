@@ -259,6 +259,9 @@ export default function BillReviewScreen({
   );
 
   const shouldAddTax = taxTreatment === "excluded";
+  const taxLabel = taxTreatment === "included"
+    ? "Pajak (sudah termasuk)"
+    : shouldAddTax ? "Pajak" : "Pajak (belum ditambahkan)";
 
   const grandTotal =
     subtotal +
@@ -567,280 +570,105 @@ const handleContinue = () => {
 
             </section>
 
-            {/* PESERTA */}
             <section className={styles.card}>
               <div className={styles.cardHeader}>
                 <h2>
-                  Peserta
-                  <span className={styles.countBadge}>
-                    {participants.length}
-                  </span>
+                  Rincian Tagihan Peserta
+                  <span className={styles.countBadge}>{participants.length}</span>
                 </h2>
-
-                <button
-                  type="button"
-                  className={styles.editButton}
-                  onClick={onEditParticipants}
-                >
-                  Edit
-                </button>
+                <button type="button" className={styles.editButton}
+                  aria-label="Edit peserta" onClick={onEditParticipants}>Edit</button>
               </div>
-
               <div className={styles.participantList}>
-                {participants.map((participant, index) => (
-                  <div
-                    key={participant.id}
-                    className={styles.participantRow}
-                  >
-                    <div className={styles.avatar}>
-                      {participant.name
-                        .trim()
-                        .charAt(0)
-                        .toUpperCase()}
+                {participantDetails.map(({ participant, items: portions, tax, service, discount, total }, index) => (
+                  <article key={participant.id} className={styles.personBill}>
+                    <div className={styles.participantRow}>
+                      <div className={styles.avatar} aria-hidden="true">
+                        {participant.name.trim().charAt(0).toUpperCase()}
+                      </div>
+                      <div className={styles.participantIdentity}>
+                        <strong>{participant.name}</strong>
+                        {participant.isOrganizer && <span>Organizer</span>}
+                      </div>
+                      <span className={styles.participantNumber}>
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
                     </div>
-
-                    <div className={styles.participantIdentity}>
-                      <strong>{participant.name}</strong>
-
-                      {participant.isOrganizer && (
-                        <span>Organizer</span>
+                    <div className={styles.portions}>
+                      {portions.map(item => (
+                        <div key={item.id} className={styles.breakdownRow}>
+                          <span>{item.name}</span>
+                          <span>{formatRupiah(item.amount)}</span>
+                        </div>
+                      ))}
+                      {tax > 0 && (
+                        <div className={styles.breakdownRow}>
+                          <span>{taxLabel}</span><span>{formatRupiah(tax)}</span>
+                        </div>
                       )}
-                    </div>
-
-                    <span className={styles.participantNumber}>
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* ITEM DAN ALOKASI */}
-            <section className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h2>
-                  Item & Alokasi
-                  <span className={styles.countBadge}>
-                    {items.length}
-                  </span>
-                </h2>
-
-                <button
-                  type="button"
-                  className={styles.editButton}
-                  onClick={onEditItems}
-                >
-                  Edit
-                </button>
-              </div>
-
-              <div className={styles.itemList}>
-                {items.map((item, index) => (
-                  <article
-                    key={item.id}
-                    className={styles.itemRow}
-                  >
-                    <div className={styles.itemInfo}>
-                      <strong>
-                        {index + 1}. {item.name}
-                      </strong>
-
-                      <span>
-                        {item.quantity} ×{" "}
-                        {formatRupiah(item.unitPrice)}
-                      </span>
-
-                      <span className={styles.itemSubtotal}>
-                        Subtotal:{" "}
-                        {formatRupiah(
-                          item.unitPrice * item.quantity
-                        )}
-                      </span>
-                    </div>
-
-                    <div className={styles.allocationList}>
-                      {item.allocations.map((allocation) => {
-                        const participant = participants.find(
-                          (person) =>
-                            person.id === allocation.participantId
-                        );
-
-                        return (
-                          <div
-                            key={allocation.participantId}
-                            className={styles.allocationRow}
-                          >
-                            <span>
-                              {participant?.name ?? "Peserta"}
-                            </span>
-
-                            <strong>
-                              {formatRupiah(allocation.amount)}
-                            </strong>
-                          </div>
-                        );
-                      })}
+                      {service > 0 && (
+                        <div className={styles.breakdownRow}>
+                          <span>Service charge</span><span>{formatRupiah(service)}</span>
+                        </div>
+                      )}
+                      {discount > 0 && (
+                        <div className={styles.breakdownRow}>
+                          <span>Diskon</span>
+                          <span className={styles.discountText}>−{formatRupiah(discount)}</span>
+                        </div>
+                      )}
+                      <div className={styles.participantTotal}>
+                        <span>Total</span><strong>{formatRupiah(total)}</strong>
+                      </div>
                     </div>
                   </article>
                 ))}
               </div>
+              <div className={styles.participantGrandTotal}>
+                <div className={styles.participantGrandTotalRow}>
+                  <span>Total Tagihan Peserta</span>
+                  <strong>{formatRupiah(participantGrandTotal)}</strong>
+                </div>
+              </div>
             </section>
 
-            {/* RINCIAN DAN RINGKASAN TAGIHAN */}
-            <div className={styles.reviewGrid}>
-              <section className={styles.card}>
-                <div className={styles.cardHeader}>
-                  <h2>Rincian per Peserta</h2>
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <h2>Ringkasan Tagihan</h2>
+                <button type="button" className={styles.editButton}
+                  aria-label="Edit item dan biaya" onClick={onEditItems}>Edit</button>
+              </div>
+              <div className={styles.summaryRows}>
+                <div className={styles.summaryRow}>
+                  <span>Subtotal item</span><strong>{formatRupiah(subtotal)}</strong>
                 </div>
-
-                <div className={styles.participantBreakdownList}>
-                  {participantDetails.map((detail) => (
-                    <article
-                      key={detail.participant.id}
-                      className={styles.breakdownCard}
-                    >
-                      <div className={styles.breakdownHeader}>
-                        <strong>
-                          {detail.participant.name}
-                        </strong>
-
-                        <span>
-                          {formatRupiah(detail.total)}
-                        </span>
-                      </div>
-
-                      {detail.items.map((item) => (
-                        <div
-                          key={item.id}
-                          className={styles.breakdownRow}
-                        >
-                          <span>{item.name}</span>
-
-                          <span>
-                            {formatRupiah(item.amount)}
-                          </span>
-                        </div>
-                      ))}
-
-                      <div className={styles.breakdownDivider} />
-
-                      <div className={styles.breakdownRow}>
-                        <span>
-                          {taxTreatment === "included"
-                            ? "Pajak (sudah termasuk)"
-                            : taxTreatment === "unknown"
-                              ? "Pajak (belum ditambahkan)"
-                              : "Pajak"}
-                        </span>
-                        <span>{formatRupiah(detail.tax)}</span>
-                      </div>
-
-                      <div className={styles.breakdownRow}>
-                        <span>Service Charge</span>
-                        <span>
-                          {formatRupiah(detail.service)}
-                        </span>
-                      </div>
-
-                      <div className={styles.breakdownRow}>
-                        <span>Diskon</span>
-                        <span className={styles.discountText}>
-                          − {formatRupiah(detail.discount)}
-                        </span>
-                      </div>
-
-                      <div className={styles.participantTotal}>
-                        <span>Total</span>
-
-                        <strong>
-                          {formatRupiah(detail.total)}
-                        </strong>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-
-                <div className={styles.participantGrandTotal}>
-                  <div className={styles.participantGrandTotalRow}>
-                    <span>Total Tagihan Peserta</span>
-
-                    <strong>
-                      {formatRupiah(participantGrandTotal)}
-                    </strong>
-                  </div>
-
-                  <div
-                    className={
-                      isParticipantTotalMatching
-                        ? styles.totalMatch
-                        : styles.totalMismatch
-                    }
-                  >
-                    <span aria-hidden="true">
-                      {isParticipantTotalMatching ? "✓" : "!"}
-                    </span>
-
-                    <span>
-                      {isParticipantTotalMatching
-                        ? "Sesuai dengan Ringkasan Tagihan"
-                        : `Terdapat selisih ${formatRupiah(
-                            Math.abs(participantTotalDifference)
-                          )} dari Ringkasan Tagihan`}
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              <section
-                className={`${styles.card} ${styles.summaryCard}`}
-              >
-                <div className={styles.cardHeader}>
-                  <h2>Ringkasan Tagihan</h2>
-                </div>
-
-                <div className={styles.summaryRows}>
+                {charges.tax.amount > 0 && (
                   <div className={styles.summaryRow}>
-                    <span>Subtotal Item</span>
-                    <strong>{formatRupiah(subtotal)}</strong>
+                    <span>{taxLabel}</span><strong>{formatRupiah(charges.tax.amount)}</strong>
                   </div>
-
+                )}
+                {charges.serviceCharge.amount > 0 && (
                   <div className={styles.summaryRow}>
-                    <span>
-                      {taxTreatment === "included"
-                        ? "Pajak (sudah termasuk)"
-                        : taxTreatment === "unknown"
-                          ? "Pajak (belum ditambahkan)"
-                          : "Pajak"}
-                    </span>
-                    <strong>
-                      {formatRupiah(charges.tax.amount)}
-                    </strong>
+                    <span>Service charge</span><strong>{formatRupiah(charges.serviceCharge.amount)}</strong>
                   </div>
-
-                  <div className={styles.summaryRow}>
-                    <span>Service Charge</span>
-                    <strong>
-                      {formatRupiah(
-                        charges.serviceCharge.amount
-                      )}
-                    </strong>
-                  </div>
-
+                )}
+                {charges.discount.amount > 0 && (
                   <div className={styles.summaryRow}>
                     <span>Diskon</span>
-                    <strong className={styles.discountText}>
-                      − {formatRupiah(charges.discount.amount)}
-                    </strong>
+                    <strong className={styles.discountText}>−{formatRupiah(charges.discount.amount)}</strong>
                   </div>
-                </div>
-
-                <div className={styles.grandTotal}>
-                  <span>Total Tagihan</span>
-                  <strong>{formatRupiah(grandTotal)}</strong>
-                </div>
-
-              </section>
-            </div>
+                )}
+              </div>
+              <div className={styles.grandTotal}>
+                <span>Total Tagihan</span><strong>{formatRupiah(grandTotal)}</strong>
+              </div>
+              <div role="status" className={isParticipantTotalMatching ? styles.totalMatch : styles.totalMismatch}>
+                <span aria-hidden="true">{isParticipantTotalMatching ? "✓" : "!"}</span>
+                <span>{isParticipantTotalMatching
+                  ? "Total pembayaran peserta sesuai dengan total tagihan."
+                  : `Selisih ${formatRupiah(Math.abs(participantTotalDifference))}. Cek kembali pembagian item dan biaya.`}</span>
+              </div>
+            </section>
 
           {/* TUJUAN PEMBAYARAN */}
           <section className={styles.card}>

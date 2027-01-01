@@ -415,7 +415,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title,even);
               }}/>
           </label>
         </div>
-        <Team team={team} even={even} toggle={() => { setEven(!even); choose([]); }}/>
+        <Team team={team}/>
       </div>
     </div>
   );

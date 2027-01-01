@@ -980,7 +980,7 @@ export default function OrganizerBillDetailScreen({
                 disabled={busy}
                 onClick={handleMarkAsDone}
               >
-                {busy ? "Memproses..." : "Tandai selesai"}
+                {busy ? "Memproses..." : "Tandai sebagai lunas"}
               </button>
             )}
 

@@ -17,8 +17,7 @@ export interface BillInfoData {
 
 interface BillInfoScreenProps extends PeopleProps {
   onBack: () => void;
-  onContinue: (data: BillInfoData,participants:Participant[], even:boolean) => void;
-  initialEven?: boolean;
+  onContinue: (data: BillInfoData,participants:Participant[]) => void;
   initialData?: Partial<BillInfoData>;
   onChange: (data: BillInfoData) => void;
   onHomeClick: () => void;
@@ -36,7 +35,7 @@ function getLocalDateString() {
   return `${year}-${month}-${day}`;
 }
 
-export default function BillInfoScreen({initialPeople,accountName,initialEven=false,
+export default function BillInfoScreen({initialPeople,accountName,
   onBack,
   onContinue,
   initialData,
@@ -46,7 +45,6 @@ export default function BillInfoScreen({initialPeople,accountName,initialEven=fa
   onActivityClick,
   onProfileClick,
 }: BillInfoScreenProps) {const team=usePeople(initialPeople,accountName);
-  const [even, setEven] = useState(initialEven);
   const [date, setDate] = useState(
     initialData?.date || getLocalDateString()
   );
@@ -79,7 +77,7 @@ export default function BillInfoScreen({initialPeople,accountName,initialEven=fa
       billTitle: billTitle.trim(),
       merchant: merchant.trim(),
       notes: notes.trim(),
-    },team.people, even);
+    },team.people);
   };
 
   return (
@@ -175,7 +173,7 @@ export default function BillInfoScreen({initialPeople,accountName,initialEven=fa
               </div>
 
             </div>
-          <Team team={team} even={even} toggle={() => setEven(!even)}/></form>
+          <Team team={team}/></form>
 
           <div className={styles.actionBar+" bill-action"}>
             <button

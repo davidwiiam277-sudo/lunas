@@ -354,7 +354,6 @@ body .lb-main .lb-sectionHeading p{display:block;color:#536d64;font-size:14px;li
 .lb-sectionHeading progress{display:block;width:100%;height:5px;accent-color:#078174;margin:12px 0;border:none;border-radius:8px;overflow:hidden;background:#e2f1ec}
 .lb-sectionHeading progress::-webkit-progress-bar{background:#e2f1ec}
 .lb-sectionHeading progress::-webkit-progress-value{background:#078174}
-body .lb-main .lb-footerActions{position:static;inset:auto;transform:none;width:100%;padding:0;margin:28px 0 calc(112px + env(safe-area-inset-bottom));background:none;box-shadow:none;border:0}
 body .lb-main .lb-footerActions button{width:100%;border-radius:14px}
 body .expense-method{display:flex;width:100%;max-width:none;margin:0}
 body form .expense-method button{flex:1;min-width:0;padding:10px 2px;font-size:13px}
@@ -396,27 +395,53 @@ body .bill-options .lunas-download{position:absolute;z-index:5;right:0;top:calc(
 body .flow-workspace:has(.scan-team){padding-bottom:0}
 body .flow-workspace .scan-team{max-width:840px;width:100%;margin-inline:auto}
 
-/* Keep the last control in normal document flow, above mobile navigation. */
-body .bill-action {
-  position: static;
+/* Reserve space for the fixed action bar and mobile navigation. */
+:root {
+  --bill-nav: 0px;
+  --bill-side: 256px;
+  --bill-space: calc(104px + var(--bill-nav) + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 768px) {
+  :root { --bill-nav: 76px; --bill-side: 0px }
+}
+body main.flow-workspace, body main.lb-main { padding-bottom: var(--bill-space) }
+body .bill-action, body .lb-main .lb-footerActions {
+  position: fixed;
+  box-sizing: border-box;
+  z-index: 90;
+  top: auto;
+  bottom: var(--bill-nav);
+  left: var(--bill-side);
+  right: 0;
   display: flex;
   justify-content: flex-end;
-  width: 100%;
+  width: auto;
   max-width: none;
-  margin: 20px 0 0;
-  padding: 0;
+  transform: none;
+  margin: 0;
+  padding: 12px max(24px, calc((100% - var(--bill-side) - 840px) / 2));
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   border: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
+  border-top: 1px solid #dce9e4;
+  background: #fff;
+  box-shadow: 0 -4px 16px #173f3410;
+}
+body .lb-main .lb-footerActions:empty { display: none }
+body .lb-main .lb-footerActions > button { max-width: 270px; min-height: 50px; font-size: 15px }
+@media(max-width: 768px) {
+  body .bill-action, body .lb-main .lb-footerActions { padding: 10px 16px }
+  body .bill-action > button, body .lb-main .lb-footerActions > button {
+    width: 100%;
+    max-width: none;
+  }
 }
 body .bill-action > button {
   display: inline-flex;
   justify-content: center;
   align-items: center;
   gap: 12px;
-  width: min(100%, 270px);
-  max-width: none;
+  width: 100%;
+  max-width: 270px;
   min-height: 50px;
   border: none;
   border-radius: 14px;
@@ -427,7 +452,7 @@ body .bill-action > button {
 }
 body .bill-action > button:disabled { opacity: .55 }
 body .bill-action > button:enabled:hover { background: #065f54 }
-body .flow-workspace:has(.bill-action) { padding-bottom: calc(112px + env(safe-area-inset-bottom)) }
+
 .bill-fields { display: grid; gap: 14px; grid-template-columns: minmax(0, 3fr) minmax(190px, 2fr) }
 .bill-fields label { min-width: 0 }
 body .flow-card .team-editor { margin-top: 14px }
@@ -444,26 +469,8 @@ body .scan-warning, body .scan-match {
 }
 body .scan-warning { background: #fff0ef; color: #ad1c27; font-size: 18px }
 body .scan-match { background: #e5f8ed; color: #10663e; font-size: 16px }
-@media(max-width: 680px) {
+@media(max-width: 768px) {
   .bill-fields { grid-template-columns: minmax(0, 1fr) }
-  body .bill-action > button { width: 100% }
+  body .bill-action > button { max-width: none }
   body .split-actions button { flex: 1; padding-inline: 8px }
 }
-body .team-editor .even-choice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-align: left;
-  gap: 12px;
-  padding: 12px 14px;
-  min-height: 48px;
-  background: #f3f9f6;
-  color: #193c33;
-  font: inherit;
-  border: 1px solid #daeae3;
-  border-radius: 14px;
-}
-.even-choice span { flex: none; background: #71837f; width: 42px; border-radius: 30px; padding: 3px }
-.even-choice span::before { display: block; content: ""; width: 18px; height: 18px; background: white; border-radius: 50% }
-.even-choice[aria-checked=true] span { background: #08796b }
-.even-choice[aria-checked=true] span::before { margin-left: auto }

@@ -223,6 +223,12 @@ export default function App() {
   },[openGroup]);
   const [screen, setScreen] = useState<Screen>("home");
 
+  useEffect(() => {
+    if (screen.startsWith("bill-") || ["image-preview", "scan-review", "ocr-items"].includes(screen)) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+  }, [screen]);
+
   const [billDraft, setBillDraft] =
     useState<DraftBillPayload | null>(null);
 
@@ -1068,12 +1074,12 @@ allocations:selections[index].map((participantId,i)=>{const n=selections[index].
     }
   };
 
-  const handleBillInfoContinue = (data: BillInfoData,participants:Participant[], even:boolean) => {
+  const handleBillInfoContinue = (data: BillInfoData,participants:Participant[]) => {
     setBillInfo(data);setBillParticipants(participants);
 
     if (billDraft) {
       const saved = updateDraftBill(billDraft.draftId, {
-        billInfo: data, participants, formSplitEvenly: even,
+        billInfo: data, participants,
         lastStep: "bill-items",
       });
 
@@ -1707,7 +1713,7 @@ if (organizerAuthStatus === "error") {
 
       {/* BIL-01 MANUAL */}
       {screen === "bill-info" && (
-        <BillInfoScreen initialEven={billDraft?.formSplitEvenly} initialPeople={billParticipants} accountName={isGoogleAuthenticated?googleUserName:""}
+        <BillInfoScreen initialPeople={billParticipants} accountName={isGoogleAuthenticated?googleUserName:""}
           initialData={billDraft?.billInfo}
           onChange={handleBillInfoChange}
           onHomeClick={handleHomeClick}

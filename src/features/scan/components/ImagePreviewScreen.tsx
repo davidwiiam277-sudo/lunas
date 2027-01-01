@@ -160,7 +160,7 @@ export default function ImagePreviewScreen({
             </div>
           </section>
 
-          <div className={styles.actionBar}>
+          <div className={styles.actionBar+" bill-action"}>
             <button
               type="button"
               className={styles.continueButton}
