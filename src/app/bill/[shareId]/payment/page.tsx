@@ -587,11 +587,15 @@ function ParticipantPaymentContent({ shareId }: { shareId: string }) {
   );
 }
 
-export default function ParticipantPaymentPage() {
+function ParticipantRoute() {
   const { shareId } = useParams<{ shareId: string }>();
+  return <ParticipantPaymentContent key={shareId} shareId={shareId} />;
+}
+
+export default function ParticipantPaymentPage() {
   return (
     <Suspense fallback={<ParticipantLoading title="Bagian kamu" />}>
-      <ParticipantPaymentContent key={shareId} shareId={shareId} />
+      <ParticipantRoute />
     </Suspense>
   );
 }

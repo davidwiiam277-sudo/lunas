@@ -471,11 +471,15 @@ try {
   );
 }
 
-export default function ParticipantPaymentProofPage() {
+function ParticipantRoute() {
   const { shareId } = useParams<{ shareId: string }>();
+  return <ParticipantPaymentProofContent key={shareId} shareId={shareId} />;
+}
+
+export default function ParticipantPaymentProofPage() {
   return (
     <Suspense fallback={<ParticipantLoading title="Unggah bukti pembayaran" />}>
-      <ParticipantPaymentProofContent key={shareId} shareId={shareId} />
+      <ParticipantRoute />
     </Suspense>
   );
 }

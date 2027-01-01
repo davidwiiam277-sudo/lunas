@@ -186,11 +186,15 @@ function ParticipantIdentityContent({ shareId }: { shareId: string }) {
   return <ParticipantIdentityScreen shareId={shareId} bill={bill} />;
 }
 
-export default function ParticipantIdentityPage() {
+function ParticipantRoute() {
   const { shareId } = useParams<{ shareId: string }>();
+  return <ParticipantIdentityContent key={shareId} shareId={shareId} />;
+}
+
+export default function ParticipantIdentityPage() {
   return (
     <Suspense fallback={<ParticipantLoading title="Pilih nama kamu" />}>
-      <ParticipantIdentityContent key={shareId} shareId={shareId} />
+      <ParticipantRoute />
     </Suspense>
   );
 }
