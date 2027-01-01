@@ -6,7 +6,7 @@ import type {Participant} from "@/app/bill/components/ParticipantsScreen"
 import NextImage from "next/image";
 import {useFileUrl} from "../useFileUrl";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import AppNavigation from "@/components/layout/AppNavigation";
@@ -14,12 +14,12 @@ import { prepareOcrImage } from "@/features/scan/lib/prepareOcrImage";
 import type { DraftParsedReceipt } from "@/features/bill/lib/sharedBillStorage";
 import styles from "./ScanReviewScreen.module.css";
 
-interface ScanReviewScreenProps extends PeopleProps {initialSelections:string[][];initialTitle:string;
+interface ScanReviewScreenProps extends PeopleProps {initialEven?:boolean; initialSelections:string[][];initialTitle:string;
   receiptFile: File;
   onBack: () => void;
   onReplaceImage: () => void;
   onManualFallback: () => void;
-  onContinue: (receipt: DraftParsedReceipt,people:Participant[],selected:string[][],title:string) => void;
+  onContinue: (receipt: DraftParsedReceipt,people:Participant[],selected:string[][],title:string,even:boolean) => void;
   initialParsedReceipt?: DraftParsedReceipt | null;
   initialBillNote?: string;
   onBillNoteChange: (note: string) => void;
@@ -163,7 +163,7 @@ function normalizeReceipt(value: unknown): DraftParsedReceipt {
   };
 }
 
-export default function ScanReviewScreen({initialPeople,accountName,initialSelections,initialTitle,
+export default function ScanReviewScreen({initialPeople,accountName,initialSelections,initialTitle,initialEven=false,
   receiptFile,
   onBack,
   onReplaceImage,
@@ -180,8 +180,9 @@ export default function ScanReviewScreen({initialPeople,accountName,initialSelec
 }: ScanReviewScreenProps) {const team=usePeople(initialPeople,accountName);
 const [title,nameBill]=useState(initialTitle || initialParsedReceipt?.merchant || "")
 const [choices,choose]=useState<string[][]>(initialSelections)
+const [even,setEven] = useState(initialEven)
 const ids=team.people.map(p=>p.id)
-const picked=(index:number)=>ids.filter(id=>choices[index]?.includes(id))
+const picked=(index:number)=>even ? ids : ids.filter(id=>choices[index]?.includes(id))
 const receiptPreview = useFileUrl(receiptFile);
 
   const [processingStatus, setProcessingStatus] =
@@ -200,9 +201,8 @@ const receiptPreview = useFileUrl(receiptFile);
 
   const [errorMessage, setErrorMessage] = useState("");
 
-  const [rawText, setRawText] = useState(
-    initialParsedReceipt?.rawText ?? "",
-  );
+  const editedDate = useRef<string | null>(null);
+  const [pendingDate, setPendingDate] = useState("");
 
   useEffect(() => {
     if (initialParsedReceipt) return;
@@ -235,10 +235,6 @@ const receiptPreview = useFileUrl(receiptFile);
             ? result.data.rawText
             : "";
 
-        if (extractedText.trim()) {
-          setRawText(extractedText);
-        }
-
         if (
           !response.ok ||
           !result.success ||
@@ -250,41 +246,15 @@ const receiptPreview = useFileUrl(receiptFile);
           );
         }
 
-        // DEBUG 1: Periksa data asli dari API/Gemini.
-        console.log(
-          "[OCR DEBUG] Raw parsedReceipt:",
-          result.data.parsedReceipt,
-        );
-
-        console.log(
-          "[OCR DEBUG] Raw taxTreatment:",
-          result.data.parsedReceipt.taxTreatment,
-        );
-
         const parsed = normalizeReceipt({
           ...result.data.parsedReceipt,
           rawText: extractedText,
         });
 
-        // DEBUG 2: Periksa data setelah normalisasi.
-        console.log(
-          "[OCR DEBUG] Normalized receipt:",
-          parsed,
-        );
-
-        console.log(
-          "[OCR DEBUG] Normalized taxTreatment:",
-          parsed.taxTreatment,
-        );
-
-        console.log(
-          "[OCR DEBUG] Normalized taxEvidence:",
-          parsed.taxEvidence,
-        );
-
         if (cancelled) return;
 
         choose([]);
+        if (editedDate.current !== null) parsed.date = editedDate.current;
         setReceipt(parsed);
         nameBill(current=>current || parsed.merchant || "");
         onParsedReceipt(parsed);
@@ -319,7 +289,7 @@ const receiptPreview = useFileUrl(receiptFile);
 
   const handleRetry = () => {
     setReceipt(null);
-    setRawText("");
+
     setErrorMessage("");
     setAttempt((current) => current + 1);
   };
@@ -396,23 +366,12 @@ const receiptPreview = useFileUrl(receiptFile);
       return;
     }
 
-    // DEBUG 3: Pastikan status pajak tetap ada saat diteruskan.
-    console.log(
-      "[OCR DEBUG] Receipt before continue:",
-      {
-        taxTreatment: receipt.taxTreatment,
-        taxEvidence: receipt.taxEvidence,
-        subtotal: receipt.subtotal,
-        total: receipt.total,
-      },
-    );
-
     if(!team.valid())return
 if(validItems.length!==receipt.items.length)return window.alert("Lengkapi atau hapus item kosong.")
 const selections=receipt.items.map((_,i)=>picked(i))
 if(selections.some(v=>!v.length))return window.alert("Pilih peserta untuk setiap item.")
 if(ids.some(id=>!selections.some(x=>x.includes(id))))return window.alert("Ada peserta yang belum mendapat item.")
-onContinue({ ...receipt, items: validItems },team.people,selections,title);
+onContinue({ ...receipt, items: validItems },team.people,selections,title,even);
   };
 
   const shell = (content: ReactNode) => (
@@ -442,7 +401,22 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
       </header>
 
       <BillProgress step={2} label="Peserta dan item" />
-<div className="scan-team"><label>Nama tagihan<input value={title} onChange={e=>nameBill(e.target.value)} placeholder="Contoh: Makan bersama" required maxLength={60}/></label><Team team={team}/>{processingStatus==="processing"&&<p role="status">Membaca struk… Isi peserta sambil menunggu.</p>}</div>
+      <div className="scan-team">
+        <div className="bill-fields">
+          <label>Nama tagihan
+            <input value={title} onChange={e=>nameBill(e.target.value)} placeholder="Contoh: Makan bersama" required maxLength={60}/>
+          </label>
+          <label>Tanggal tagihan
+            <input type="date" required value={receipt?.date ?? pendingDate}
+              onChange={e=>{
+                editedDate.current = e.target.value;
+                setPendingDate(e.target.value);
+                if (receipt) updateReceipt({ date: e.target.value });
+              }}/>
+          </label>
+        </div>
+        <Team team={team} even={even} toggle={() => { setEven(!even); choose([]); }}/>
+      </div>
     </div>
   );
 
@@ -451,41 +425,11 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
       <main className={styles.page}>
         {progressHeader}
 
-        <div className={styles.processingCard}>
-          {receiptPreview && (
-            <NextImage unoptimized width={1024} height={1024}
-              src={receiptPreview}
-              alt="Preview struk"
-              className={styles.processingImage}
-            />
-          )}
-
-          <div className={styles.processingIndicator}>
-            <span className={styles.spinner} />
-          </div>
-
-          <span className={styles.eyebrow}>SCAN RECEIPT</span>
-
-          <h1>Membaca dan mengenali struk kamu...</h1>
-
-          <p>
-            LUNAS sedang membaca teks struk dan mengubahnya
-            menjadi data item secara otomatis.
-          </p>
-
-          <div className={styles.processingTrack}>
-            <span />
-          </div>
-
-          <small>Mohon tunggu sebentar</small>
-
-          <button
-            type="button"
-            className={styles.cancelButton}
-            onClick={onBack}
-          >
-            Batalkan
-          </button>
+        <div className={styles.content}>
+          <section className={styles.sectionCard} role="status">
+            <h2>Membaca struk…</h2>
+            <div className={styles.processingTrack}><span /></div>
+          </section>
         </div>
       </main>,
     );
@@ -523,15 +467,6 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
                 <span>{receiptFile.name}</span>
               </div>
             </div>
-
-            {rawText && (
-              <details className={styles.errorOcrDetails}>
-                <summary>
-                  Lihat teks OCR yang berhasil dibaca
-                </summary>
-                <pre>{rawText}</pre>
-              </details>
-            )}
 
             <div className={styles.errorActions}>
               <button
@@ -587,30 +522,8 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
     serviceChargeAmount -
     discountAmount;
 
-  const renderField = (
-    label: string,
-    value: string,
-    onChange: (value: string) => void,
-    options?: {
-      type?: string;
-      placeholder?: string;
-    },
-  ) => (
-    <label className={styles.formField}>
-      <span>{label}</span>
-      <input
-        className={styles.formControl}
-        type={options?.type ?? "text"}
-        value={value}
-        placeholder={options?.placeholder}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
-  );
-
   const renderCharge = (
     title: string,
-    description: string,
     key: "tax" | "serviceCharge" | "discount",
   ) => {
     const amount = receipt[key].value;
@@ -620,7 +533,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
         <div className={styles.chargeCardHeader}>
           <div className={styles.chargeInfo}>
             <strong>{title}</strong>
-            <span>{description}</span>
+
           </div>
 
           <strong
@@ -661,24 +574,8 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
       {progressHeader}
 
       <div className={styles.content}>
-        <section className={styles.heading}>
-          <span className={styles.eyebrow}>
-            RINCIAN STRUK
-          </span>
-
-          <h1>Cek dan bagi item</h1>
-
-          <p>
-            LUNAS sudah mengenali informasi dari struk.
-            Periksa dan koreksi data berikut sebelum
-            melanjutkan.
-          </p>
-        </section>
-
-        <div className={styles.reviewLayout}>
-          <section className={styles.sectionCard}>
-            <h2>Foto Struk</h2>
-
+        <details className={styles.sectionCard}>
+          <summary>Lihat foto struk</summary>
             <div className={styles.receiptImageFrame}>
               {receiptPreview && (
                 <NextImage unoptimized width={1024} height={1024}
@@ -698,31 +595,11 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
             >
               Ganti Gambar
             </button>
-          </section>
-
-          <section className={styles.sectionCard}>
-            <h2>Informasi Tagihan</h2>
-
-            <div className={styles.informationFields}>
-              {renderField(
-                "Tanggal tagihan",
-                receipt.date,
-                (value) => updateReceipt({ date: value }),
-                { type: "date" },
-              )}
-
-              {receipt.aiNotes.trim() && <p role="status" className={styles.aiNotesDisplay}><strong>Catatan AI</strong><br/>{receipt.aiNotes}</p>}
-            </div>
-          </section>
-        </div>
-
+        </details>
         <section className={styles.sectionCard}>
           <div className={styles.sectionTop}>
             <div>
               <h2>Item Struk</h2>
-              <p>
-                Periksa nama, harga satuan, dan kuantitas.
-              </p>
             </div>
 
             <button
@@ -734,7 +611,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
             </button>
           </div>
 
-          <div className="pick-inline"><button type="button" onClick={()=>choose(receipt.items.map(()=>ids))}>Bagi sama rata</button><button type="button" onClick={()=>choose([])}>Kosongkan</button></div><div className={styles.receiptItemsList}>
+          <div className="pick-inline split-actions"><button type="button" onClick={()=>setEven(true)}>Bagi rata</button><button type="button" onClick={()=>{setEven(false);choose([])}}>Kosongkan</button></div><div className={styles.receiptItemsList}>
             {receipt.items.map((item, index) => (
               <div
                 key={index}
@@ -809,7 +686,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
                     Hapus
                   </button>
                 </div>
-<div className="scan-picks"><Picker title={item.name} people={team.people} selected={picked(index)} save={v=>choose(receipt.items.map((_,i)=>i===index?v:picked(i)))}/></div>
+<div className="scan-picks"><Picker title={item.name} people={team.people} selected={picked(index)} save={v=>{choose(receipt.items.map((_,i)=>i===index?v:picked(i)));setEven(false)}}/></div>
               </div>
             ))}
 
@@ -825,39 +702,20 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
           <div className={styles.sectionTop}>
             <div>
               <h2>Biaya Tambahan &amp; Diskon</h2>
-              <p>
-                Periksa nominal biaya dan potongan yang tertera pada struk.
-              </p>
             </div>
           </div>
 
           <div className={styles.chargeGrid}>
-            {renderCharge(
-              "Pajak",
-              "Nominal pajak berdasarkan struk",
-              "tax",
-            )}
-            {renderCharge(
-              "Service Charge",
-              "Biaya layanan",
-              "serviceCharge",
-            )}
-            {renderCharge("Diskon", "Potongan harga", "discount")}
+            {renderCharge("Pajak", "tax")}
+            {renderCharge("Layanan", "serviceCharge")}
+            {renderCharge("Diskon", "discount")}
           </div>
-
-          <p className={styles.chargeHint}>
-            Semua biaya menggunakan nominal yang terbaca dari struk.
-            Kamu tetap bisa mengoreksi nilainya sebelum melanjutkan.
-          </p>
         </section>
 
         <section className={styles.sectionCard}>
           <div className={styles.sectionTop}>
             <div>
               <h2>Ringkasan Tagihan</h2>
-              <p>
-                Perhitungan berdasarkan item dan nominal biaya yang sudah diperiksa.
-              </p>
             </div>
           </div>
 
@@ -894,47 +752,23 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title);
             </div>
           </div>
 
-          {receipt.taxEvidence && (
-            <p className={styles.sectionDescription}>
-              Catatan pajak: {receipt.taxEvidence}
+          {receipt.total === null ? (
+            <p role="status">Total struk tidak terbaca. Cek kembali item dan biaya.</p>
+          ) : calculatedTotal === receipt.total ? (
+            <p role="status" className="scan-match">Total sesuai dengan struk.</p>
+          ) : (
+            <p role="alert" className="scan-warning">
+              Selisih {formatRupiah(Math.abs(calculatedTotal - receipt.total))}. Cek lagi item, pajak, layanan, dan diskon.
             </p>
           )}
-
-          {receipt.total!==null && calculatedTotal!==receipt.total && <p role="status" className="scan-warning">Selisih {formatRupiah(Math.abs(calculatedTotal-receipt.total))}. Cek harga, jumlah, pajak, servis, dan diskon.</p>}
-          <div className={styles.ocrReference}>
-            <strong>Referensi hasil pembacaan struk</strong>
-
-            <div>
-              <span>Total pada struk</span>
-              <strong>
-                {receipt.total === null
-                  ? "Tidak terbaca"
-                  : formatRupiah(receipt.total)}
-              </strong>
-            </div>
-          </div>
-
-          <p className={styles.sectionDescription}>
-            Total tagihan di atas dihitung ulang dari item, pajak,
-            service charge, dan diskon. Referensi struk ditampilkan
-            untuk membantu memeriksa kesesuaian hasil OCR.
-          </p>
         </section>
-
-        <details
-          className={`${styles.sectionCard} ${styles.ocrText}`}
-        >
-          <summary>Lihat teks OCR asli</summary>
-          <pre>{rawText || receipt.rawText}</pre>
-        </details>
-
-        <footer className={styles.footer}>
+        <footer className={styles.footer+" bill-action"}>
           <button
             type="button"
             className={styles.continueButton}
             onClick={handleContinue}
           >
-            Cek pembagian
+            Lanjut
             <span aria-hidden="true">→</span>
           </button>
         </footer>

@@ -839,27 +839,18 @@ const handleContinue = () => {
                   <strong>{formatRupiah(grandTotal)}</strong>
                 </div>
 
-                <p className={styles.summaryHint}>
-                  Total tagihan merupakan jumlah keseluruhan
-                  yang harus dibayarkan oleh seluruh peserta.
-                </p>
               </section>
             </div>
 
           {/* TUJUAN PEMBAYARAN */}
           <section className={styles.card}>
             <div className={styles.cardHeader}>
-              <h2>Tujuan Pembayaran</h2>
+              <h2>Tujuan pembayaran (opsional)</h2>
             </div>
 
             {!destination ? (
               <div className={styles.emptyDestination}>
                 <strong>Belum ada tujuan pembayaran</strong>
-
-                <p>
-                  Tambahkan informasi rekening atau tujuan pembayaran
-                  agar peserta mengetahui ke mana harus melakukan pembayaran.
-                </p>
 
                 <button
                   type="button"
@@ -920,13 +911,6 @@ const handleContinue = () => {
               </div>
             )}
 
-            {!destination && (
-              <p className={styles.helperText}>
-                Tujuan pembayaran bersifat opsional. Peserta tetap dapat
-                mengirim konfirmasi pembayaran meskipun tujuan pembayaran
-                belum ditambahkan.
-              </p>
-            )}
           </section>
 
             {/* KONFIRMASI PEMBAYARAN */}
@@ -945,15 +929,10 @@ const handleContinue = () => {
                 />
 
                 <span>
-                  Wajibkan peserta mengunggah bukti pembayaran
+                  Wajib unggah bukti pembayaran
                 </span>
               </label>
 
-              <p className={styles.helperText}>
-                {requirePaymentProof
-                  ? "Peserta harus mengunggah bukti pembayaran sebelum mengirim konfirmasi."
-                  : "Peserta dapat mengirim konfirmasi pembayaran tanpa wajib mengunggah bukti."}
-              </p>
             </section>
 
             {formError && (
@@ -964,13 +943,13 @@ const handleContinue = () => {
           </div>
 
           {/* ACTION BUTTON DI LUAR CARD */}
-          <div className={styles.bottomAction}>
+          <div className={styles.bottomAction+" bill-action"}>
             <button
               type="button"
               className={styles.continueButton}
               onClick={handleContinue}
             >
-              <span>Bagikan Tagihan</span>
+              <span>Bagikan tagihan</span>
               <span aria-hidden="true">→</span>
             </button>
           </div>

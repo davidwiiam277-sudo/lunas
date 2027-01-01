@@ -454,7 +454,7 @@ export default function ParticipantsScreen({
             )}
           </section>
 
-          <div className={styles.actionBar}>
+          <div className={styles.actionBar+" bill-action"}>
             {isOrganizerSetup ? (
               <button
                 type="submit"

@@ -287,7 +287,7 @@ const [items, setItems] = useState<DraftBillItem[]>(() => {
     return initialItems.map(clean);
   }
 
-  return [createEmptyItem()];
+  return [clean(createEmptyItem())];
 });
 
 const [charges, setCharges] = useState<DraftCharges>(() => ({
@@ -362,22 +362,12 @@ useEffect(() => {
     setFormError("");
   };
 
-  const handleToggleSplitEvenly = () => {
-    const nextValue = !splitEvenly;
-
-    setSplitEvenly(nextValue);
-
-    if (nextValue) {
-      setItems((currentItems) =>
-        currentItems.map((item) => ({
-          ...item,
-          participantIds: participants.map(
-            (participant) => participant.id
-          ),
-        }))
-      );
-    }
-
+  const handleSplitEvenly = () => {
+    setSplitEvenly(true);
+    setItems(current => current.map(item => ({
+      ...item,
+      participantIds: participants.map(p => p.id),
+    })));
     setFormError("");
   };
 
@@ -612,45 +602,11 @@ useEffect(() => {
             className={styles.formCard+" flow-card"}
             onSubmit={handleContinue}
           >
-            <div className={styles.allocationHeading}>
-              <div>
-                <h2>Alokasi Item</h2>
-                <p>
-                  Pilih peserta yang ikut menanggung setiap item.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                className={styles.clearButton}
-                onClick={handleClearSplit}
-              >
-                Kosongkan
-              </button>
+            <h2>Pembagian item</h2>
+            <div className="pick-inline split-actions">
+              <button type="button" onClick={handleSplitEvenly}>Bagi rata</button>
+              <button type="button" onClick={handleClearSplit}>Kosongkan</button>
             </div>
-
-            <div className={styles.splitCard}>
-              <div className={styles.splitInfo}>
-                <strong>Bagi rata</strong>
-                <span>
-                  Otomatis pilih semua peserta pada setiap item.
-                </span>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={splitEvenly}
-                aria-label="Bagi rata"
-                className={`${styles.toggle} ${
-                  splitEvenly ? styles.toggleActive : ""
-                }`}
-                onClick={handleToggleSplitEvenly}
-              >
-                <span className={styles.toggleThumb} />
-              </button>
-            </div>
-
             <div className={styles.itemList}>
               {items.map((item, index) => {
                 const subtotal = calculateSubtotal(item);
@@ -974,7 +930,7 @@ useEffect(() => {
             </p>
           </form>
 
-          <div className={styles.actionBar}>
+          <div className={styles.actionBar+" bill-action"}>
             <button
               type="submit"
               form="items-allocation-form"

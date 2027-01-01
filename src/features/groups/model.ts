@@ -1,6 +1,6 @@
-import { split, ledger, startSettlement, confirmPayment } from "./ledger.js";
+import { split, ledger, startSettlement, confirmPayment, reopen } from "./ledger.js";
 
-type Person = { id: string; name: string; vacant?: boolean; account?: string };
+type Person = { id: string; name: string; vacant?: boolean; readOnly?: boolean; account?: string };
 type Transfer = {
   from: number;
   to: number;
@@ -47,6 +47,10 @@ export type Notice = {
 };
 export type Snapshot = { groups: RecordRow[]; events: Notice[]; me: string };
 export const currency = (n: number) => "Rp" + n.toLocaleString("id-ID");
+export function visibleTransfers(g: Group, user: string) {
+  const i = g.members.findIndex(m => m.id === user);
+  return g.due.filter(t => i === 0 || t.from === i || t.to === i);
+}
 export function balance(g: Group): {
   total: number;
   rows: { net: number; name: string; paid: number; owed: number }[];
@@ -184,6 +188,28 @@ export function change(
         }
         break;
       }
+      case "renameMember":
+      case "revokeEdit": {
+        check(owner && g.stage === "active");
+        const index = g.members.findIndex(m => m.id === b.target);
+        check(index >= 0);
+        const member = g.members[index];
+        if (action === "revokeEdit") {
+          check(index > 0 && !member.vacant && !member.readOnly);
+          member.readOnly = true;
+          note = actor + " mencabut akses edit " + member.name;
+        } else {
+          const name = label(b.name, 32);
+          check(!/[,\n]/.test(name), "Isi satu nama.");
+          const used = [...g.members.filter(m => m.id !== member.id), ...g.requests];
+          check(!used.some(m => m.name.toLowerCase() === name.toLowerCase()),
+            "Nama sudah dipakai di grup ini.");
+          note = actor + " mengganti nama " + member.name + " menjadi " + name;
+          member.name = name;
+          g.people[index] = name;
+        }
+        break;
+      }
       case "addMember": {
         check(owner && g.stage === "active");
         const names = label(b.names, 1700)
@@ -212,6 +238,7 @@ export function change(
         break;
       }
       case "expense": {
+        check(!g.members[i].readOnly, "Akses edit pengeluaran sudah dicabut.");
         check(g.stage === "active" || (g.couple && g.stage === "settlement"));
         const amount = b.amount,
           by = b.by,
@@ -309,6 +336,7 @@ export function change(
         break;
       }
       case "remove": {
+        check(!g.members[i].readOnly, "Akses edit pengeluaran sudah dicabut.");
         const e = g.expenses.find((x) => x.id === b.target);
         check(e && (owner || e.author === i) && g.stage === "active");
         g.expenses = g.expenses.filter((x) => x.id !== b.target);
@@ -323,10 +351,6 @@ export function change(
             !g.requests.length,
           "Selesaikan permintaan anggota dan masukkan pengeluaran dulu.",
         );
-        check(
-          !g.members.some((m) => m.vacant),
-          "Hubungkan semua anggota sebelum pelunasan.",
-        );
         startSettlement(g);
         note = g.due.length
           ? actor +
@@ -334,6 +358,24 @@ export function change(
             g.due.length +
             " transfer belum lunas"
           : "Semua saldo sudah lunas";
+        break;
+      }
+      case "reopen": {
+        check(owner && g.stage !== "active");
+        check(!g.due.some(t => t.state === "pending"),
+          "Tinjau konfirmasi yang tertunda sebelum membuka kembali.");
+        reopen(g);
+        note = actor + " membuka kembali grup";
+        break;
+      }
+      case "recordPayment": {
+        const k = b.index;
+        check(owner && g.stage === "settlement" && typeof k === "number" && Number.isInteger(k));
+        const t = g.due[k];
+        check(t && t.state === "unpaid" && (g.members[t.from].vacant || g.members[t.to].vacant));
+        note = actor + " mencatat pembayaran " + g.people[t.from] + " → " +
+          g.people[t.to] + " · " + currency(t.amount);
+        confirmPayment(g, k, "manual", new Date().toISOString());
         break;
       }
       case "report":
@@ -350,13 +392,13 @@ export function change(
         if (action === "report") {
           check(i === t.from && t.state === "unpaid");
           t.state = "pending";
-          audience = [g.members[t.to].id];
+          audience = [g.members[t.to].vacant ? g.members[0].id : g.members[t.to].id];
           note = actor + " mengirim konfirmasi pembayaran ke " + g.people[t.to];
         } else {
-          check(i === t.to && t.state === "pending");
+          check((i === t.to || (owner && g.members[t.to].vacant)) && t.state === "pending");
           if (action === "confirm") {
             confirmPayment(g, k, "transfer", new Date().toISOString());
-            note = actor + " menerima pembayaran dari " + g.people[t.from];
+            note = actor + " mengonfirmasi pembayaran " + g.people[t.from] + " → " + g.people[t.to];
           } else {
             t.state = "unpaid";
             note =

@@ -638,3 +638,43 @@
   outline: 2px solid var(--color-primary, #2563eb);
   outline-offset: 3px;
 }
+.billList .billCard {
+  background: white;
+  padding: 0;
+  border-radius: 18px;
+  border: 1px solid #d9e8e3;
+  box-shadow: none;
+  overflow: hidden;
+}
+.billCard .billHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  padding: 16px;
+  background: #eff9f5;
+  align-items: center;
+}
+.billHeader .billHeading h2 { font-size: 18px; overflow-wrap: anywhere; margin: 0 }
+.billHeader .detailButton { grid-column: 2; grid-row: 1 / 3; min-height: 44px; width: auto; margin: 0 }
+.billHeader .createdDate { grid-column: 1; font-size: 13px; color: #50675f; margin: 0 }
+.billCard .participantList { padding: 0 16px; gap: 0 }
+.participantList .participantRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  background: white;
+  padding: 16px 0;
+}
+.participantRow + .participantRow { border-top: 1px solid #e3eee9 }
+.participantRow .participantInfo { min-width: 0; flex: 1 1 190px }
+.participantInfo .participantText strong { white-space: normal; overflow-wrap: anywhere }
+.participantRow .participantActions { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100% }
+.participantActions :is(a,button) { min-height: 44px; margin: 0 }
+@media(max-width: 620px) {
+  .participantRow .participantActions { width: 100% }
+  .participantActions :is(a,button) { flex: 1 1 auto; width: auto }
+}

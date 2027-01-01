@@ -4,6 +4,7 @@ import { Heading, Skeleton } from "@/components/layout/Surface";
 import { useCallback, useEffect, useState } from "react";
 
 import { seen } from "../read";
+import { visibleTransfers } from "@/features/groups/model";
 import { GroupPayments, Timeline, useGroups } from "@/features/groups/Groups";
 import AppNavigation from "@/components/layout/AppNavigation";
 
@@ -11,7 +12,7 @@ import styles from "./ActivityScreen.module.css";
 
 interface ActivityScreenProps {
   notifications?: boolean;
-  openGroup: (id: string) => void;
+  openGroup: (id: string, settlement?: boolean) => void;
   onHomeClick: () => void;
   onHistoryClick: () => void;
   onOpenBill: (billId: string) => void;
@@ -87,11 +88,7 @@ export default function ActivityScreen({
       (e) => !seen(snapshot.me).includes(e.id),
     );
     const due = snapshot?.groups.some(({ document: g }) =>
-      g.due.some(
-        (t) =>
-          g.members[t.from]?.id === snapshot.me ||
-          g.members[t.to]?.id === snapshot.me,
-      ),
+      visibleTransfers(g, snapshot.me).length > 0
     );
     tab(!!snapshot && !fresh && (!!due || activities.length > 0));
   }
@@ -283,7 +280,7 @@ export default function ActivityScreen({
           <Timeline source={source} open={openGroup} bill={onOpenBill} />
         ) : (
           <>
-            <GroupPayments source={source} open={openGroup} />
+            <GroupPayments source={source} open={id => openGroup(id, true)} />
             <h2 className="payment-label">Split Bill</h2>
             {isLoading ? (
               <Skeleton rows={2} />
@@ -312,15 +309,14 @@ export default function ActivityScreen({
                   const first = billActivities[0];
 
                   return (
-                    <article className={styles.billCard+" payment-surface"} key={billId}>
+                    <article className={styles.billCard} key={billId}>
                       <div className={styles.billHeader}>
                         <div className={styles.billHeading}>
-                          <span className={styles.billEyebrow}>TAGIHAN</span>
                           <h2>{first.billTitle || "Tagihan Bersama"}</h2>
                         </div>
 
                         <span className={styles.createdDate}>
-                          Dibuat {formatDate(first.createdAt)}
+                          {formatDate(first.createdAt)}
                         </span>
 
                         <button
@@ -328,7 +324,7 @@ export default function ActivityScreen({
                           className={styles.detailButton}
                           onClick={() => handleOpenActivityBill(first)}
                         >
-                          Lihat Detail
+                          Detail
                           <span aria-hidden="true"> →</span>
                         </button>
                       </div>

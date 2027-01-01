@@ -293,7 +293,7 @@ export default function AccountScreen({
                 </span>
                 <span className={styles.settingText}>
                   <strong>Dukung LUNAS</strong>
-                  <small>Donasi sukarela lewat Saweria</small>
+                  <small>Donasi sukarela untuk developer</small>
                 </span>
               </a>
               <button

@@ -290,54 +290,12 @@ export default function OcrItemsAllocationScreen({
             </p>
           </div>
 
-          <div className={styles.allocationHeading}>
-            <div>
-              <h2>Alokasi Peserta</h2>
-              <p>
-                Pilih peserta untuk setiap item pada tagihan.
-              </p>
+          <h2>Pembagian item</h2>
+            <div className="pick-inline split-actions">
+              <button type="button" onClick={() => handleSplitEvenly(true)}>Bagi rata</button>
+              <button type="button" onClick={handleClearSplit}>Kosongkan</button>
             </div>
-
-            <button
-              type="button"
-              className={styles.clearButton}
-              onClick={handleClearSplit}
-              disabled={
-                !items.some(
-                  (item) => item.participantIds.length > 0
-                )
-              }
-            >
-              Clear Split
-            </button>
-          </div>
-
-          <section className={styles.splitCard}>
-            <div className={styles.splitText}>
-              <strong>Bagi rata</strong>
-              <span>
-                Bagikan seluruh item secara merata kepada
-                semua peserta.
-              </span>
-            </div>
-
-            <label className={styles.toggle}>
-              <input
-                type="checkbox"
-                checked={isSplitEvenly}
-                onChange={(event) =>
-                  handleSplitEvenly(event.target.checked)
-                }
-                aria-label="Bagi rata"
-              />
-
-              <span className={styles.toggleTrack}>
-                <span className={styles.toggleThumb} />
-              </span>
-            </label>
-          </section>
-
-          <section className={styles.itemSection}>
+            <section className={styles.itemSection}>
             <div className={styles.sectionHeading}>
               <div>
                 <h2>Daftar Item</h2>
@@ -458,13 +416,13 @@ export default function OcrItemsAllocationScreen({
             </div>
           </section>
 
-          <div className={styles.bottomAction}>
+          <div className={styles.bottomAction+" bill-action"}>
             <button
               type="button"
               className={styles.continueButton}
               onClick={handleContinue}
             >
-              <span>Lanjut ke Review</span>
+              <span>Lanjut</span>
               <span aria-hidden="true">→</span>
             </button>
           </div>

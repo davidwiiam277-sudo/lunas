@@ -666,3 +666,86 @@
     padding-inline: 8px;
   }
 }
+
+.sheet {
+  width: min(440px, calc(100% - 28px));
+  max-height: 88dvh;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  margin: auto;
+  border-radius: 20px;
+  background: white;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 20px 65px #052d2740;
+}
+.sheet::backdrop { background: #082d2b80; backdrop-filter: blur(3px) }
+.sheet .panel { margin: 0; border: 0; padding: 20px; gap: 16px }
+.sheet .panel button { padding: 10px 14px; border: 1px solid #d4e7df; min-height: 44px; justify-content: center }
+.sheet .panel .primary { background: #08796b; color: white; width: 100% }
+.sheet .panel .danger { color: #a62132; background: #fff1ef; width: 100% }
+.sheet .line button { font-size: 22px; padding: 0; width: 44px; flex: none }
+.sheet .line h2, .person > div { min-width: 0; overflow-wrap: anywhere }
+.sheet textarea { min-height: 110px }
+.invitation > * + * { margin-top: 10px }
+.invitation summary { color: #08695c; padding: 12px 0 }
+.card .line { flex-wrap: wrap }
+.card .line .addPerson { display: inline-flex; align-items: center; gap: 6px; min-height: 44px }
+.person > button { margin-left: auto; min-width: 44px; min-height: 44px }
+.wrap .panel form, .wrap .expense { gap: 16px }
+.panel form label:not(:has(input[type="checkbox"],input[type="radio"])) {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.panel input:not([type="checkbox"],[type="radio"]), .panel select {
+  padding: 12px;
+  min-height: 46px;
+  margin: 0;
+  max-width: 100%;
+}
+.wrap .pair { gap: 12px; align-items: end }
+@media(max-width: 480px) {
+  .wrap .pair { grid-template-columns: minmax(0, 1fr) }
+  .sheet .panel { padding: 16px }
+}
+
+.groupHead .tabs { gap: 0; overflow-x: auto }
+@media(min-width: 541px) {
+  .tabs button + button { margin-left: clamp(12px, 3vw, 24px) }
+}
+.tabs button { flex: none; white-space: nowrap }
+.settlement .line { gap: 8px; margin-bottom: 8px }
+.settlement .line h2 { font-size: 17px }
+.transfer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 0;
+}
+.transfer + .transfer { border-top: 1px solid #e8eeeb }
+.transfer > div:first-child { min-width: 0; overflow-wrap: anywhere }
+.transfer small { display: block; margin-top: 6px; font-size: 14px; color: #596c66 }
+.transfer b { font-variant-numeric: tabular-nums }
+.transfer button {
+  background: #e4f5ef;
+  color: #064f46;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 10px 15px;
+}
+.transfer button:hover { background: #d0eee4 }
+@media(max-width: 540px) {
+  .groupHead .tabs { justify-content: space-between; gap: 8px; font-size: clamp(11px, 3.25vw, 14px) }
+  .transfer { grid-template-columns: minmax(0, 1fr) auto; gap: 10px }
+  .transfer > :nth-child(3) { grid-column: 1 / -1; justify-self: end }
+}
+
+.bar b { margin-right: 6px }
+.groupHead .heading { gap: 0 }
+.heading span { margin-left: 8px }
+.groupHead .commands { flex-wrap: wrap; gap: 0 }
+.commands button + button { margin-left: 6px }
+.transfer > b { margin-left: auto }

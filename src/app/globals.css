@@ -395,3 +395,75 @@ body .bill-toolbar .flow-back{margin:0}
 body .bill-options .lunas-download{position:absolute;z-index:5;right:0;top:calc(100% + 6px);display:grid;grid-template-columns:1fr;margin:0;background:white;border:1px solid #dae9e2;padding:10px;border-radius:16px;box-shadow:0 10px 26px #092c241a;width:min(210px,75vw)}
 body .flow-workspace:has(.scan-team){padding-bottom:0}
 body .flow-workspace .scan-team{max-width:840px;width:100%;margin-inline:auto}
+
+/* Keep the last control in normal document flow, above mobile navigation. */
+body .bill-action {
+  position: static;
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: none;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body .bill-action > button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 270px);
+  max-width: none;
+  min-height: 50px;
+  border: none;
+  border-radius: 14px;
+  background: #08796b;
+  color: white;
+  font: 600 16px/1.35 var(--font-primary);
+  padding: 13px 18px;
+}
+body .bill-action > button:disabled { opacity: .55 }
+body .bill-action > button:enabled:hover { background: #065f54 }
+body .flow-workspace:has(.bill-action) { padding-bottom: calc(112px + env(safe-area-inset-bottom)) }
+.bill-fields { display: grid; gap: 14px; grid-template-columns: minmax(0, 3fr) minmax(190px, 2fr) }
+.bill-fields label { min-width: 0 }
+body .flow-card .team-editor { margin-top: 14px }
+body .split-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 320px; gap: 10px; margin: 14px 0 18px }
+body .split-actions button { min-height: 44px; padding: 10px 16px; border-radius: 12px; font-size: 14px }
+body .split-actions button:first-child { background: #e0f6ed; color: #075c50 }
+body .scan-warning, body .scan-match {
+  padding: 14px 16px;
+  border-radius: 12px;
+  margin-top: 14px;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+body .scan-warning { background: #fff0ef; color: #ad1c27; font-size: 18px }
+body .scan-match { background: #e5f8ed; color: #10663e; font-size: 16px }
+@media(max-width: 680px) {
+  .bill-fields { grid-template-columns: minmax(0, 1fr) }
+  body .bill-action > button { width: 100% }
+  body .split-actions button { flex: 1; padding-inline: 8px }
+}
+body .team-editor .even-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: 48px;
+  background: #f3f9f6;
+  color: #193c33;
+  font: inherit;
+  border: 1px solid #daeae3;
+  border-radius: 14px;
+}
+.even-choice span { flex: none; background: #71837f; width: 42px; border-radius: 30px; padding: 3px }
+.even-choice span::before { display: block; content: ""; width: 18px; height: 18px; background: white; border-radius: 50% }
+.even-choice[aria-checked=true] span { background: #08796b }
+.even-choice[aria-checked=true] span::before { margin-left: auto }

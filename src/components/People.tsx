@@ -136,7 +136,11 @@ export function Names({
     </div>
   );
 }
-export function Team({ team: t }: { team: ReturnType<typeof usePeople> }) {
+export function Team({ team: t, even, toggle }: {
+  team: ReturnType<typeof usePeople>;
+  even?: boolean;
+  toggle?: () => void;
+}) {
   return (
     <div className="team-editor">
       <label>
@@ -149,6 +153,12 @@ export function Team({ team: t }: { team: ReturnType<typeof usePeople> }) {
         />
       </label>
       <Names values={t.others} set={t.set} pending={t.pending} type={t.type} />
+      {toggle && (
+        <button className="even-choice" type="button" role="switch"
+          aria-checked={!!even} onClick={toggle}>
+          Bagi rata untuk semua peserta <span aria-hidden="true"/>
+        </button>
+      )}
     </div>
   );
 }

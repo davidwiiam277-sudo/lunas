@@ -452,3 +452,16 @@
     font-size: 9px;
   }
 }
+
+.formCard .fieldsGrid {
+  grid-template-columns: minmax(0, 3fr) minmax(190px, 2fr);
+  grid-template-areas: "title date";
+  gap: 14px;
+  padding-top: 16px;
+}
+@media(max-width: 680px) {
+  .formCard .fieldsGrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "date";
+  }
+}

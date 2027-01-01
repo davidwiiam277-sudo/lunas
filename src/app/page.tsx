@@ -8,7 +8,7 @@ import { useOrganizerAuth } from "@/features/auth/hooks/useOrganizerAuth";
 import Groups from "@/features/groups/Groups";
 import {Skeleton} from "@/components/layout/Surface";
 
-import Support from "@/features/reports/Support";
+import Support, { askSupport } from "@/features/reports/Support";
 import HomeScreen from "@/features/home/components/HomeScreen";
 import AuthScreen from "@/features/auth/components/AuthScreen";
 import ActivityScreen from "@/features/activity/components/ActivityScreen";
@@ -185,6 +185,7 @@ export default function App() {
   }, [organizerUserId,isGuestOrganizer]);
 
   const [loginOpen,showLogin]=useState(false);
+  const [showSettlement, setShowSettlement] = useState(false);
   const [groupId, setGroupId] = useState("");
   const [fromBell,bell]=useState(false);const [intent,setIntent] = useState(()=>{
     if(typeof window==="undefined")return null;
@@ -205,7 +206,8 @@ export default function App() {
   },[]);
   const [invite,setInvite]=useState("");
   const [skipDraft] = useState(()=>!!intent || (typeof window!=="undefined" && new URLSearchParams(window.location.search).get("activity")==="1"));
-  const openGroup = (id:string) => {
+  const openGroup = (id:string, settlement = false) => {
+    setShowSettlement(settlement);
     setInvite("");
     setGroupId(id);
     if(!isGoogleAuthenticated){
@@ -883,7 +885,7 @@ return true;
   };
 
   const handleParsedReceiptContinue = (
-    receipt: DraftParsedReceipt, participants:Participant[], selections:string[][],title:string,
+    receipt: DraftParsedReceipt, participants:Participant[], selections:string[][],title:string,even:boolean,
   ) => {
     if (!billDraft) {
       window.alert(
@@ -947,7 +949,7 @@ allocations:selections[index].map((participantId,i)=>{const n=selections[index].
       items,
       charges,
       participants,
-      ocrSplitEvenly: false,
+      ocrSplitEvenly: even,
       lastStep: "bill-review",
     });
 
@@ -963,7 +965,7 @@ allocations:selections[index].map((participantId,i)=>{const n=selections[index].
     setBillItems(items);
     setBillCharges(charges);
     setBillParticipants(participants);
-    setOcrSplitEvenly(false);
+    setOcrSplitEvenly(even);
     setBillFlowMode("ocr");
 
     setScreen("bill-review");
@@ -1066,12 +1068,12 @@ allocations:selections[index].map((participantId,i)=>{const n=selections[index].
     }
   };
 
-  const handleBillInfoContinue = (data: BillInfoData,participants:Participant[]) => {
+  const handleBillInfoContinue = (data: BillInfoData,participants:Participant[], even:boolean) => {
     setBillInfo(data);setBillParticipants(participants);
 
     if (billDraft) {
       const saved = updateDraftBill(billDraft.draftId, {
-        billInfo: data,participants,
+        billInfo: data, participants, formSplitEvenly: even,
         lastStep: "bill-items",
       });
 
@@ -1400,6 +1402,7 @@ allocations:selections[index].map((participantId,i)=>{const n=selections[index].
       setBillShareLink(generatedLink);
       setSelectedBillId(billId);
       setScreen("bill-share");
+      askSupport();
     } catch (error) {
       console.error("[LUNAS] Publish bill failed:", error);
 
@@ -1581,7 +1584,7 @@ if (organizerAuthStatus === "error") {
         />
       )}
 
-      {screen==="groups"&&isGoogleAuthenticated&&<Groups accountName={googleUserName} key={organizerUserId+":"+invite} initial={groupId} invite={invite} onHomeClick={handleHomeClick} onHistoryClick={handleHistoryClick} onActivityClick={handleActivityClick} onProfileClick={handleProfileClick}/>}
+      {screen==="groups"&&isGoogleAuthenticated&&<Groups settlement={showSettlement && !!groupId} accountName={googleUserName} key={organizerUserId+":"+invite} initial={groupId} invite={invite} onHomeClick={handleHomeClick} onHistoryClick={handleHistoryClick} onActivityClick={handleActivityClick} onProfileClick={handleProfileClick}/>}
       {/* ACTIVITY */}
       {screen === "activity" && (
         <ActivityScreen notifications={fromBell} key={organizerUserId} openGroup={openGroup}
@@ -1680,7 +1683,7 @@ if (organizerAuthStatus === "error") {
       {selectedReceiptFile &&
         billFlowMode === "ocr" &&
         screen === "scan-review" && (
-          <ScanReviewScreen initialPeople={billParticipants} accountName={isGoogleAuthenticated?googleUserName:""} initialSelections={billItems.map(x=>x.participantIds)} initialTitle={billInfo?.billTitle||""}
+          <ScanReviewScreen initialEven={ocrSplitEvenly} initialPeople={billParticipants} accountName={isGoogleAuthenticated?googleUserName:""} initialSelections={billItems.map(x=>x.participantIds)} initialTitle={billInfo?.billTitle||""}
             receiptFile={selectedReceiptFile}
             initialParsedReceipt={billDraft?.parsedReceipt ?? null}
             initialBillNote={
@@ -1704,7 +1707,7 @@ if (organizerAuthStatus === "error") {
 
       {/* BIL-01 MANUAL */}
       {screen === "bill-info" && (
-        <BillInfoScreen initialPeople={billParticipants} accountName={isGoogleAuthenticated?googleUserName:""}
+        <BillInfoScreen initialEven={billDraft?.formSplitEvenly} initialPeople={billParticipants} accountName={isGoogleAuthenticated?googleUserName:""}
           initialData={billDraft?.billInfo}
           onChange={handleBillInfoChange}
           onHomeClick={handleHomeClick}

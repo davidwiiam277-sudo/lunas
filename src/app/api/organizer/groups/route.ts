@@ -144,7 +144,7 @@ export async function POST(req: Request) {
         );
       });
     return reply({
-      id: join ? null : gid,settled:["settle","confirm"].includes(body.action)&&!group.due.length,
+      id: join ? null : gid,settled:["settle","confirm","recordPayment"].includes(body.action)&&!group.due.length,
       message: join
         ? "Permintaan terkirim. Grup akan muncul setelah disetujui."
         : note,
