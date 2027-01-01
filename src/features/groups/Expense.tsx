@@ -8,6 +8,7 @@ import Camera from "@/features/home/components/CameraCaptureModal";
 import { split } from "./ledger.js";
 import { currency, type Group } from "./model";
 import { computeReceipt, type Scan } from "./receipt";
+import scanStyles from "@/features/scan/components/ScanReviewScreen.module.css";
 import s from "./Groups.module.css";
 
 function Money({
@@ -59,8 +60,7 @@ export default function Expense({
   const [manualName, title] = useState(""),
     [manualTotal, sum] = useState(0);
   const [receipt, setReceipt] = useState<Scan | null>(null),
-    [scanName, rename] = useState(""),
-    [scanTotal, setTotal] = useState(0);
+    [scanName, rename] = useState("");
   const [date, changeDate] = useState(inPeriod(today) ? today : g.start),
     [by, payer] = useState(me);
   const [rows, set] = useState<
@@ -69,23 +69,23 @@ export default function Expense({
   const source = useRef<HTMLDialogElement>(null),
     gallery = useRef<HTMLInputElement>(null);
   const scan = method === "scan",
-    name = scan ? scanName : manualName,
-    total = scan ? scanTotal : manualTotal;
+    name = scan ? scanName : manualName;
   const items = scan ? rows.map(({ name, unitPrice, quantity, who }) => ({
     name, amount: Math.round(unitPrice * quantity), who,
   })) : [];
   const subtotal = items.reduce((a, t) => a + t.amount, 0);
   const fees = receipt && scan ? computeReceipt(receipt, subtotal) : null;
+  const total = scan ? fees?.expected ?? 0 : manualTotal;
   const remaining = total - amounts.reduce((a, b) => a + b, 0);
-  const valid =
+  const allocated =
     total > 0 && total <= 1e12 &&
-    !!name.trim() &&
     (scan
       ? items.length > 0 &&
         items.every((t) => t.name.trim() && t.amount > 0 && t.amount <= 1e12 && t.who.some(Boolean))
       : method === "nominal"
         ? remaining === 0
         : participants.some(Boolean));
+  const valid = allocated && !!name.trim();
   const weights =
     method === "nominal"
       ? amounts
@@ -130,7 +130,6 @@ export default function Expense({
       set(next);
       choose("scan");
       rename((d.merchant || "").slice(0, 60));
-      setTotal(Math.max(0, Math.round(d.total ?? check.expected)));
       if (d.date && inPeriod(d.date)) changeDate(d.date);
     } catch (e) {
       fail(e instanceof Error ? e.message : "Scan gagal. Coba lagi.");
@@ -184,11 +183,6 @@ export default function Expense({
           }}
         />
       </dialog>
-      {busy ? (
-        <div className={s.scanning} role="status">
-          Membaca struk dan memeriksa total…
-        </div>
-      ) : (
         <form
           className={s.expense}
           onSubmit={(e) => {
@@ -214,6 +208,7 @@ export default function Expense({
           <label>
             Nama pengeluaran
             <input
+              readOnly={busy}
               maxLength={60}
               required
               placeholder="Misalnya, Makan malam"
@@ -221,11 +216,12 @@ export default function Expense({
               onChange={(e) => (scan ? rename : title)(e.target.value)}
             />
           </label>
-          {!scan && <label>Nominal<Money value={total} set={sum} /></label>}
+          {!busy && !scan && <label>Nominal<Money value={total} set={sum} /></label>}
           <div className={s.pair}>
             <label>
               Tanggal
               <input
+                readOnly={busy}
                 type="date"
                 min={g.start}
                 max={g.end}
@@ -255,7 +251,7 @@ export default function Expense({
                 <button
                   key={m}
                   type="button"
-                  aria-pressed={method === m}
+                  disabled={busy} aria-pressed={busy ? m === "scan" : method === m}
                   onClick={() => {
                     fail("");
                     if (m === "scan" && !receipt) source.current?.showModal();
@@ -267,6 +263,12 @@ export default function Expense({
               ))}
             </div>
           </div>
+          {busy ? (
+            <section className={scanStyles.sectionCard} role="status">
+              <h2>Membaca struk…</h2>
+              <div className={scanStyles.processingTrack}><span /></div>
+            </section>
+          ) : <>
           {method === "equal" && (
             <>
               <strong>Bagi rata dengan</strong>
@@ -374,36 +376,29 @@ export default function Expense({
                   <p className="scan-warning" role="alert">
                     Selisih {currency(Math.abs(fees.expected - receipt.total))}. Cek lagi item, pajak, layanan, dan diskon.
                   </p>}
-                {(receipt.aiNotes || receipt.notes) && (
-                  <aside className={s.audit}><strong>Catatan</strong><p>{receipt.aiNotes || receipt.notes}</p></aside>
-                )}
-                <label>Nominal yang dibagi<Money value={total} set={setTotal} /></label>
-                {total !== fees.expected && (
-                  <div className={s.difference}>
-                    <p>Selisih nominal dibagi proporsional.</p>
-                    {fees.expected > 0 && fees.expected <= 1e12 && (
-                      <button type="button" onClick={() => setTotal(fees.expected)}>Gunakan total tagihan</button>
-                    )}
-                  </div>
-                )}
+              </section>
+              <section className={s.scanSection}>
+                <h3>Rincian peserta</h3>
+                {allocated ? split(total, equal ? who(true).map(Number) : weights).map(
+                  (v: number, i: number) => (
+                    <div className={s.portion} key={i}>
+                      <span>{g.people[i]}</span><b>{currency(v)}</b>
+                    </div>
+                  ),
+                ) : <p>Pilih anggota dan periksa nominal setiap item.</p>}
               </section>
             </>
           )}
-          {valid &&
-            method !== "nominal" &&
-            split(total, equal ? who(true).map(Number) : weights).map(
-              (v: number, i: number) => (
-                <div className={s.line} key={i}>
-                  {g.people[i]}
-                  <b>{v ? currency(v) : "Rp -"}</b>
-                </div>
-              ),
-            )}
+          {valid && method === "equal" && split(total, weights).map(
+            (v: number, i: number) => (
+              <div className={s.line} key={i}>{g.people[i]}<b>{v ? currency(v) : "Rp -"}</b></div>
+            ),
+          )}
           <button className={s.save} disabled={!valid}>
             Simpan pengeluaran
           </button>
+          </>}
         </form>
-      )}
     </>
   );
 }

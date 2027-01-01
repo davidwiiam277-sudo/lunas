@@ -19,7 +19,7 @@ import Invite from "./Invite";
 import { settle } from "./ledger.js";
 import AppNavigation from "@/components/layout/AppNavigation";
 import layout from "@/features/history/components/HistoryScreen.module.css";
-import { visibleTransfers, balance, currency, type Group, type Snapshot } from "./model";
+import { isClosed, visibleTransfers, balance, currency, type Group, type Snapshot } from "./model";
 import s from "./Groups.module.css";
 
 const api = "/api/organizer/groups";
@@ -324,13 +324,13 @@ export default function Groups({
   const [memberId, setMemberId] = useState("");
   const [adding, setAdding] = useState(false);
   const [sharing, share] = useState(false),
-    [extras, menu] = useState(false);
+    [extras, menu] = useState("");
   const changeTab = (next: number) => {
     setMemberId("");
     setAdding(false);
     setTab(next);
     share(false);
-    menu(false);
+    menu("");
   };
 
   const [mode, show] = useState(invite ? "join" : "");
@@ -343,7 +343,7 @@ export default function Groups({
       setAdding(false);
       setTab(0);
       share(false);
-      menu(false);
+      menu("");
       show("");
       info("");
       setFriends([]);
@@ -389,7 +389,8 @@ export default function Groups({
       }
       if (body.action === "settle" || body.action === "reopen") changeTab(3);
       if (result.settled) askSupport();
-      if (body.action !== "create") info(result.message);
+      menu("");
+      if (body.action === "join") info(result.message);
     } catch (e) {
       info(e instanceof Error ? e.message : "Gagal menyimpan.");
       await load();
@@ -445,13 +446,14 @@ export default function Groups({
               <Icon name="people" />
               {g.people.length} anggota
             </div>
+            {g.description && <p className={s.description}>{g.description}</p>}
             <div className={s.commands}>
               {summary && (
                 <button
                   aria-expanded={sharing}
                   onClick={() => {
                     share(!sharing);
-                    menu(false);
+                    menu("");
                   }}
                 >
                   <Icon name="share" /> Bagikan
@@ -472,9 +474,9 @@ export default function Groups({
               )}
               <button
                 aria-label="Opsi grup"
-                aria-expanded={extras}
+                aria-expanded={!!extras}
                 onClick={() => {
-                  menu(!extras);
+                  info(""); menu("main");
                   share(false);
                 }}
               >
@@ -487,9 +489,60 @@ export default function Groups({
                 <GroupSummary group={g} summary={summary} />
               </Sheet>
             )}
-            {extras && (
-              <Sheet title="Unduh laporan" close={() => menu(false)}>
-                <Export report={() => groupReport(g)} />
+            {extras && summary && (
+              <Sheet title={extras === "edit" ? "Ubah informasi grup" :
+                extras === "balance" ? "Rincian saldo" : "Opsi grup"}
+                close={() => { menu(""); info(""); }}>
+                {msg && <p role="alert" className={s.warning}>{msg}</p>}
+                {extras === "edit" && owner ? (
+                  <form className={s.editGroup} onSubmit={e => {
+                    e.preventDefault();
+                    const fields = new FormData(e.currentTarget);
+                    void act({action:"editGroup", name:fields.get("name"),
+                      description:fields.get("description"), start:fields.get("start"), end:fields.get("end")});
+                  }}>
+                    <label>Nama grup<input name="name" required maxLength={60} defaultValue={g.name} /></label>
+                    <label>Deskripsi (opsional)<textarea name="description" maxLength={500} defaultValue={g.description} /></label>
+                    <div className={s.periodFields}>
+                      <label>Mulai<input type="date" name="start" defaultValue={g.start} /></label>
+                      <label>Selesai<input type="date" name="end" defaultValue={g.end} /></label>
+                    </div>
+                    <div className={s.formActions}>
+                      <button type="button" onClick={() => { info(""); menu("main"); }}>Batal</button>
+                      <button disabled={busy} className={s.primary}>Simpan</button>
+                    </div>
+                  </form>
+                ) : extras === "balance" ? (
+                  <>
+                    <div className={s.portion}>Total pengeluaran<b>{currency(summary.total)}</b></div>
+                    {summary.rows.map((r, i) => (
+                      <section className={s.balanceCard} key={g.members[i].id}>
+                        <div className={s.portion}>
+                          <span><i>{g.people[i].charAt(0).toUpperCase()}</i>{g.people[i]}{i === me && " (kamu)"}</span>
+                          <b className={r.net < 0 ? s.debit : s.credit}>
+                            {r.net < 0 ? "−" : r.net > 0 ? "+" : ""}{currency(Math.abs(r.net))}
+                          </b>
+                        </div>
+                        <div className={s.portion}>Dibayar<b>{currency(r.paid)}</b></div>
+                        <div className={s.portion}>Tanggungan<b>{currency(r.owed)}</b></div>
+                      </section>
+                    ))}
+                  </>
+                ) : (
+                  <div className={s.options}>
+                    {owner && <button onClick={() => menu("edit")}><Icon name="edit" /> Ubah informasi grup</button>}
+                    <button onClick={() => menu("balance")}><Icon name="chart" /> Rincian saldo</button>
+                    {owner && g.stage !== "active" && <button disabled={busy} onClick={() => {
+                      if (window.confirm("Buka kembali grup? Pembayaran yang sudah dikonfirmasi tetap tercatat."))
+                        void act({action:"reopen"});
+                    }}><Icon name="undo" /> Buka kembali</button>}
+                    <Export group report={() => groupReport(g)} />
+                    {owner && <button disabled={busy} className={s.removeGroup} onClick={() => {
+                      if (window.confirm("Hapus grup “" + g.name + "” untuk semua anggota? Grup dan riwayatnya tidak akan bisa diakses lagi."))
+                        void act({action:"deleteGroup"});
+                    }}><Icon name="trash" /> Hapus grup</button>}
+                  </div>
+                )}
               </Sheet>
             )}
             <nav className={s.tabs} aria-label="Bagian grup">
@@ -506,7 +559,7 @@ export default function Groups({
           </header>
         )}
         {status}
-        {msg && (
+        {msg && !extras && (
           <p role="status" className={s.notice}>
             {msg}
           </p>
@@ -668,7 +721,7 @@ export default function Groups({
                       <div>
                         {mine.net < 0 ? "Kamu kirim" : "Kamu terima"}
                         <b className={mine.net < 0 ? s.negative : s.positive}>
-                          {mine.net ? currency(Math.abs(mine.net)) : "Rp -"}
+                          {currency(Math.abs(mine.net))}
                         </b>
                       </div>
                     </div>
@@ -709,7 +762,7 @@ export default function Groups({
                     </div>
                     {!g.expenses.length && <p>Belum ada pengeluaran.</p>}
                     {(tab === 0 ? g.expenses.slice(0, 3) : g.expenses).map(
-                      (e) => (
+                      (e, index) => (
                         <details className={s.tx} key={e.id}>
                           <summary>
                             <span className={s.tile}>
@@ -742,7 +795,7 @@ export default function Groups({
                               ),
                           )}
                           {g.stage === "active" &&
-                            canEdit && (owner || me === e.author) && (
+                            !isClosed(g, index) && canEdit && (owner || me === e.author) && (
                               <button
                                 onClick={() => {
                                   if (
@@ -864,7 +917,7 @@ export default function Groups({
                     </div>
                     {g.stage === "active" && (
                       !g.expenses.length ? <p>Belum ada pengeluaran.</p> :
-                      summary?.rows.every(r => r.net === 0) && g.couple ? <p>Semua saldo lunas.</p> :
+                      !summary?.total ? <p>Semua saldo lunas.</p> :
                       owner ? <button className={s.settle} onClick={() => {
                         if (window.confirm("Hitung pelunasan dari saldo saat ini?"))
                           void act({ action: "settle" });

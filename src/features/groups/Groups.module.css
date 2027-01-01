@@ -33,7 +33,7 @@
   display: grid;
   gap: 6px;
   color: white;
-  background: linear-gradient(115deg, #064d4a, #107b70);
+  background: #08756a;
   border: none;
 }
 .total strong {
@@ -291,15 +291,7 @@
   border-color: #0f766e;
 }
 .hero {
-  background: #ddf7ee url("/bali.webp") right top / 100% 80% no-repeat;
-  background-image:
-    linear-gradient(0deg, #dff7ee 22%, transparent 56%),
-    linear-gradient(95deg, #dff7ee 15%, #dff7ee9c 49%, #dff7ee00 92%),
-    url("/bali.webp");
-  background-size:
-    100% 100%,
-    100% 100%,
-    auto 85%;
+  background: #dff7ee;
   border-radius: 19px;
   padding: 22px 18px;
   color: #45615c;
@@ -743,3 +735,28 @@ dialog.source {
 .groupHead .commands { flex-wrap: wrap; gap: 0 }
 .commands button + button { margin-left: 6px }
 .transfer > b { margin-left: auto }
+
+.portion { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; font-size:15px }
+.portion span, .description { overflow-wrap:anywhere; min-width:0 }
+.portion b { flex:none; font-variant-numeric:tabular-nums }
+.description { white-space:pre-wrap; color:#506962; margin:10px 0 }
+.sheet .panel > .line:first-child { border-bottom:1px solid #e4ebe8; padding-bottom:14px }
+.sheet .panel > .line:first-child button { border:0; width:32px; color:#18352e }
+.options, .options :global(.lunas-download) { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin:0 }
+.sheet .panel .options button, .formActions button {
+  display:flex; align-items:center; gap:10px; min-height:50px; width:100%; margin:0;
+  background:white; color:#192d27; font-size:15px; font-weight:650; border-radius:12px;
+}
+.sheet .panel .options .removeGroup { color:#b7472c }
+.sheet .panel .options button:hover { background:#f1faf6 }
+.balanceCard { display:grid; gap:10px; background:#effaf6; padding:16px; border-radius:16px; color:#345d53 }
+.balanceCard .portion:first-child { margin-bottom:6px; font-weight:600 }
+.balanceCard i { display:inline-grid; place-items:center; width:32px; height:32px; margin-right:8px; background:#d1f3e9; color:#08776b; border-radius:50%; font-style:normal }
+.balanceCard:nth-of-type(even) i { background:#e0ebfb; color:#365691 }
+.debit { color:#ad4128 }
+.credit { color:#067768 }
+.sheet .editGroup label { display:grid; gap:7px; font-weight:600; min-width:0 }
+.sheet .editGroup input,.sheet .editGroup textarea { min-width:0; width:100%; box-sizing:border-box; padding:12px; border-radius:12px; border:1px solid #d2dfdb; font-size:16px; font-weight:400 }
+.periodFields, .formActions { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.formActions { grid-template-columns:auto 1fr; border-top:1px solid #e4ebe8; padding-top:15px }
+@media(max-width:400px){ .periodFields { grid-template-columns:minmax(0,1fr) } .balanceCard .portion {font-size:13px} }

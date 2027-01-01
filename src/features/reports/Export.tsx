@@ -1,8 +1,9 @@
 "use client";
+import { Icon } from "@/features/groups/GroupVisuals";
 import { useState } from "react";
 import { makeFile, type Report } from "./report";
 import { askSupport } from "./Support";
-export default function Export({ report }: { report: () => Report }) {
+export default function Export({ report, group = false }: { report: () => Report; group?: boolean }) {
   const [busy, set] = useState(""),
     [error, fail] = useState(false);
   async function download(kind: "pdf" | "xlsx") {
@@ -31,13 +32,14 @@ export default function Export({ report }: { report: () => Report }) {
   }
   return (
     <div className="lunas-download">
-      {(["pdf", "xlsx"] as const).map((k) => (
+      {(group ? ["xlsx", "pdf"] as const : ["pdf", "xlsx"] as const).map((k) => (
         <button
           key={k}
           disabled={!!busy}
           onClick={() => download(k)}
           type="button"
         >
+          {group && <Icon name={k === "pdf" ? "file" : "grid"} />}
           {busy === k
             ? "Menyiapkan…"
             : "Unduh " + (k === "pdf" ? "PDF" : "Excel")}

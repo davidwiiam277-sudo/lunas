@@ -45,7 +45,7 @@ export async function GET() {
       events: events.data.filter(
         (event) => auth.context.identityType !== "anonymous" || !event.group_id,
       ),
-      groups: (groups.data as unknown as RecordRow[]).map((row) => {
+      groups: (groups.data as unknown as RecordRow[]).filter(row => !row.document.deleted).map((row) => {
         const g = row.document;
         if (g.members[0].id !== me) {
           g.invite = "";
@@ -92,7 +92,7 @@ export async function POST(req: Request) {
         .maybeSingle();
       if (result.error) return unavailable();
       row = result.data as unknown as RecordRow | null;
-      if (!row || (!join && !row.document.members.some((m) => m.id === me)))
+      if (!row || row.document.deleted || (!join && !row.document.members.some((m) => m.id === me)))
         throw new Invalid("Grup tidak ditemukan.");
       if (!join && row.revision !== body.revision) return stale();
     }
@@ -124,7 +124,7 @@ export async function POST(req: Request) {
     });
     if (error) return error.code === "40001" ? stale() : unavailable();
     const recipients = audience.filter((id) => id !== me);
-    if (["join","report"].includes(body.action) && recipients.length)
+    if (["join","report","expense"].includes(body.action) && recipients.length)
       after(async () => {
         const { data } = await db
           .from("push_subscriptions")
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
               sub as { endpoint: string; p256dh: string; auth: string },
               {
                 title: "LUNAS · Shared Expenses",
-                body: "Ada aktivitas grup baru. Ketuk untuk melihat detail.",
+                body: body.action === "expense" ? "Ada pengeluaran baru di grupmu." : "Ada aktivitas grup baru. Ketuk untuk melihat detail.",
                 url: "/?activity=1",
               },
             ),
@@ -144,7 +144,7 @@ export async function POST(req: Request) {
         );
       });
     return reply({
-      id: join ? null : gid,settled:["settle","confirm","recordPayment"].includes(body.action)&&!group.due.length,
+      id: join || group.deleted ? null : gid,settled:["settle","confirm","recordPayment"].includes(body.action)&&!group.due.length,
       message: join
         ? "Permintaan terkirim. Grup akan muncul setelah disetujui."
         : note,

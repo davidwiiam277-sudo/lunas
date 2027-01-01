@@ -348,7 +348,7 @@ body .lb-totalAmount{font-size:30px;color:#08796b;letter-spacing:-1px}
 body section button[data-notice].unseen {background:#effaf5;border-radius:14px;padding:14px}
 body section button[data-notice].unseen:before{flex:none}
 body .older-label{color:#647a72;font-size:13px;margin:18px 0 4px}
-body section button.payment-surface,body article.payment-surface{background:linear-gradient(115deg,#e1f8ef,white);border-radius:18px;padding:16px}
+body section button.payment-surface,body article.payment-surface{background:#fff;border-radius:18px;padding:16px}
 body .lb-main .lb-sectionHeading>div{width:100%}
 body .lb-main .lb-sectionHeading p{display:block;color:#536d64;font-size:14px;line-height:1.5;margin:6px 0}
 .lb-sectionHeading progress{display:block;width:100%;height:5px;accent-color:#078174;margin:12px 0;border:none;border-radius:8px;overflow:hidden;background:#e2f1ec}

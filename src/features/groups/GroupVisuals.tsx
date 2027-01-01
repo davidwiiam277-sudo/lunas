@@ -1,4 +1,10 @@
 const shapes = {
+  edit: "M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-6 2zM14 6l4 4",
+  chart: "M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8",
+  undo: "M3 4v6h6M3 10a9 9 0 1 1 1 7",
+  trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
+  grid: "M3 4h18v16H3zM3 10h18M3 15h18M10 4v16",
+  file: "M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6",
   calendar:
     "M4 5h16v16H4z M4 10h16 M8 3v4m8-4v4 M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1",
   people:

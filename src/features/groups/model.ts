@@ -9,6 +9,9 @@ type Transfer = {
   date?: string;
 };
 export type Group = {
+  description?: string;
+  deleted?: boolean;
+  closed?: { expenses: number; payments: number };
   name: string;
   members: Person[];
   people: string[];
@@ -55,7 +58,23 @@ export function balance(g: Group): {
   total: number;
   rows: { net: number; name: string; paid: number; owed: number }[];
 } {
-  return ledger(g);
+  const closed = closedPeriod(g);
+  return ledger({
+    ...g,
+    expenses: g.expenses.slice(0, g.expenses.length - closed.expenses),
+    payments: g.payments.slice(closed.payments),
+  });
+}
+// Expenses are prepended, transfers appended. Keep the original records for exports.
+function closedPeriod(g: Group) {
+  if (g.closed) return g.closed;
+  if (g.stage === "done" || (g.couple && g.stage === "active" &&
+      g.payments.length && ledger(g).rows.every((r: {net:number}) => !r.net)))
+    return { expenses: g.expenses.length, payments: g.payments.length };
+  return { expenses: 0, payments: 0 };
+}
+export function isClosed(g: Group, index: number) {
+  return index >= g.expenses.length - closedPeriod(g).expenses;
 }
 export class Invalid extends Error {}
 function check(
@@ -132,6 +151,8 @@ export function change(
   const g = structuredClone(old),
     i = g.members.findIndex((m) => m.id === user),
     owner = i === 0;
+  check(!g.deleted, "Grup tidak ditemukan.");
+  g.closed = closedPeriod(g);
   let audience = g.members.filter((m) => !m.vacant).map((m) => m.id);
   let note = "";
   if (action === "join") {
@@ -162,6 +183,29 @@ export function change(
     check(i >= 0);
     const actor = g.people[i];
     switch (action) {
+      case "editGroup": {
+        check(owner);
+        const start = b.start ? day(b.start) : "";
+        const end = b.end ? day(b.end) : "";
+        check((!start && !end) || (start && end && start <= end &&
+          g.expenses.every(e => start <= e.date && e.date <= end)),
+          "Periode harus mencakup seluruh tanggal transaksi.");
+        g.name = label(b.name);
+        g.description = typeof b.description === "string" ? b.description.trim().slice(0, 500) : "";
+        g.start = start;
+        g.end = end;
+        g.couple = !end;
+        note = actor + " mengubah informasi grup";
+        break;
+      }
+      case "deleteGroup": {
+        check(owner);
+        check(!g.due.some(t => t.state === "pending"), "Tinjau konfirmasi yang tertunda dulu.");
+        g.deleted = true;
+        g.invite = crypto.randomUUID();
+        note = actor + " menghapus grup";
+        break;
+      }
       case "approve":
       case "deny": {
         check(owner && g.stage === "active");
@@ -325,8 +369,9 @@ export function change(
           items,
           author: i,
         });
+        audience = audience.filter(id => id !== user);
         note =
-          actor +
+          "Pengeluaran baru · " + actor +
           " menambahkan " +
           name +
           " · " +
@@ -338,7 +383,7 @@ export function change(
       case "remove": {
         check(!g.members[i].readOnly, "Akses edit pengeluaran sudah dicabut.");
         const e = g.expenses.find((x) => x.id === b.target);
-        check(e && (owner || e.author === i) && g.stage === "active");
+        check(e && !isClosed(g, g.expenses.indexOf(e)) && (owner || e.author === i) && g.stage === "active");
         g.expenses = g.expenses.filter((x) => x.id !== b.target);
         note = actor + " menghapus " + e.name + " · " + currency(e.amount);
         break;
@@ -347,7 +392,7 @@ export function change(
         check(
           owner &&
             g.stage === "active" &&
-            g.expenses.length &&
+            g.expenses.length > g.closed.expenses &&
             !g.requests.length,
           "Selesaikan permintaan anggota dan masukkan pengeluaran dulu.",
         );
@@ -414,6 +459,10 @@ export function change(
       default:
         throw new Invalid("Tindakan tidak dikenal.");
     }
+  }
+  if ((action === "settle" || action === "confirm" || action === "recordPayment") &&
+      !g.due.length && ledger(g).rows.every((r: {net:number}) => r.net === 0)) {
+    g.closed = { expenses: g.expenses.length, payments: g.payments.length };
   }
   return { group: g, note, audience };
 }
