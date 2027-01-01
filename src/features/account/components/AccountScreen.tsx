@@ -347,7 +347,7 @@ export default function AccountScreen({
                 </span>
                 <span className={styles.settingText}>
                   <strong>Kontak Developer</strong>
-                  <small>Kirim saran lewat Gmail</small>
+                  <small>Kirim saran dan masukan untuk developer</small>
                 </span>
               </a>
               <button
