@@ -1,4 +1,4 @@
-
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOrganizer } from "@/server/auth/require-organizer";
 import { apiErrorResponse } from "@/server/errors/api-error";
 import {
@@ -250,6 +250,12 @@ export async function POST(request: Request) {
     );
   }
 
+  if (request.headers.get("sec-fetch-site") === "cross-site") {
+    return errorResponse("FORBIDDEN", "Permintaan tidak valid.", 403);
+  }
+  const account = auth.context.user.id;
+  const lease = crypto.randomUUID();
+  let reserved = false;
   try {
     // 1. CEK KUOTA SEBELUM PROSES OCR
 
@@ -323,6 +329,16 @@ export async function POST(request: Request) {
         400,
       );
     }
+
+    // Serialize calls across instances and recheck quota inside the slot.
+    const slot = await createAdminClient().rpc("reserve_ocr_slot", { account, lease });
+    if (slot.error) throw new Error("OCR_QUOTA_SERVICE_UNAVAILABLE");
+    if (slot.data !== true) {
+      return errorResponse("OCR_BUSY", "Tunggu sebentar sebelum mencoba lagi.", 429);
+    }
+    reserved = true;
+    const current = await getMonthlyOcrQuota(auth.context.supabase);
+    if (current.remaining <= 0) return quotaExhaustedResponse(current);
 
     // 3. OCR SPACE
 
@@ -520,6 +536,16 @@ export async function POST(request: Request) {
       "Terjadi kesalahan saat memproses gambar struk.",
       500,
     );
+  } finally {
+    if (reserved) {
+      try {
+        const { error } = await createAdminClient().from("ocr_scan_slots")
+          .update({ busy_until: new Date(0).toISOString() })
+          .eq("account_id", account).eq("lease_id", lease);
+        if (error) console.warn("[OCR] Slot release deferred");
+      } catch {
+        console.warn("[OCR] Slot will expire automatically");
+      }
+    }
   }
 }
-

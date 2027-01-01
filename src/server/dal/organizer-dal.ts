@@ -24,6 +24,7 @@ export async function getOrganizerBills(
     const { data, error } = await context.supabase
         .from("bills")
         .select(ORGANIZER_BILL_COLUMNS)
+        .eq("owner_id", context.user.id)
         .order("updated_at", { ascending: false });
 
     if (error) {
@@ -48,6 +49,7 @@ export async function getOrganizerBillById(
     const { data, error } = await context.supabase
         .from("bills")
         .select(ORGANIZER_BILL_COLUMNS)
+        .eq("owner_id", context.user.id)
         .eq("id", billId)
         .maybeSingle();
 

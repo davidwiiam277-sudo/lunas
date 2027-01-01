@@ -232,6 +232,13 @@ export async function GET(
       );
     }
 
+    const parts = String(proof.storage_path).split("/");
+    if (parts.length !== 4 || parts[0] !== "payment-proofs" ||
+        parts[1].toLowerCase() !== billId.toLowerCase() ||
+        parts[2].toLowerCase() !== proof.participant_id.toLowerCase() ||
+        !/^[a-f0-9-]{36}\.(jpg|jpeg|png|webp|pdf)$/i.test(parts[3])) {
+      return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
     const file = await downloadPaymentProof(proof.storage_path);
 
     if (
@@ -274,6 +281,8 @@ export async function GET(
         ),
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "Referrer-Policy": "no-referrer",
         "Referrer-Policy": "no-referrer",
         "Cross-Origin-Resource-Policy": "same-origin",
       },

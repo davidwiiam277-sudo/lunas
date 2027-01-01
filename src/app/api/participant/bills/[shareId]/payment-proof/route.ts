@@ -1,3 +1,4 @@
+import sharp from "sharp";
 
 import { createClient } from "@/lib/supabase/server";
 import { hashShareToken } from "@/server/security/share-token";
@@ -419,6 +420,29 @@ export async function POST(
         "Peserta hanya dapat mengunggah bukti saat status pembayaran Unpaid.",
         409
       );
+    }
+
+    // Decode only after validating the bill, participant and payment state.
+    if (file.type === "application/pdf") {
+      const pdf = Buffer.from(fileBuffer).toString("latin1");
+      const names = pdf.replace(/#([0-9a-f]{2})/gi, (_, hex) =>
+        String.fromCharCode(parseInt(hex, 16)));
+      if (!/^%PDF-\d\.\d/.test(pdf) || !/startxref\s+\d+\s+%%EOF\s*$/.test(pdf) ||
+          /\/(?:JavaScript|JS|Launch|EmbeddedFile|RichMedia|XFA)\b/i.test(names)) {
+        return errorResponse("INVALID_FILE_CONTENT", "Gunakan PDF bukti pembayaran biasa atau gambar.", 400);
+      }
+    } else {
+      try {
+        const image = sharp(fileBuffer, { limitInputPixels: 50_000_000, failOn: "error" });
+        const meta = await image.metadata();
+        if ("image/" + meta.format !== file.type || (meta.pages ?? 1) > 1) {
+          throw new Error("Invalid proof format");
+        }
+        await image.resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true })
+          .raw().toBuffer();
+      } catch {
+        return errorResponse("INVALID_FILE_CONTENT", "Gambar bukti pembayaran tidak valid.", 400);
+      }
     }
 
     const storagePath = [

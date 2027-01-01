@@ -40,7 +40,9 @@ export async function GET() {
         .limit(100),
     ]);
     if (groups.error || events.error) return unavailable();
-    const visible = (groups.data as unknown as RecordRow[]).filter(row => !row.document.deleted);
+    const visible = (groups.data as unknown as RecordRow[]).filter(row =>
+      !row.document.deleted && row.document.members.some(member => member.id === me)
+    );
     // Older documents lack a creation timestamp. The original event is saved
     // in the same transaction, including for members who joined afterwards.
     const legacy = visible.filter(row => !row.document.createdAt && row.revision > 1);
