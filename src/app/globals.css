@@ -360,7 +360,7 @@ body .expense-method{display:flex;width:100%;max-width:none;margin:0}
 body form .expense-method button{flex:1;min-width:0;padding:10px 2px;font-size:13px}
 body .rupiah{display:flex;align-items:center;gap:10px;border:1px solid #d5e5df;border-radius:12px;padding:0 14px;background:white;color:#517067}
 body .rupiah:focus-within{outline:2px solid #078174}
-body label .rupiah input[type=number]{flex:1;min-width:0;border:0;box-shadow:none;outline:none;padding:12px 0;margin:0;background:none}
+body label .rupiah input{flex:1;min-width:0;border:0;box-shadow:none;outline:none;padding:12px 0;margin:0;background:none}
 body form .lunas-tabs button[aria-pressed=true]{background:var(--color-primary);color:white}
 body form .lunas-tabs button{border:0;background:transparent}
 
@@ -386,7 +386,7 @@ body .pick-inline button[aria-pressed=true],body .pick-dialog .pick-options butt
 .pick-options{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 14px}
 .scan-warning{font-size:14px;line-height:1.55;padding:14px;border-radius:14px;background:#fff6e3;color:#774a09;overflow-wrap:anywhere}
 body .rupiah>span:first-child{flex:none;white-space:nowrap}
-body .rupiah input{width:0}
+body .rupiah input{flex:1 1 auto;min-width:0}
 .bill-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 body .bill-toolbar .flow-back{margin:0}
 .bill-options{position:relative}
