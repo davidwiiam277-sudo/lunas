@@ -6,6 +6,7 @@ import NextImage from "next/image";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "./OrganizerBillDetailScreen.module.css";
+import { BillLinkBox, WhatsAppShareButton } from "./BillShareScreen";
 
 import AppNavigation from "@/components/layout/AppNavigation";
 
@@ -793,50 +794,17 @@ export default function OrganizerBillDetailScreen({
           </section>
 
 
-          <details className="lb-fold"><summary>Tautan tagihan</summary>
-            <div className={styles.sectionHeading+" lb-sectionHeading"}>
-              <div>
-                <h2>Link Tagihan</h2>
-                <p>
-                  {isCompleted
-                    ? "Tagihan sudah selesai. Peserta tetap dapat membuka link untuk melihat detail tagihan dan status pembayaran, tetapi tidak dapat mengirim konfirmasi atau bukti pembayaran."
-                    : "Bagikan link ini agar peserta dapat melihat tagihan dan mengonfirmasi pembayaran."}
-                </p>
-              </div>
-            </div>
-
-            <div className={styles.shareLinkCard+" lb-shareLinkCard"}>
-              {shareLink ? (
-                <p className={styles.shareLinkValue+" lb-shareLinkValue"}>
-                  {shareLink}
-                </p>
-              ) : (
-                <p className={styles.emptyText}>
-                  Link tagihan belum tersedia.
-                </p>
-              )}
-
-              <div className={styles.shareLinkActions}>
-                <button
-                  type="button"
-                  className={styles.copyShareButton}
-                  disabled={!shareLink || busy}
-                  onClick={handleCopyShareLink}
-                >
-                  {copiedLink ? "Tersalin" : "Salin Link"}
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.whatsappShareButton}
-                  disabled={!shareLink || busy}
-                  onClick={handleShareWhatsApp}
-                >
-                  Bagikan via WhatsApp
-                </button>
-              </div>
-            </div>
-          </details>
+          <section className={styles.linkCard} aria-label="Link Tagihan">
+            {shareLink ? (
+              <>
+                <BillLinkBox billLink={shareLink} copied={copiedLink}
+                  onCopy={handleCopyShareLink} disabled={busy} />
+                <WhatsAppShareButton onShare={handleShareWhatsApp} disabled={busy} />
+              </>
+            ) : (
+              <p className={styles.emptyText}>Link tagihan belum tersedia.</p>
+            )}
+          </section>
 
           <details className="lb-fold"><summary>Tujuan Pembayaran</summary>
             <div className={styles.sectionHeading+" lb-sectionHeading"}>

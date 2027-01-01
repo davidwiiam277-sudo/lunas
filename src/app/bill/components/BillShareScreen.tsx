@@ -121,21 +121,7 @@ export default function BillShareScreen({
 
             {/* BILL LINK */}
             <div className={styles.linkSection}>
-              <label htmlFor="bill-link">Link Tagihan</label>
-
-              <div className={styles.linkBox}>
-                <span id="bill-link" title={billLink}>
-                  {billLink}
-                </span>
-
-                <button
-                  type="button"
-                  className={styles.copyButton}
-                  onClick={handleCopyLink}
-                >
-                  {copied ? "Tersalin" : "Salin Link"}
-                </button>
-              </div>
+              <BillLinkBox billLink={billLink} copied={copied} onCopy={handleCopyLink} />
 
               {copied && (
                 <p className={styles.copyMessage} role="status">
@@ -152,17 +138,7 @@ export default function BillShareScreen({
 
             {/* SHARE ACTIONS */}
             <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.whatsappButton}
-                onClick={handleWhatsAppShare}
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12.04 2C6.53 2 2.05 6.48 2.05 11.99c0 1.76.46 3.48 1.34 5L2 22l5.15-1.35a9.97 9.97 0 0 0 4.88 1.27h.01c5.51 0 9.99-4.48 9.99-9.99A9.93 9.93 0 0 0 19.1 4.9 9.93 9.93 0 0 0 12.04 2Zm0 18.22h-.01a8.27 8.27 0 0 1-4.22-1.16l-.3-.18-3.06.8.82-2.98-.2-.31a8.26 8.26 0 1 1 6.97 3.83Zm4.54-6.19c-.25-.13-1.48-.73-1.71-.81-.23-.08-.4-.13-.57.13-.17.25-.65.81-.8.98-.15.17-.3.19-.55.06-.25-.13-1.05-.39-2-.1-.74-.67-1.24-1.5-1.39-1.75-.15-.25-.02-.39.11-.52.11-.11.25-.3.38-.44.13-.15.17-.25.25-.42.08-.17.04-.32-.02-.44-.06-.13-.57-1.37-.78-1.88-.2-.49-.41-.42-.57-.43h-.49c-.17 0-.44.06-.67.32-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.42 1.44.53.61.19 1.16.16 1.59.1.49-.07 1.48-.61 1.69-1.2.21-.59.21-1.09.15-1.2-.06-.11-.23-.17-.48-.3Z" />
-                </svg>
-
-                <span>Bagikan melalui WhatsApp</span>
-              </button>
+              <WhatsAppShareButton onShare={handleWhatsAppShare} />
 
               <button
                 type="button"
@@ -185,3 +161,54 @@ export default function BillShareScreen({
   );
 }
 
+
+export function BillLinkBox({ billLink, copied, onCopy, disabled = false }: {
+  billLink: string;
+  copied: boolean;
+  onCopy: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <>
+      <label htmlFor="bill-link">Link Tagihan</label>
+
+      <div className={styles.linkBox}>
+        <span id="bill-link" title={billLink} onClick={e => {
+          const selection = window.getSelection();
+          selection?.selectAllChildren(e.currentTarget);
+        }}>
+          {billLink}
+        </span>
+
+        <button
+          type="button"
+          className={styles.copyButton}
+          disabled={disabled}
+          onClick={onCopy}
+        >
+          {copied ? "Tersalin" : "Salin Link"}
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function WhatsAppShareButton({ onShare, disabled = false }: {
+  onShare: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.whatsappButton}
+      disabled={disabled}
+      onClick={onShare}
+    >
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12.04 2C6.53 2 2.05 6.48 2.05 11.99c0 1.76.46 3.48 1.34 5L2 22l5.15-1.35a9.97 9.97 0 0 0 4.88 1.27h.01c5.51 0 9.99-4.48 9.99-9.99A9.93 9.93 0 0 0 19.1 4.9 9.93 9.93 0 0 0 12.04 2Zm0 18.22h-.01a8.27 8.27 0 0 1-4.22-1.16l-.3-.18-3.06.8.82-2.98-.2-.31a8.26 8.26 0 1 1 6.97 3.83Zm4.54-6.19c-.25-.13-1.48-.73-1.71-.81-.23-.08-.4-.13-.57.13-.17.25-.65.81-.8.98-.15.17-.3.19-.55.06-.25-.13-1.05-.39-2-.1-.74-.67-1.24-1.5-1.39-1.75-.15-.25-.02-.39.11-.52.11-.11.25-.3.38-.44.13-.15.17-.25.25-.42.08-.17.04-.32-.02-.44-.06-.13-.57-1.37-.78-1.88-.2-.49-.41-.42-.57-.43h-.49c-.17 0-.44.06-.67.32-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.42 1.44.53.61.19 1.16.16 1.59.1.49-.07 1.48-.61 1.69-1.2.21-.59.21-1.09.15-1.2-.06-.11-.23-.17-.48-.3Z" />
+      </svg>
+
+      <span>Bagikan melalui WhatsApp</span>
+    </button>
+  );
+}
