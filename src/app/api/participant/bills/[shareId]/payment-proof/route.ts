@@ -1,4 +1,3 @@
-import sharp from "sharp";
 
 import { createClient } from "@/lib/supabase/server";
 import { hashShareToken } from "@/server/security/share-token";
@@ -425,22 +424,22 @@ export async function POST(
     // Decode only after validating the bill, participant and payment state.
     if (file.type === "application/pdf") {
       const pdf = Buffer.from(fileBuffer).toString("latin1");
-      const names = pdf.replace(/#([0-9a-f]{2})/gi, (_, hex) =>
+      const names = pdf.replace(/#([0-9a-f]{2})/gi, (_: string, hex: string) =>
         String.fromCharCode(parseInt(hex, 16)));
       if (!/^%PDF-\d\.\d/.test(pdf) || !/startxref\s+\d+\s+%%EOF\s*$/.test(pdf) ||
           /\/(?:JavaScript|JS|Launch|EmbeddedFile|RichMedia|XFA)\b/i.test(names)) {
         return errorResponse("INVALID_FILE_CONTENT", "Gunakan PDF bukti pembayaran biasa atau gambar.", 400);
       }
     } else {
-      try {
-        const image = sharp(fileBuffer, { limitInputPixels: 50_000_000, failOn: "error" });
-        const meta = await image.metadata();
-        if ("image/" + meta.format !== file.type || (meta.pages ?? 1) > 1) {
-          throw new Error("Invalid proof format");
-        }
-        await image.resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true })
-          .raw().toBuffer();
-      } catch {
+      const bytes = Buffer.from(fileBuffer);
+      const intact = file.type === "image/jpeg"
+        ? bytes.lastIndexOf(Buffer.from([0xff, 0xd9])) > 3
+        : file.type === "image/png"
+          ? bytes.length >= 45 && bytes.toString("ascii", 12, 16) === "IHDR" &&
+            bytes.subarray(-12).toString("hex") === "0000000049454e44ae426082"
+          : bytes.length >= 20 && bytes.readUInt32LE(4) + 8 === bytes.length &&
+            ["VP8 ", "VP8L", "VP8X"].includes(bytes.toString("ascii", 12, 16));
+      if (!intact) {
         return errorResponse("INVALID_FILE_CONTENT", "Gambar bukti pembayaran tidak valid.", 400);
       }
     }
