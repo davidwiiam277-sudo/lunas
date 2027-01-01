@@ -344,7 +344,7 @@ export default function AccountScreen({
                   </svg>
                 </span>
                 <span className={styles.settingText}>
-                  <strong>Saran dan masukan</strong>
+                  <strong>Kontak Developer</strong>
                   <small>lunas.verify@gmail.com</small>
                 </span>
               </a>
