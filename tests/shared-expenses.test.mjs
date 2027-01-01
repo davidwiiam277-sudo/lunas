@@ -102,7 +102,7 @@ test("1000 variasi pembagian selalu seimbang setelah pelunasan", () => {
   }
 });
 const { receiptTotal } = api;
-test("Pasangan tetap aktif, nominal terkunci dan pembayaran lama tidak ditagih ulang", () => {
+test("Grup tanpa batas tetap aktif, nominal terkunci dan pembayaran lama tidak ditagih ulang", () => {
   const g = seed()[1];
   startSettlement(g);
   g.expenses.unshift({

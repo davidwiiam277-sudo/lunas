@@ -896,7 +896,7 @@ export default function Groups({
                     </div>
                     {g.stage === "active" && (owner ? (
                       <button className={s.settle} onClick={() => {
-                        if (window.confirm("Mulai pelunasan? Pengeluaran dibekukan sampai grup dibuka kembali."))
+                        if (window.confirm(g.couple ? "Pengeluaran dijeda selama pelunasan. Setelah lunas, grup otomatis aktif lagi dengan saldo nol." : "Mulai pelunasan? Setelah lunas, grup selesai."))
                           void act({ action: "settle" });
                       }}><Icon name="settle" /> Mulai pelunasan</button>
                     ) : <p>Menunggu pemilik memulai pelunasan.</p>)}

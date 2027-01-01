@@ -84,7 +84,8 @@ function closedPeriod(g: Group) {
 }
 export function canDeleteGroup(g: Group, user: string) {
   return g.members[0].id === user && !g.deleted &&
-    g.stage === "done" &&
+    (g.stage === "done" || (g.couple && g.stage === "active" && !g.requests.length &&
+      g.expenses.length > 0 && closedPeriod(g).expenses === g.expenses.length)) &&
     !g.due.length && ledger(g).rows.every((r: { net: number }) => r.net === 0);
 }
 export function isClosed(g: Group, index: number) {
@@ -219,7 +220,7 @@ export function change(
       }
       case "deleteCompleted":
       case "deleteGroup": {
-        check(canDeleteGroup(g, user), "Hanya pemilik bisa menghapus grup berstatus Lunas.");
+        check(canDeleteGroup(g, user), "Hanya pemilik bisa menghapus grup yang sudah lunas.");
         check(!g.due.some(t => t.state === "pending"), "Tinjau konfirmasi yang tertunda dulu.");
         g.deleted = true;
         g.invite = crypto.randomUUID();
@@ -521,7 +522,7 @@ export function change(
       !g.due.length) {
     // Older groups could receive expenses during settlement.
     g.due = settle(g) as Group["due"];
-    g.stage = g.due.length ? "settlement" : "done";
+    g.stage = g.due.length ? "settlement" : g.couple ? "active" : "done";
     if (!g.due.length) {
       if (g.closed.expenses !== g.expenses.length || g.closed.payments !== g.payments.length)
         g.priorClose = g.closed;

@@ -1,5 +1,6 @@
 
 "use client";
+import { displayBillDate } from "@/features/bill/lib/billDate";
 import ParticipantLoading from "../ParticipantLoading";
 import {useRouter} from "next/navigation";
 
@@ -455,7 +456,7 @@ function ParticipantPaymentContent({ shareId }: { shareId: string }) {
               <span className={styles.eyebrow}>LUNAS</span>
               <h1>{billDisplayName}</h1>
               {billDate && (
-                <p>{billDate}</p>
+                <p>{displayBillDate(billDate)}</p>
               )}
             </div>
             <span className={styles.activeBadge}>
@@ -510,7 +511,7 @@ function ParticipantPaymentContent({ shareId }: { shareId: string }) {
                 <div><span>Pajak</span><strong>{formatRupiah(paymentDetails.tax)}</strong></div>
               )}
               {paymentDetails.serviceCharge > 0 && (
-                <div><span>Service charge</span><strong>{formatRupiah(paymentDetails.serviceCharge)}</strong></div>
+                <div><span>Biaya layanan</span><strong>{formatRupiah(paymentDetails.serviceCharge)}</strong></div>
               )}
               {paymentDetails.discount > 0 && (
                 <div><span>Diskon</span>

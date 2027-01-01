@@ -1,4 +1,5 @@
 
+import { queueDraft } from "./draftSync";
 import { deletePaymentDataForBill } from "./paymentProofStorage";
 
 // =====================================================
@@ -235,6 +236,7 @@ export function claimLegacyDraftsForOwner(
       // Rollback seluruh perubahan jika penulisan gagal.
       for (const change of changes) {
         try {
+          if (localStorage.getItem(change.key) !== change.nextValue) continue;
           localStorage.setItem(
             change.key,
             change.previousValue
@@ -327,7 +329,30 @@ export function cancelGuestDraftMigration(): void {
 // COMPLETE GUEST DRAFT MIGRATION
 // =====================================================
 
-export function completeGuestDraftMigration(
+export async function verifyAndMergeGuestDrafts(target: string): Promise<boolean> {
+  try {
+    const raw = localStorage.getItem(GUEST_DRAFT_MIGRATION_KEY);
+    if (!raw) return true;
+    const source = JSON.parse(raw).sourceUserId;
+    if (!source || currentDraftOwnerId !== target) return false;
+    if (source !== target) {
+      const response = await fetch("/api/auth/migration-ticket/receipt", {
+        method: "POST", cache: "no-store", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({source, target}),
+      });
+      if (!response.ok || (await response.json()).verified !== true) return false;
+    }
+    if (localStorage.getItem(GUEST_DRAFT_MIGRATION_KEY) !== raw) {
+      return localStorage.getItem(GUEST_DRAFT_MIGRATION_KEY) === null && currentDraftOwnerId === target;
+    }
+    return completeGuestDraftMigration(target);
+  } catch {
+    return false;
+  }
+}
+
+function completeGuestDraftMigration(
   targetUserId: string
 ): boolean {
   if (
@@ -344,7 +369,7 @@ export function completeGuestDraftMigration(
     nextValue: string;
   }> = [];
 
-  let draftsWritten = false;
+  let draftsWritten = 0;
 
   try {
     const raw = localStorage.getItem(
@@ -414,9 +439,8 @@ export function completeGuestDraftMigration(
         change.key,
         change.nextValue
       );
+      draftsWritten++;
     }
-
-    draftsWritten = true;
 
     // Gabungkan Payment Destinations.
     const paymentMigrationSuccess =
@@ -446,8 +470,9 @@ export function completeGuestDraftMigration(
     // Jika proses gagal setelah draft dipindahkan,
     // kembalikan seluruh draft ke owner sebelumnya.
     if (draftsWritten) {
-      for (const change of changes) {
+      for (const change of changes.slice(0, draftsWritten).reverse()) {
         try {
+          if (localStorage.getItem(change.key) !== change.nextValue) continue;
           localStorage.setItem(
             change.key,
             change.previousValue
@@ -1112,6 +1137,7 @@ export function updateDraftBill(
       JSON.stringify(updatedDraft)
     );
 
+    queueDraft(updatedDraft);
     return updatedDraft;
   } catch (error) {
     console.error("Failed to update draft bill:", error);
@@ -1163,6 +1189,7 @@ export function deleteDraftBill(draftId: string): boolean {
       `${DRAFT_STORAGE_PREFIX}${draftId}`
     );
 
+    queueDraft(existingDraft, true);
     clearActiveDraftId(draftId);
 
     void deleteDraftReceiptFile(draftId);

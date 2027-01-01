@@ -18,7 +18,7 @@
   /* Text */
   --color-text-primary: #14231f;
   --color-text-secondary: #64756f;
-  --color-text-muted: #899891;
+  --color-text-muted: #596e66;
 
   /* Borders */
   --color-border: #dce7e1;
@@ -284,7 +284,7 @@ main.lunas-surface > div.lunas-inner {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  color: var(--color-text-secondary);
+  color: #495f57;
   border-radius: 11px;
 }
 .lunas-tabs button[aria-pressed="true"] {

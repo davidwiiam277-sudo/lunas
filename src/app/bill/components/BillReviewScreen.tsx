@@ -520,15 +520,11 @@ const handleContinue = () => {
           </header>
 
           {/* PROGRESS: 03 / 04 */}
-          <BillProgress step={3} label="Cek tagihan" />
+          <BillProgress step={3} label="Cek tagihan sebelum dibagikan" />
 
           {/* INTRO */}
           <section className={styles.intro+" flow-intro"}>
             <h1>Review Tagihan</h1>
-            <p>
-              Periksa kembali informasi dan rincian tagihan
-              sebelum membagikannya kepada peserta.
-            </p>
           </section>
 
           <div className={styles.cardStack}>
@@ -608,7 +604,7 @@ const handleContinue = () => {
                       )}
                       {service > 0 && (
                         <div className={styles.breakdownRow}>
-                          <span>Service charge</span><span>{formatRupiah(service)}</span>
+                          <span>Biaya layanan</span><span>{formatRupiah(service)}</span>
                         </div>
                       )}
                       {discount > 0 && (
@@ -649,7 +645,7 @@ const handleContinue = () => {
                 )}
                 {charges.serviceCharge.amount > 0 && (
                   <div className={styles.summaryRow}>
-                    <span>Service charge</span><strong>{formatRupiah(charges.serviceCharge.amount)}</strong>
+                    <span>Biaya layanan</span><strong>{formatRupiah(charges.serviceCharge.amount)}</strong>
                   </div>
                 )}
                 {charges.discount.amount > 0 && (

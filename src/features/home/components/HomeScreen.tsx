@@ -251,7 +251,7 @@ export default function HomeScreen({
         </section>
 
         <footer className={styles.footer}>
-          <span>© 2026 LUNAS</span>
+          <span>© 2027 LUNAS</span>
         </footer>
 
         {isScanSourceOpen && (

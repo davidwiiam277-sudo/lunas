@@ -1,5 +1,6 @@
 
 "use client";
+import { displayBillDate } from "@/features/bill/lib/billDate";
 import {useRouter} from "next/navigation";
 
 import { useState } from "react";
@@ -81,7 +82,7 @@ export default function ParticipantIdentityScreen({
               {billDate && (
                 <div className={styles.detailRow}>
                   <span>Tanggal</span>
-                  <strong>{billDate}</strong>
+                  <strong>{displayBillDate(billDate)}</strong>
                 </div>
               )}
             </div>
@@ -104,10 +105,7 @@ export default function ParticipantIdentityScreen({
 
           <section className={styles.participantSection+" lb-participantSection"}>
             <div className={styles.participantHeading}>
-              <div>
-                <h2>Pilih nama lu</h2>
-                <p>Pastikan lu memilih identitas yang benar.</p>
-              </div>
+              <h2>Peserta</h2>
               <span className={styles.participantCount}>
                 {bill.participants.length} peserta
               </span>
@@ -168,10 +166,6 @@ export default function ParticipantIdentityScreen({
             <span aria-hidden="true">→</span>
           </button>
 
-          <p className={styles.footerNote}>
-            Dengan melanjutkan, lu mengonfirmasi bahwa nama
-            yang dipilih merupakan identitas lu.
-          </p>
         </section>
 
         <footer className={styles.footer}>

@@ -1,4 +1,5 @@
 "use client";
+import { syncDrafts } from "@/features/bill/lib/draftSync";
 import { Heading, Skeleton } from "@/components/layout/Surface";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -125,6 +126,7 @@ export default function HistoryScreen({
   onOpenBill,
   onProfileClick,
 }: HistoryScreenProps) {
+  const [syncError, setSyncError] = useState(false);
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -137,7 +139,7 @@ export default function HistoryScreen({
     setError("");
 
     try {
-      // Draft tetap berasal dari penyimpanan lokal.
+      setSyncError(!(await syncDrafts()));
       const drafts = getAllDraftBills();
 
       const draftItems: DraftHistoryItem[] = drafts.map((draft) => ({
@@ -389,6 +391,7 @@ export default function HistoryScreen({
             </button>
           )}
         </div>
+        {syncError && <p role="alert">Sebagian draf belum tersinkron. Salinan di perangkat ini tetap tersedia. <button onClick={loadHistory}>Coba lagi</button></p>}
         {isLoading ? (
           <Skeleton />
         ) : error ? (

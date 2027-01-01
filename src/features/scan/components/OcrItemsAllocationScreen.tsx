@@ -286,7 +286,7 @@ export default function OcrItemsAllocationScreen({
 
             <p>
               Data item dan biaya berasal dari hasil pemindaian
-              struk. Lu hanya perlu mengatur alokasi peserta.
+              struk. Kamu hanya perlu mengatur alokasi peserta.
             </p>
           </div>
 
@@ -396,7 +396,7 @@ export default function OcrItemsAllocationScreen({
               </div>
 
               <div className={styles.summaryRow}>
-                <span>Service Charge</span>
+                <span>Biaya layanan</span>
                 <strong>
                   {formatRupiah(charges.serviceCharge.amount)}
                 </strong>

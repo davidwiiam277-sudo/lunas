@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(
                 {
                     success: false,
-                    message: "Login Google diperlukan.",
+                    message: "Masuk dengan Google atau email terlebih dahulu.",
                 },
                 { status: 403 },
             );

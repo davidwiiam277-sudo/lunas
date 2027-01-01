@@ -69,13 +69,13 @@ function startSettlement(g) {
   if (g.stage !== "active")
     throw Error("Belum ada transaksi aktif.");
   g.due = settle(g);
-  g.stage = g.due.length ? "settlement" : "done";
+  g.stage = g.due.length ? "settlement" : g.couple ? "active" : "done";
 }
 function confirmPayment(g, k, method, date) {
   if (g.stage !== "settlement" || !g.due[k])
     throw Error("Pembayaran sudah diproses.");
   g.payments.push({ ...g.due.splice(k, 1)[0], method, date, state: "paid" });
-  if (!g.due.length) g.stage = "done";
+  if (!g.due.length) g.stage = g.couple ? "active" : "done";
 }
 function reopen(g) {
   if (g.due.some((x) => x.state === "pending"))

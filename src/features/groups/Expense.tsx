@@ -357,7 +357,7 @@ export default function Expense({
                     return <p key={key}>Pajak sudah termasuk dalam harga item.</p>;
                   return (
                     <label key={key}>
-                      {["Pajak", "Service charge", "Diskon"][i]}
+                      {["Pajak", "Biaya layanan", "Diskon"][i]}
                       <Money optional value={[fees.tax, fees.service, fees.discount][i]}
                         set={value => setReceipt({ ...receipt, [key]: { mode: "fixed", value } })} />
                     </label>
@@ -368,7 +368,7 @@ export default function Expense({
                 <h3>Ringkasan tagihan</h3>
                 <div className={s.line}>Subtotal item <b>{currency(subtotal)}</b></div>
                 {fees.tax > 0 && <div className={s.line}>Pajak <b>{currency(fees.tax)}</b></div>}
-                {fees.service > 0 && <div className={s.line}>Service charge <b>{currency(fees.service)}</b></div>}
+                {fees.service > 0 && <div className={s.line}>Biaya layanan <b>{currency(fees.service)}</b></div>}
                 {fees.discount > 0 && <div className={s.line}>Diskon <b>−{currency(fees.discount)}</b></div>}
                 <div className={s.line}>Total tagihan <b>{currency(fees.expected)}</b></div>
                 {receipt.total == null ? <p role="status">Total struk tidak terbaca. Cek item dan biaya.</p> :

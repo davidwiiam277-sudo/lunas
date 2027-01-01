@@ -3,6 +3,7 @@
 import { localToday, validBillDate } from "@/features/bill/lib/billDate";
 
 
+import { setDraftAccount, syncDrafts } from "@/features/bill/lib/draftSync";
 import { useCallback, useEffect, useState } from "react";
 
 import { useOrganizerAuth } from "@/features/auth/hooks/useOrganizerAuth";
@@ -52,7 +53,7 @@ import {
   claimLegacyDraftsForOwner,
   prepareGuestDraftMigration,
   cancelGuestDraftMigration,
-  completeGuestDraftMigration,
+  verifyAndMergeGuestDrafts,
   type DraftBillPayload,
   type DraftBillStep,
   type SharedBillPaymentSettings,
@@ -124,6 +125,11 @@ export default function App() {
   const organizerUserId = organizerUser?.id ?? null;
 
   useEffect(() => {
+    setDraftAccount(isGoogleAuthenticated ? organizerUserId : null);
+    return () => setDraftAccount(null);
+  }, [isGoogleAuthenticated, organizerUserId]);
+
+  useEffect(() => {
     if (
       organizerAuthStatus === "ready" &&
       organizerUserId
@@ -160,7 +166,7 @@ export default function App() {
           }
 
           const localMigrationSuccess =
-              completeGuestDraftMigration(organizerUserId);
+              await verifyAndMergeGuestDrafts(organizerUserId);
 
           if (!localMigrationSuccess) {
               window.alert(
@@ -208,7 +214,8 @@ export default function App() {
   },[]);
   const [invite,setInvite]=useState("");
   const [skipDraft] = useState(()=>!!intent || (typeof window!=="undefined" && new URLSearchParams(window.location.search).get("activity")==="1"));
-  const openGroup = (id:string, settlement = false) => {
+  const [screen, setScreen] = useState<Screen>("home");
+  const openGroup = useCallback((id:string, settlement = false) => {
     setShowSettlement(settlement);
     setInvite("");
     setGroupId(id);
@@ -217,13 +224,13 @@ export default function App() {
       showLogin(true);
     }else setScreen("groups");
     window.scrollTo(0,0)
-  };
+  }, [isGoogleAuthenticated]);
   useEffect(()=>{
     const go=()=>openGroup("");
     window.addEventListener("lunas:groups",go);
     return ()=>window.removeEventListener("lunas:groups",go);
   },[openGroup]);
-  const [screen, setScreen] = useState<Screen>("home");
+
 
   useEffect(() => {
     if (screen.startsWith("bill-") || ["image-preview", "scan-review", "ocr-items"].includes(screen)) {
@@ -398,16 +405,12 @@ export default function App() {
         "googleMigrationError"
       );
 
-      // Login Google berhasil dan migrasi server berhasil.
-      if (migrationSuccess) {
-        const migrated = completeGuestDraftMigration(
-          organizerUserId
-        );
-
-        if (!migrated) {
-          window.alert(
-            "Tagihan di server berhasil dipindahkan, tetapi draft lokal gagal dipindahkan. Draft Guest tetap tersimpan di browser. Jangan hapus data browser."
-          );
+      if (!isGuestOrganizer && !migrationError && !authError) {
+        const migrated = await verifyAndMergeGuestDrafts(organizerUserId);
+        if (cancelled) return;
+        if (!migrated && migrationSuccess) {
+          window.alert("Draf tamu masih tersimpan di browser ini. Muat ulang untuk mencoba lagi.");
+          return;
         }
       }
 
@@ -455,6 +458,13 @@ export default function App() {
         );
       }
 
+      if (isGoogleAuthenticated) {
+        if (migrationSuccess) {
+          const synced = await syncDrafts();
+          if (cancelled) return;
+          if (!synced) window.alert("Draf tetap tersimpan di browser ini. Buka Riwayat untuk mencoba sinkronisasi lagi.");
+        } else void syncDrafts();
+      }
       const activeDraftId = getActiveDraftId();
 
       if (!activeDraftId || skipDraft) return;
@@ -505,6 +515,7 @@ export default function App() {
     organizerUserId,
     isGuestOrganizer,
     handleRetryGuestMigration,
+    isGoogleAuthenticated,
     skipDraft,
   ]);
 
@@ -580,7 +591,7 @@ export default function App() {
     } finally {
       setIsOcrQuotaLoading(false);
     }
-  }, [isGoogleAuthenticated,organizerUserId]);
+  }, [isGoogleAuthenticated]);
 
   useEffect(() => {
     if (!isScanSourceOpen) return;
@@ -689,6 +700,7 @@ return true;
     try {
       const supabase = createClient();
 
+      await syncDrafts();
       const { error } = await supabase.auth.signOut({
         scope: "local",
       });

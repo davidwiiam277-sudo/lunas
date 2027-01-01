@@ -81,15 +81,6 @@ export default function BillShareScreen({
 
           <BillProgress step={4} label="Bagikan tagihan" />
 
-          {/* INTRO */}
-          <section className={styles.intro+" flow-intro"}>
-            <h1>Bagikan Tagihan</h1>
-            <p>
-              Tagihan lu sudah siap. Bagikan link ini ke semua peserta agar
-              mereka bisa melihat rincian tagihan.
-            </p>
-          </section>
-
           {/* SUCCESS CARD */}
           <section className={styles.successCard}>
             <div className={styles.successIcon}>
@@ -112,7 +103,7 @@ export default function BillShareScreen({
               </svg>
             </div>
 
-            <h2>Tagihan berhasil dibuat</h2>
+            <h1>Tagihan berhasil dibuat</h1>
 
             <p className={styles.successDescription}>
               Bagikan tautannya ke peserta.

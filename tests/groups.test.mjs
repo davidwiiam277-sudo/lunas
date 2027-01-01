@@ -21,6 +21,7 @@ function setup() {
   return change(joined.group, "a", { action: "approve", target: "b" }).group;
 }
 const cost = {
+  method:"equal",
   action: "expense",
   name: "Hotel",
   weights: [1, 1],
@@ -40,7 +41,7 @@ test("Only members can post, only owner may record expenses on another member's 
   assert.throws(() => change(group, "b", remove));
   assert.equal(balance(change(group, "a", remove).group).total, 0);
 });
-test("Recipient reviews transfer once, later expenses remain open", () => {
+test("Settlement locks spending, unlimited groups start a fresh cycle", () => {
   const g = change(setup(), "a", cost).group;
   const settling = change(g, "a", { action: "settle" }).group;
   const report = { action: "report", index: 0 },
@@ -48,9 +49,15 @@ test("Recipient reviews transfer once, later expenses remain open", () => {
   assert.throws(() => change(settling, "a", report));
   const pending = change(settling, "b", report).group;
   assert.throws(() => change(pending, "b", confirm));
-  const more = change(pending, "a", cost).group;
-  const paid = change(more, "a", confirm).group;
-  assert.equal(balance(paid).rows[0].net, 50000);
+  assert.throws(() => change(pending, "a", cost));
+  const paid = change(pending, "a", confirm).group;
+  assert.equal(paid.stage, "active");
+  assert.equal(balance(paid).total, 0);
+  assert.equal(paid.expenses.length, 1);
+  assert.equal(paid.payments.length, 1);
+  assert.throws(() => change(paid, "a", {action:"remove",target:paid.expenses[0].id}));
+  const more = change(paid, "a", cost).group;
+  assert.equal(balance(more).rows[0].net, 50000);
   assert.throws(() => change(paid, "a", confirm));
 });
 
@@ -82,9 +89,9 @@ test("A claim preserves the unlinked participant balance", () => {
 test("Item weights must match selections", () => {
   const g = setup(),
     items = [{ name: "Hotel", amount: 80000, who: [true, false] }];
-  assert.throws(() => change(g, "a", { ...cost, items }));
+  assert.throws(() => change(g, "a", { ...cost, method:"scan", items }));
   assert.deepEqual(
-    change(g, "a", { ...cost, items, weights: [80000, 0] }).group.expenses[0]
+    change(g, "a", { ...cost, method:"scan", items, weights: [80000, 0] }).group.expenses[0]
       .parts,
     [100001, 0],
   );
@@ -102,7 +109,7 @@ test("Only owners add unique names and earlier bills stay unchanged",()=>{
   const updated=change(request.group,"a",{action:"approve",target:"n"}).group;
   assert.equal(updated.members[2].id,"n");
   assert.equal(updated.people.length,4);
-  const custom=change(updated,"a",{...cost,amount:100000,weights:[10000,25000,65000,0]}).group;
+  const custom=change(updated,"a",{...cost,method:"nominal",amount:100000,weights:[10000,25000,65000,0]}).group;
   assert.deepEqual(custom.expenses[0].parts,[10000,25000,65000,0]);
 });
 
@@ -114,6 +121,29 @@ test("Nominal exact per participant is enforced before saving",()=>{
 })
 test("Equal scans distribute rounding across the entire receipt",()=>{
  const items=[1,2].map(i=>({name:"Item "+i,amount:10001,who:[true,true]}))
- const next=change(setup(),"a",{...cost,amount:20002,weights:[10002,10000],items}).group
+ const next=change(setup(),"a",{...cost,method:"scan",amount:20002,weights:[10002,10000],items}).group
  assert.deepEqual(next.expenses[0].parts,[10001,10001])
 })
+
+test("Dated trips finish after the final confirmation and retain their records", () => {
+  let g = change(setup(), "a", {
+    action: "editGroup", name: "Trip", start: "2026-12-29", end: "2026-12-31",
+  }).group;
+  g = change(g, "a", cost).group;
+  g = change(g, "a", { action: "settle" }).group;
+  assert.throws(() => change(g, "a", cost));
+  g = change(g, "b", { action: "report", index: 0 }).group;
+  g = change(g, "a", { action: "confirm", index: 0 }).group;
+  assert.equal(g.stage, "done");
+  assert.equal(g.payments.length, 1);
+  assert.throws(() => change(g, "a", cost));
+});
+
+test("Unlimited groups with a zero balance close only the current cycle", () => {
+  let g = change(setup(), "a", {...cost,weights:[1,0]}).group;
+  g = change(g, "a", {action:"settle"}).group;
+  assert.equal(g.stage,"active");
+  assert.equal(g.expenses.length,1);
+  assert.equal(balance(g).total,0);
+  assert.equal(balance(change(g, "a", cost).group).total,cost.amount);
+});

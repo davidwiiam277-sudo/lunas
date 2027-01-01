@@ -918,7 +918,7 @@ export default function OrganizerBillDetailScreen({
 
                 {serviceChargeAmount > 0 && (
                   <div>
-                    <span>Service Charge</span>
+                    <span>Biaya layanan</span>
                     <strong>{formatCurrency(serviceChargeAmount)}</strong>
                   </div>
                 )}

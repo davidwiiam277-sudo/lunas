@@ -424,7 +424,7 @@ useEffect(() => {
 
     const chargeErrors = [
       validateCharge("Pajak", charges.tax),
-      validateCharge("Service charge", charges.serviceCharge),
+      validateCharge("Biaya layanan", charges.serviceCharge),
       validateCharge("Diskon", charges.discount),
     ].filter(Boolean);
 
@@ -553,8 +553,8 @@ useEffect(() => {
     },
     {
       key: "serviceCharge",
-      label: "Service Charge",
-      description: "Biaya layanan",
+      label: "Biaya layanan",
+      description: "",
     },
     {
       key: "discount",
@@ -902,7 +902,7 @@ useEffect(() => {
               </div>
 
               <div className={styles.summaryRow}>
-                <span>Service Charge</span>
+                <span>Biaya layanan</span>
                 <strong>{formatRupiah(serviceChargeAmount)}</strong>
               </div>
 

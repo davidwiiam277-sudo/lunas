@@ -172,8 +172,6 @@ export default function ScanReviewScreen({initialPeople,accountName,initialSelec
   onManualFallback,
   onContinue,
   initialParsedReceipt,
-  initialBillNote,
-  onBillNoteChange,
   onHomeClick,
   onHistoryClick,
   onActivityClick,
@@ -709,7 +707,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title,even);
 
           <div className={styles.chargeGrid}>
             {renderCharge("Pajak", "tax")}
-            {renderCharge("Layanan", "serviceCharge")}
+            {renderCharge("Biaya layanan", "serviceCharge")}
             {renderCharge("Diskon", "discount")}
           </div>
         </section>
@@ -737,7 +735,7 @@ onContinue({ ...receipt, items: validItems },team.people,selections,title,even);
             </div>
 
             <div className={styles.summaryRow}>
-              <span>Service Charge</span>
+              <span>Biaya layanan</span>
               <strong>{formatRupiah(serviceChargeAmount)}</strong>
             </div>
 

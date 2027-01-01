@@ -10,3 +10,11 @@ export function validBillDate(value: unknown): value is string {
   const date = new Date(value + "T00:00:00Z");
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
+
+export function displayBillDate(value: string) {
+  return validBillDate(value)
+    ? new Date(value + "T12:00:00").toLocaleDateString("id-ID", {
+        day: "numeric", month: "short", year: "numeric",
+      })
+    : value;
+}
