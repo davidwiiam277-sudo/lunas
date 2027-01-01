@@ -234,7 +234,7 @@ export function change(
       }
       case "renameMember":
       case "revokeEdit": {
-        check(owner && g.stage === "active");
+        check(owner);
         const index = g.members.findIndex(m => m.id === b.target);
         check(index >= 0);
         const member = g.members[index];

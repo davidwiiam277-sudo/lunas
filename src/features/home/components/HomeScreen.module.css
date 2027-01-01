@@ -1050,33 +1050,13 @@
 
 .scanSourceModal{text-align:center}.scanSourceModal .scanSourceIcon,.scanSourceModal>p{margin-inline:auto}.scanSourceModal .modalEyebrow{display:block;text-align:center}.scanSourceModal .scanSourceOption{text-align:left}
 
-.dashboard { width: min(100%, 760px); margin: 0 auto; flex: 1 }
-.home .dashboard .featureGrid { grid-template-columns: minmax(0, 1fr); gap: 12px }
-.home .dashboard .featureCard {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  gap: 4px 16px;
-  align-items: center;
-  align-content: center;
-  min-height: 88px;
-  padding: 16px 18px;
-  border: 1px solid #dce7e1;
-  border-radius: 20px;
-  background: white;
-  box-shadow: none;
-}
-.home .dashboard .featureCard::after { display: none }
-.dashboard .featureCard .featureIcon, .groupIcon {
+.groupIcon {
   display: grid; place-items: center; width: 42px; height: 42px;
   background: #def6ef; color: #08796b; border-radius: 13px;
 }
-.dashboard .featureCard .featureIcon { grid-row: 1 / 3; grid-column: 1; margin: 0 }
-.dashboard .featureCard .featureTitle, .dashboard .featureCard .featureDescription {
-  grid-column: 2; margin: 0; text-align: left; line-height: 1.35; overflow-wrap: anywhere;
-}
-.dashboard .featureCard .featureTitle { font-size: 18px; color: #14231f; letter-spacing: -.5px }
-.dashboard .featureCard .featureDescription { font-size: 14px; color: #5e706a }
+.groupRow:nth-of-type(4n + 2) .groupIcon { background: #fff0dd; color: #ae5a1f }
+.groupRow:nth-of-type(4n + 3) .groupIcon { background: #f0ebfc; color: #76569d }
+.groupRow:nth-of-type(4n) .groupIcon { background: #e8efff; color: #385f98 }
 .groupPanel { margin-top: 22px; background: white; border-radius: 20px; border: 1px solid #dce7e1; padding: 20px 20px 5px }
 .groupPanel h2 { font-size: 18px; margin: 0 0 8px; letter-spacing: -.5px }
 .groupRow {
@@ -1094,7 +1074,7 @@
 }
 .settling { background: #fff1ce; color: #91540b }
 .activeGroup::before, .settling::before { content: "●"; font-size: 9px; margin-right: 6px; vertical-align: 2px }
-.home .dashboard .featureCard:hover, .groupRow:hover { background: #f4fbf8 }
+.groupRow:hover { background: #f4fbf8 }
 @media(max-width: 520px) {
   .groupPanel { padding: 16px 12px 4px }
   .groupRow { gap: 7px }
@@ -1103,5 +1083,4 @@
   .groupText small { font-size: 12px }
   .activeGroup, .settling { padding: 5px 7px; font-size: 11px }
   .groupRow > svg { width: 14px }
-  .home .dashboard .featureCard { padding: 14px; gap: 4px 12px }
 }

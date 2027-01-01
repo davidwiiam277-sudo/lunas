@@ -291,11 +291,23 @@
   border-color: #0f766e;
 }
 .hero {
+  position: relative;
+  isolation: isolate;
   background: #dff7ee;
   border-radius: 19px;
   padding: 22px 18px;
   color: #45615c;
   overflow: hidden;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 37% auto;
+  width: min(49%, 360px);
+  background: url("/bali.webp") right center / cover no-repeat;
+  mask-image: radial-gradient(ellipse 100% 100% at top right, #000 42%, transparent 100%);
+  pointer-events: none;
 }
 .hero > strong {
   font-size: clamp(23px, 6vw, 33px);
@@ -679,7 +691,7 @@ dialog.source {
 .shareTransfers { border-top: 1px solid #e2eeea; margin-top: 8px; padding-top: 10px; line-height: 1.8 }
 .card .line { flex-wrap: wrap }
 .card .line .addPerson { display: inline-flex; align-items: center; gap: 6px; min-height: 44px }
-.person > button { margin-left: auto; min-width: 44px; min-height: 44px }
+.person > button { display: grid; place-items: center; margin-left: auto; flex: 0 0 44px; min-height: 44px }
 .wrap .panel form, .wrap .expense { gap: 16px }
 .panel form label:not(:has(input[type="checkbox"],input[type="radio"])) {
   display: grid;

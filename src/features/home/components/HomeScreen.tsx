@@ -64,7 +64,6 @@ export default function HomeScreen({
   const groups = data && data.me === accountId
     ? data.groups.filter(({ document: g }) => g.stage !== "done")
     : [];
-  const compact = groups.length > 0;
   const [isCameraOpen, setIsCameraOpen] = useState(false);
 
   const [unread, setUnread] = useState(0);
@@ -126,8 +125,8 @@ export default function HomeScreen({
         </div>
         {!loginOpen && !isScanSourceOpen && <PwaInstallBanner />}
 
-        <section className={compact ? styles.dashboard : styles.hero}>
-          {!compact && <div className={styles.heroContent}>
+        <section className={styles.hero}>
+          <div className={styles.heroContent}>
             <span className="welcome-label">SELAMAT DATANG DI LUNAS</span>
             <h1>
               Bagi tagihan,
@@ -138,12 +137,12 @@ export default function HomeScreen({
               Buat tagihan, bagi pengeluaran, dan pantau pembayaran bersama
               dengan lebih mudah.
             </p>
-          </div>}
+          </div>
 
           <div className={styles.featureSection}>
-            {!compact && <div className={styles.sectionHeading}>
+            <div className={styles.sectionHeading}>
               <h2>Mulai dari mana?</h2>
-            </div>}
+            </div>
             <div className={styles.featureGrid}>
               <button
                 type="button"
@@ -193,7 +192,7 @@ export default function HomeScreen({
                 </span>
                 <span className={styles.featureTitle}>Scan Struk</span>
                 <span className={styles.featureDescription}>
-                  {compact ? "Periksa item dan biaya." : "Ambil foto atau pilih gambar struk."}
+                  Ambil foto atau pilih gambar struk.
                 </span>
               </button>
 
@@ -220,12 +219,12 @@ export default function HomeScreen({
                 </span>
                 <span className={styles.featureTitle}>Shared Expenses</span>
                 <span className={styles.featureDescription}>
-                  {compact ? "Catat pengeluaran grup." : "Catat pengeluaran dan hitung saldo grup."}
+                  Catat pengeluaran dan hitung saldo grup.
                 </span>
               </button>
             </div>
           </div>
-          {compact && (
+          {groups.length > 0 && (
             <section className={styles.groupPanel}>
               <h2>Grup aktif</h2>
               {groups.map(({ id, document: g }) => {
@@ -240,11 +239,7 @@ export default function HomeScreen({
                 return (
                   <button key={id} className={styles.groupRow} type="button" onClick={() => onOpenGroup(id)}>
                     <span className={styles.groupIcon}>
-                      {g.couple ? <Icon name="people" /> : (
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M12 9Q15 14 14 22H9Q13 15 12 9ZM12 9Q4 5 2 10Q1 3 7 3Q11 3 12 9ZM12 9Q17 1 22 10Q18 8 12 9ZM12 9Q6 8 5 16Q8 15 12 9Z"/>
-                        </svg>
-                      )}
+                      <Icon name="people" />
                     </span>
                     <span className={styles.groupText}>
                       <strong>{g.name}</strong>

@@ -345,7 +345,7 @@ export default function AccountScreen({
                 </span>
                 <span className={styles.settingText}>
                   <strong>Kontak Developer</strong>
-                  <small>lunas.verify@gmail.com</small>
+                  <small>Berikan saran atau masukan ke developer</small>
                 </span>
               </a>
               {isGoogleAuthenticated ? (

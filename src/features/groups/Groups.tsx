@@ -857,7 +857,7 @@ export default function Groups({
                         </form>
                       </Sheet>
                     )}
-                    {tab === 2 && manage && selected && (
+                    {tab === 2 && owner && selected && (
                       <Sheet title={selected.name} close={() => setMemberId("")}>
                         {msg && <p role="alert">{msg}</p>}
                         <form onSubmit={e => {
@@ -886,10 +886,14 @@ export default function Groups({
                           {tab === 2 && <small>{i === 0 ? "Pemilik" : g.members[i].vacant ?
                             "Belum terhubung" : g.members[i].readOnly ? "Hanya lihat" : "Bisa edit"}</small>}
                         </div>
-                        {tab === 2 ? manage && (
+                        {tab === 2 ? owner && (
                           <button aria-label={"Opsi " + name} onClick={() => {
                             info(""); setMemberId(g.members[i].id);
-                          }}>•••</button>
+                          }}>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+                            </svg>
+                          </button>
                         ) : (
                           <strong className={net < 0 ? s.negative : s.positive}>
                             {net === 0 ? "Rp -" : (net > 0 ? "+" : "−") + currency(Math.abs(net))}
